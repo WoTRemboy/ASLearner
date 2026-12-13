@@ -40,7 +40,17 @@ Each merge into `test` counts, including documentation and configuration changes
 
 **Operations.** GitHub [queues publication runs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) for both branches together. Never move or delete a version tag. If a push, checkout or upload fails, inspect the run and retry it after correcting the failure. A retry can re-export an existing tag. An older untagged revision cannot supersede a newer candidate. A missing baseline, malformed version metadata or ambiguous tags stop publication. Let publication finish before starting a promotion. Keep the [changelog](../CHANGELOG.md) under Unreleased until preparing a release.
 
-## Build the tagged revision
+## Run from Xcode
+
+Open `ASLearner.xcworkspace`, select the ASLearner scheme and press Run. Debug and Release both use the **Resolve app version** build phase. The app's Settings page reads the numeric version and build from its installed bundle, for example `0.0.2 (3)`. The release candidate suffix stays in Git.
+
+- On a tagged commit, [the Xcode helper](../.github/scripts/xcode_version.py) reads the same annotated tag and build number as GitHub Actions.
+- A task branch inherits the nearest version tag along the first-parent history. An unrelated tag or a newer version on another branch cannot change that build. Running locally never increments the build number.
+- The build uses local Git history and runs offline. If a merge arrives before its tag, Xcode warns on `test` and `main` and uses the previous version. Once the workflow finishes, fetch tags with `git fetch origin --tags` and run again. A checkout without reachable version tags uses the Xcode defaults and emits a warning. Do not distribute a fallback build.
+
+The helper writes a small header in DerivedData only when the values change. Xcode preprocesses [the app's Info.plist](../Config/ASLearner-Info.plist) before signing. The resulting `CFBundleShortVersionString` and `CFBundleVersion` identify the built product. The target editor retains the defaults used for planning new releases. The phase leaves the source tree, tags and project settings unchanged.
+
+## Reproduce explicit CI settings
 
 Download the `ASLearner-version-<commit>-<attempt>` artifact from the successful run and extract `Version.xcconfig`. Its first line identifies the tag and SHA. Use it only with that revision. Alternatively, check out the tagged revision and recreate the file from Git. The following example assumes the first candidate tag exists and the checkout is clean.
 
@@ -53,7 +63,7 @@ xcodebuild -project ASLearner.xcodeproj -target ASLearner -configuration Release
   -xcconfig "$config_dir/Version.xcconfig" -showBuildSettings
 ```
 
-Pass the same `-xcconfig` argument to the workspace build or archive command. Ordinary builds without the override use the checked-in defaults. The workflow does not modify the project file, compile the app or distribute builds. The original prototype predates the script and uses its original Xcode values.
+For CI builds that need explicit build settings, pass the matching file with `-xcconfig`. Ordinary Run needs no artifact or manual override. The workflow does not modify the project file, compile the app or distribute builds. The original prototype predates the script and uses its original Xcode values.
 
 ## Verification
 
