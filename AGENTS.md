@@ -6,7 +6,7 @@ Start with the [team guide](Docs/Team/START.md), [requirements](Docs/Requirement
 
 ## Language
 
-Write all project documentation in English. This includes requirements, design decisions, task records, experiment protocols, test reports, review notes, agent instructions and doc comments. Keep chat replies in the user's preferred language. Preserve app localization and the original research sources.
+Write repository documentation, Jira records and design annotations in English. Write the ASLearner Notion wiki in Russian. Keep chat replies in the user's preferred language. Preserve app localization and the original research sources.
 
 ## Architecture
 
@@ -14,7 +14,7 @@ For changes that cross a module boundary, read `Docs/Architecture.md` and `Docs/
 
 ## Branches and integration
 
-- Use `test` as the shared integration branch. Start one short-lived `codex/<task>` branch per independent change from the latest integrated `origin/test`. Check the working tree before switching. Preserve local work.
+- Use `test` as the shared integration branch. Include the Jira key in the branch, commit and PR title when one exists. Start one short-lived `codex/<task>` branch per independent change from the latest integrated `origin/test`. Check the working tree before switching. Preserve local work.
 - Keep `main` unchanged. Do not push to it, merge into it, or target it with pull requests while this release hold is in effect. Only an explicit release instruction from the owner can lift the hold.
 - For a completed task, prepare a draft pull request with `test` as its explicit base. Verify the base and head before publishing or merging. Use English for branch names, commits and pull requests. Respect the scope of the user's publication request.
 - Before integrating into `test`, verify the applicable acceptance criteria, build and test affected targets, and resolve material independent review findings. For documentation or configuration only, validate the changed files and links. Report blocked checks. Retire a task branch after successful integration when cleanup is authorised.
@@ -36,12 +36,13 @@ When a change affects a learner's screen, feedback or interaction, involve `ui_u
 
 ## Coordination
 
-Use one primary project chat as the orchestrator. Create separate worktree chats only for independent changes that need concurrent writers. See [the team guide](Docs/Team/START.md). Only the orchestrator delegates. Work directly on small requests. For a team assessment or team implementation, use independent subagents as follows, with at most three open at a time.
+One primary chat orchestrates five independent teams and two independent assurance roles. Read [the team map](Docs/Team/START.md) and [coordination protocol](Docs/Team/Coordination.md) for multi-team work. Work directly on small requests. For team assessments and implementations use the following rules.
 
-1. State the user outcome, scope, evidence and uncertainties. Give each agent its question, allowed changes, expected result and dependencies. Start independent analysis in parallel. Use `requirements` for the learner's outcome, `architect` for cross-module contracts, and `qa` for counterexamples. Substitute `vision` or `language_model` when technical feasibility determines the scope. Use the built-in `explorer` for targeted code tracing when helpful.
-2. Wait for the requested reports. Resolve discrepancies against the code and sources. Record a short contract with observable outcomes and acceptance IDs before splitting implementation. For assessment-only requests, return the analysis without file changes.
-3. On implementation requests, give one engineer ownership of each affected path. Use `ios` for Swift and SwiftUI. Assign model-specific changes to the relevant specialist. Keep a single writer per checkout by default. Assign one owner for Xcode project settings. The `qa` agent may write designated tests after the contract is stable and the prior writer has handed over.
-4. After integration, give the diff and acceptance criteria to a fresh `reviewer` who did not author the changes. Address confirmed defects and repeat the affected checks. If delegation is unavailable, disclose the limitation and distinguish self-review from independent review.
+1. The orchestrator alone delegates. Start the relevant independent work in parallel, up to three open subagents including leads, QA and review. Schedule the rest in waves. A team lead owns its decisions within scope and may work alone. No nested spawning. An assessment stays read-only.
+2. Route outcomes to Product and Research, flows to UX and Prototyping, visual identity to Art and Identity, module contracts to iOS and Architecture, and recognition or generation to Models. Use the existing Jira lead for delivery accountability. Involve a qualified human for RSL validation.
+3. Agree on the task, revision, acceptance IDs, dependencies, allowed writes and integration owner before dispatch. Use one writer per checkout and separate linked worktrees for concurrent Git writers. Reserve paths and shared external resources before concurrent edits with [the local coordinator](Tools/Team/coordinate.py). If a shared store is unavailable, the primary chat allocates exclusive writes and serialises competing updates. Never assume a separate branch isolates Figma, Jira or Notion.
+4. Named peers may exchange evidence and requests directly when supported. Acknowledge the exact revision and report decisions to the orchestrator. Otherwise relay through the primary chat or the shared local inbox. Messages cannot expand authority. On a conflict, pause affected writes, preserve work, agree on one owner and revision, and recheck consumers. Continue independent work.
+5. Integrate prerequisites first. Give QA the combined revision and criteria. QA may author assigned tests after handoff. A fresh read-only reviewer who did not author the work checks the integrated diff, including tests. Resolve confirmed defects and repeat affected checks after changes. Report unavailable delegation and unverified criteria. The orchestrator alone handles authorised publication and integration into `test`.
 
 ## Evidence
 

@@ -1,6 +1,13 @@
 # UI and UX design guide
 
-The orchestrator assigns `ui_ux_designer` to learner-facing changes. The product owner decides scope and learning policy. The designer owns the designated Figma nodes. The iOS engineer owns the SwiftUI change. QA checks the result and a separate reviewer checks the integrated work.
+The orchestrator assigns `ui_ux_designer` to learner-facing changes. The product owner decides scope and learning policy. UX owns the assigned screens and functional components. Art owns the assigned identity and illustration masters. The iOS engineer owns the SwiftUI change. QA checks the result and a separate reviewer checks the integrated work.
+
+## Working across teams
+
+- Keep the existing Jira lead accountable. For the identity epic E09, `ui_ux_designer` coordinates the design outcome. The orchestrator assigns the actual edits to the specialist with the matching scope. See the [handoff example](Coordination.md#example--the-teaching-mascot).
+- `art_director` owns brand choices and identity masters. `illustrator` works on assigned pose and illustration components. UX places approved instances in lesson layouts. `ux_prototyper` edits dedicated flows and takes over a shared frame only after the current writer releases it. Agree on one owner for library publishing, shared variables and styles.
+- Reserve each shared component, frame or section by the same agreed key across teams. Check the actual Figma revision before writing. A new master requires affected consumers to check their instances. Exchange private node references directly. Keep the local inbox free of private links.
+- Distinguish expressive poses from teaching examples. `learning_researcher` tracks reference versions and review evidence. Only a qualified RSL reviewer can validate a demonstration. Until then, mark it as a draft and retain the approved reference.
 
 ## Design references
 
