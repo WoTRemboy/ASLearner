@@ -9,7 +9,7 @@ Describe the change and link the Jira key or project task when available.
 
 ## Version impact
 
-Choose one of unchanged, patch, minor, major or release candidate. For a release change, give the intended tag, numeric marketing version, build and changelog entry.
+Check the version preview. Each merge into `test` gets a new candidate and build. Describe any intentional change to the numeric version series. For an authorised promotion, provide the approved candidate tag, SHA and changelog entry. Use a merge commit from `test` to `main`.
 
 ## Verification
 

@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | `codex/KAN-12-build-baseline` | Latest `origin/test` | `test` | Example of one Jira task and its subtasks |
 | `codex/github-versioning` | Latest `origin/test` | `test` | Example of repository work without a Jira key |
-| `codex/release-0.1.0` | Latest `origin/test` | `test` | Example of a version, build and changelog update |
+| `codex/release-0.1.0` | Latest `origin/test` | `test` | Example of selecting a new minor series and updating the changelog |
 | `test` | Integrated work | `main` only after release approval | Shared integration and candidate testing |
 | `main` | Approved promotion of `test` | — | Protected release history |
 
@@ -20,44 +20,59 @@ Use one short-lived branch per change. Include the Jira key when available and u
 
 Copy the [PR template](../.github/pull_request_template.md) into the description until it reaches the default branch. [GitHub loads templates from the default branch](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository).
 
-## Version and build numbers
+## Automatic versioning
 
-The app's [Xcode project](../ASLearner.xcodeproj/project.pbxproj) is the source for the numeric marketing version and build. The [changelog](../CHANGELOG.md) records the user-visible changes. The annotated [v0.0.1 tag](https://github.com/WoTRemboy/ASLearner/tree/v0.0.1) identifies the original prototype at `ca964cf`, version `0.0.1`, build `1`. It carries no distribution or App Store claim.
+[Version ASLearner](../.github/workflows/version.yml) checks pull requests to `test` and `main` without write permission. After a merge, [the protected branch push](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push) selects the exact merged commit. Only this publication job can create a tag. It never pushes branch commits, opens another PR or publishes a GitHub Release.
 
-Use [Semantic Versioning](https://semver.org/) for the numeric version. During initial development, use a minor increment for a new capability or a breaking change and describe any migration. Reserve `1.0.0` for the first owner-approved stable contract. After that, increment the major component for incompatible changes.
+Each merge into `test` counts, including documentation and configuration changes. The following sequence starts from the [existing prototype](https://github.com/WoTRemboy/ASLearner/tree/v0.0.1) and illustrates two development cycles.
 
-| Change | Example | Action |
-| --- | --- | --- |
-| Documentation, tests or internal work with no release | Keep `0.0.1` | No automatic bump for a branch, PR or sprint |
-| Compatible fix | `0.0.1` → `0.0.2` | Increase patch |
-| New feature | `0.0.1` → `0.1.0` | Increase minor and reset patch |
-| Candidate from tested `test` | `v0.1.0-rc.1` | Keep `MARKETING_VERSION` at `0.1.0`. Increment the candidate suffix for another candidate |
-| Approved release from `main` | `v0.1.0` | Tag the exact approved commit after promotion |
+| Event | Annotated tag | Xcode marketing version | Build |
+| --- | --- | --- | ---: |
+| Prototype at `ca964cf` | `v0.0.1` | `0.0.1` | 1 |
+| First merge into `test` | `v0.0.2-rc.1` | `0.0.2` | 2 |
+| Next merge into `test` | `v0.0.2-rc.2` | `0.0.2` | 3 |
+| Approved promotion into `main` | `v0.0.2` | `0.0.2` | 4 |
+| Next merge into `test` | `v0.0.3-rc.1` | `0.0.3` | 5 |
 
-Keep `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` consistent across Debug and Release. Increase the integer build number for each new distributed build, including a rebuilt candidate with the same marketing version. Keep the tag prefix and candidate suffix outside Xcode's numeric fields. Plan changes under Unreleased until a version is prepared.
+**Choosing a version.** The default is the next patch after the highest stable tag. Stay on the highest open candidate series and increase its numeric suffix. To start a new minor series, set `MARKETING_VERSION` in both [Xcode configurations](../ASLearner.xcodeproj/project.pbxproj) to a higher numeric version such as `0.1.0` in a reviewed PR to `test`. This starts `v0.1.0-rc.1`. Use a minor increment for new capabilities and breaking changes during initial development. Reserve `1.0.0` for the first owner-approved stable contract. Follow [Semantic Versioning](https://semver.org/) after that.
+
+**Build identity.** The [version script](../.github/scripts/version.py) reads protected annotated tags. The subject of each new tag records its build, for example `ASLearner v0.0.2-rc.1 (build 2)`. A new build is one above the largest recorded build or Xcode default, whichever is higher. Re-running the same commit reuses its exact tag and build. A rebuild for separate distribution needs a new merged revision. The two Xcode configurations must agree.
+
+**Operations.** GitHub [queues publication runs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) for both branches together. Never move or delete a version tag. If a push, checkout or upload fails, inspect the run and retry it after correcting the failure. A retry can re-export an existing tag. An older untagged revision cannot supersede a newer candidate. A missing baseline, malformed version metadata or ambiguous tags stop publication. Let publication finish before starting a promotion. Keep the [changelog](../CHANGELOG.md) under Unreleased until preparing a release.
+
+## Build the tagged revision
+
+Download the `ASLearner-version-<commit>-<attempt>` artifact from the successful run and extract `Version.xcconfig`. Its first line identifies the tag and SHA. Use it only with that revision. Alternatively, check out the tagged revision and recreate the file from Git. The following example assumes the first candidate tag exists and the checkout is clean.
+
+```sh
+git fetch origin --tags
+git switch --detach v0.0.2-rc.1
+config_dir="$(mktemp -d)"
+python3 -B .github/scripts/version.py export > "$config_dir/Version.xcconfig"
+xcodebuild -project ASLearner.xcodeproj -target ASLearner -configuration Release \
+  -xcconfig "$config_dir/Version.xcconfig" -showBuildSettings
+```
+
+Pass the same `-xcconfig` argument to the workspace build or archive command. Ordinary builds without the override use the checked-in defaults. The workflow does not modify the project file, compile the app or distribute builds. The original prototype predates the script and uses its original Xcode values.
+
+## Verification
+
+Run `python3 -B -m unittest discover -s .github/scripts -v` in the repository root. The [tests](../.github/scripts/test_version.py) use disposable Git repositories and a local bare remote. For a read-only preview from an untagged task branch, run `python3 -B .github/scripts/version.py preview --branch test`. Previews are provisional until the merge.
 
 ## GitHub enforcement
 
 | Target | Active GitHub rule | Snapshot |
 | --- | --- | --- |
-| `main` | [Hold all updates](https://github.com/WoTRemboy/ASLearner/rules/29428360), require a PR and resolved discussions, prevent force pushes and deletion | [main.json](../.github/rulesets/main.json) |
+| `main` | [Hold all updates](https://github.com/WoTRemboy/ASLearner/rules/29428360), require a PR with a merge commit and resolved discussions, prevent force pushes and deletion | [main.json](../.github/rulesets/main.json) |
 | `test` | [Require a PR](https://github.com/WoTRemboy/ASLearner/rules/29428398) with resolved discussions, prevent force pushes and deletion | [test.json](../.github/rulesets/test.json) |
 | `v*` tags | [Allow creation and prevent updates, force pushes and deletion](https://github.com/WoTRemboy/ASLearner/rules/29428437) | [version-tags.json](../.github/rulesets/version-tags.json) |
 
-The bypass lists are empty. Ordinary PRs require zero GitHub approvals for a single-maintainer workflow. Independent technical review remains part of the team's process. GitHub also applies its extra review setting for unattributed Copilot changes. The rules allow new tags. Reviewers check naming, version increments, release origin and test evidence before tagging. The JSON files are snapshots for comparison or [manual import](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository). Editing a file does not reconfigure GitHub.
+The bypass lists are empty. Ordinary PRs require zero GitHub approvals for a single-maintainer workflow. Independent technical review remains part of the team's process. GitHub also applies its extra review setting for unattributed Copilot changes. The rules allow new tags. The workflow checks version selection and release ancestry. Reviewers check release intent and test evidence. The JSON files are snapshots for comparison or [manual import](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository). Editing a file does not reconfigure GitHub.
 
 ## Release checklist
 
-1. Prepare the numeric version, build and changelog on a topic branch. Merge the reviewed PR into `test`. Record the tested commit SHA, clean build, device checks and known limitations.
-2. Fetch remote branches and tags. Confirm the desired tag is unused remotely. Compare the expected version and build with both configurations at the exact SHA. Tag only an approved candidate from `test`.
-3. **Stop here during the hold.** After explicit release approval, temporarily clear only **Restrict updates** in the `main` ruleset. Keep PR, review conversation, deletion and force-push protections active. Open the promotion PR from `test` to `main`. Verify the head SHA still matches the tested revision. Use a merge commit to preserve ancestry.
-4. Restore **Restrict updates** immediately after the merge or if promotion is cancelled. Compare the merged tree with the approved tree and verify the build evidence. Create an annotated final tag at that exact `main` commit and push only the new tag. Publish release notes only when authorised.
-5. If a published version needs correction, prepare a new version through `test`. Never repoint or delete the prior tag.
-
-Inspect the current baseline without changing any refs.
-
-```sh
-git rev-parse 'v0.0.1^{commit}'
-git show v0.0.1:ASLearner.xcodeproj/project.pbxproj | grep -E 'MARKETING_VERSION|CURRENT_PROJECT_VERSION'
-git ls-remote --tags origin 'refs/tags/v0.0.1*'
-```
+1. Merge the approved work into `test`. Record the candidate tag, build, tested SHA, device checks and known limitations. Confirm the workflow succeeded and verify the generated settings.
+2. **Stop here during the hold.** Only after explicit release approval, temporarily clear **Restrict updates** in the `main` ruleset. Keep PR, conversation, deletion and force-push protections active.
+3. Open the promotion PR from this repository's `test` into `main`. Freeze further integration during promotion. Confirm the approved head SHA and successful preview. Select **Create a merge commit**. Squash and rebase would discard the second parent required to identify the candidate.
+4. Restore **Restrict updates** immediately after the merge or if the promotion is cancelled. The workflow checks that the first parent carries the latest stable tag, the second parent is a tagged candidate from `test` and the merged tree exactly matches that candidate. It creates the stable tag automatically. Check the tag and build before any separately authorised publication.
+5. If publication fails, pause further merges and investigate the failed check. For a released version that needs correction, prepare a new version through `test`.
