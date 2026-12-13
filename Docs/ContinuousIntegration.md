@@ -11,6 +11,8 @@ GitHub runs both checks on the proposed merge when a PR opens, reopens or receiv
 
 The iOS job runs on [macos-26](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md). It checks out Git history for version resolution, verifies the SHA-256 of the [llama.cpp b6000 archive](https://github.com/ggml-org/llama.cpp/releases/tag/b6000) before extracting it, and uses the committed CocoaPods and Swift Package Manager lockfiles. The PR jobs have read-only repository access. They require no signing certificates, camera access or GGUF weights.
 
+When an open promotion PR receives a new `test` commit, the version preview may start before candidate publication. It polls for a tag on that exact commit for up to 90 seconds, then applies the same version validation. If publication takes longer, verify its result and re-run the failed version check.
+
 ## Run locally
 
 Use Xcode with the iOS 26 SDK or newer, an available iPhone 17 simulator and the CocoaPods version recorded in [Podfile.lock](../Podfile.lock). CI installs that version in a temporary gem directory because deployment mode also checks the tool version. Place the verified `build-apple/llama.xcframework` from the archive at the repository root. The [workflow](../.github/workflows/ios.yml) contains the download URL and digest.

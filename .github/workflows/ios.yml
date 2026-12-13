@@ -24,6 +24,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Start the iPhone simulator while dependencies install
+        run: |
+          simulator=$(xcrun simctl list devices available -j | jq -er '
+            [.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-"))
+             | (.key | split("iOS-")[1] | split("-") | map(tonumber)) as $os
+             | .value[] | select(.name == "iPhone 17") | {os: $os, udid}]
+            | max_by(.os) | .udid')
+          echo "SIMULATOR_ID=$simulator" >> "$GITHUB_ENV"
+          xcrun simctl boot "$simulator"
+
       - name: Restore the verified llama.cpp framework
         run: |
           curl --fail --silent --show-error --location --retry 3 \
@@ -52,9 +62,10 @@ jobs:
 
       - name: Build Debug and run hosted tests on iPhone
         run: |
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
           xcodebuild -workspace ASLearner.xcworkspace -scheme ASLearner \
             -disableAutomaticPackageResolution -configuration Debug \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" test
 
       - name: Verify tests ran and report results

@@ -35,6 +35,15 @@ jobs:
             echo "::error::Only the repository's test branch can be promoted to main"
             exit 1
           fi
+          # An open promotion PR can refresh before the test push publishes its tag.
+          if [[ "$GITHUB_BASE_REF" == main ]]; then
+            for attempt in {1..18}; do
+              if git tag --points-at HEAD^2 --list 'v*-rc.*' | grep -q .; then break; fi
+              echo "Waiting for the candidate tag on the PR head ($attempt/18)"
+              sleep 5
+              git fetch --quiet --no-tags origin 'refs/tags/v*:refs/tags/v*'
+            done
+          fi
           python3 -B .github/scripts/version.py preview --branch "$GITHUB_BASE_REF" | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
 
