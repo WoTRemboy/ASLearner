@@ -65,3 +65,9 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Private design references for this checkout
+/Docs/Team/Design.local.md
+
+# Local coordination across linked Git worktrees
+/.aslearner-team/

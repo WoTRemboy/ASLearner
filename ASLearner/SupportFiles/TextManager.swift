@@ -232,7 +232,13 @@ final class Texts {
         static let localLLM = "Локальная LLM"
         static let localLLMValue = "Тестовые подсказки"
         static let appVersion = "Версия"
-        static let appVersionValue = "НИР-прототип"
+        static let appVersionValue: String = {
+            guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+                  let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String else {
+                return "—"
+            }
+            return "\(version) (\(build))"
+        }()
     }
 
     enum Stats {

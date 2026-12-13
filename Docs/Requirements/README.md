@@ -1,0 +1,65 @@
+# ASLearner 1.0 · Requirements baseline
+
+**Working draft · 13 December 2026**
+
+ASLearner helps a beginner understand and reproduce individual signs in **Russian Sign Language (RSL)** on an iPhone. A learner studies an example, tries it, receives feedback supported by the available evidence and revisits mistakes. The first release focuses on training. All project documentation is in English. The application's existing Russian interface is a separate localisation choice.
+
+| Document | Use it to |
+| --- | --- |
+| [First audit](../Audits/01-Prototype.md) | Inspect observed behaviour, evidence and limitations at application commit `ca964cf`. |
+| [Functional requirements](Functional.md) | Determine what learners can do and how each result changes progress. |
+| [Non-functional requirements](NonFunctional.md) | Plan quality checks, measurements and research validation. |
+| [Architecture](../Architecture.md) and [migration plan](../MigrationPlan.md) | Review the proposed module boundaries, dependencies and extraction sequence. |
+| [Practice scenario](../Team/PRACTICE-01.md) | Exercise the skip, retry and delayed-result cases before implementation. |
+
+## Product decisions
+
+| ID | Status | Decision and consequence |
+| --- | --- | --- |
+| D1 | Confirmed | Teach RSL first. Review each sign, example and expected movement for RSL. Russian labels and existing asset names do not establish linguistic validity. |
+| D2 | Confirmed | Learners may skip practice. Skipping earns zero XP and provides no recognition evidence. It preserves earlier awards. |
+| D3 | Confirmed | Focus release 1 on learning. Defer two-way translation to a later phase. A dictionary lookup or a practice label is outside the definition of translation. |
+| D4 | Confirmed | Use multiple independently compiled modules. Keep instruction presentation independent of exercise selection, recognition and scoring. Specific Swift target names remain design proposals. |
+| D5 | Proposed interpretation of D2 | A confirmed skip opens the next eligible step, labels the skipped item and keeps it available for retry. First subsequent success can earn the original reward once. A skipped item remains outside completed and assessed counts. |
+| D6 | Proposed rule for combined quizzes | When a learner skips the camera check, save the actual answer score, grant 0 XP and keep the entire node reward pending. The first successful camera-only retry completes that node and releases its reward once without adding another quiz score. |
+
+## First release boundary
+
+Use the existing ten-node introductory path as a test fixture. It covers two theory nodes, four practice nodes, three quizzes and one checkpoint. The ten catalogue entries and four diagrams are an inventory to review. Include a sign in a graded RSL exercise only after its reference and evaluation method have been validated. Offer unsupported signs as optional ungraded practice with reviewed examples. Keep them outside the set required for full module completion.
+
+The learner can use a local dictionary, follow the path, take quizzes, practise independently, review progress and retry. Core study remains usable after installation without a network connection or camera permission. Automatic assessment needs a working camera, consent and a supported exercise. The release includes no requirement for an account, cloud sync, raw-video collection, native iPad distribution or a particular model vendor.
+
+Future candidates include two-way translation, continuous signing, a larger vocabulary and support for additional devices. Evaluate translation separately in each direction before defining acceptance criteria. Model training and research on learning effectiveness are distinct from everyday product operation.
+
+## Shared vocabulary
+
+- **Eligible** means the learner may start the step. A skip can grant access without granting completion.
+- **Completed** means the activity's completion rule was met. Count a step once. Report skipped steps separately. Reaching the last screen alone does not establish completion or mastery.
+- **Assessed success** means the approved method verified the signals required for that sign. A pose match can be feedback without being an assessed success.
+- **Attempt** means one learner try with a stable identity and origin, such as a course node, quiz check or dictionary practice. A retry has its own identity. Duplicate delivery of an existing event has no further effect.
+- **XP** measures an awarded activity. Report demonstrated signs and graded performance separately.
+
+## Reading the specification
+
+**Must** is proposed release scope unless a confirmed decision already settles the rule. **Should** identifies a desirable capability with a documented deferral allowed. **Study** designates an experimental target. These labels describe priorities, not current implementation. The acceptance examples are future checks. Only the audit records executed observations.
+
+Each requirement cites a decision, a source section or an audit finding. An A-number refers to the first audit. A requirement derived from a gap is a recommendation unless explicitly confirmed.
+
+## Decisions still open
+
+| Decision | Working proposal | What depends on it |
+| --- | --- | --- |
+| RSL review and vocabulary | A qualified RSL reviewer signs off references, accepted variants and assessment limits for the starter set before release. | Catalogue scope, graded exercises and validation clips |
+| Quiz and checkpoint policy | Retain each graded attempt, allow progression after submission and completion or skip of the associated camera step, use the existing 80% threshold for the quiz badge only and label the checklist as self-assessment. | Repeat attempts, XP, badge eligibility and module completion |
+| Dictionary reward | Record independent practice without course XP. Decide explicitly whether it can earn a separate incentive. | Reward economy and repeated practice |
+| Hardware and performance | Start with the current iPhone deployment target. Choose a minimum and a reference phone before adopting release timing limits. | Device checks, accessibility, thermal testing and benchmark thresholds |
+
+## Sources
+
+| Key | Source and relevant sections |
+| --- | --- |
+| R1 | First research report, §§2.1–2.4. Learning and translation goals, local processing, model performance hypotheses and comparison with video-based learning. |
+| R2 | Second research report, §§1.2–1.3 and 2–8. Learning flow, progress, camera, quiz generation, interface, validation and limitations. |
+| P | Industrial placement report, §§4.1–4.5 and 7.1–7.3, Figures 6 and 15, Table 4. Shared presentation, adaptive practice and usability protocol. |
+
+The reports are privately supplied research sources. No local paths, personal identifiers or source files are included. Current product decisions supersede conflicting proposals in earlier drafts.
