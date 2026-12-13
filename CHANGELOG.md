@@ -4,6 +4,7 @@ See the [versioning policy](Docs/Versioning.md) for tag formats and the release 
 
 ## Unreleased
 
+- Separate the read-only version preview on pull requests from tag publication after a merge.
 - Require [iOS builds, simulator tests and version checks](Docs/ContinuousIntegration.md) on pull requests into `test` and `main`.
 - Resolve the app version and build from local Git tags during normal Xcode builds and display both in Settings.
 - Automatically tag merged revisions on `test` and approved promotions on `main`. Export Xcode version and build settings for each tagged commit.

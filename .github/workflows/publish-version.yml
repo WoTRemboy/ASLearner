@@ -1,0 +1,49 @@
+name: Publish version
+
+on:
+  push:
+    branches: [test, main]
+
+permissions:
+  contents: read
+
+# Both branches share the same sequence of build numbers.
+concurrency:
+  group: aslearner-version-tags
+  queue: max
+
+jobs:
+  verify:
+    name: Verify version before tagging
+    if: ${{ !github.event.created && !github.event.deleted && !github.event.forced }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Test both channels against a temporary Git remote
+        run: python3 -B -m unittest discover -s .github/scripts -v
+
+  publish:
+    name: Tag the merged revision
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - name: Create or reuse the annotated tag
+        run: python3 -B .github/scripts/version.py publish --branch "$GITHUB_REF_NAME" > "$RUNNER_TEMP/Version.xcconfig"
+      - name: Save the Xcode overrides for this commit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ASLearner-version-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/Version.xcconfig
+          if-no-files-found: error
