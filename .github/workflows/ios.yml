@@ -36,8 +36,10 @@ jobs:
       - name: Install locked dependencies
         run: |
           xcodebuild -version
-          pod --version
-          pod install --deployment
+          pod_version=$(awk '/^COCOAPODS: / {print $2}' Podfile.lock)
+          export GEM_HOME="$RUNNER_TEMP/gems"
+          gem install cocoapods --version "$pod_version" --no-document
+          "$GEM_HOME/bin/pod" "_${pod_version}_" install --deployment
           xcodebuild -resolvePackageDependencies -workspace ASLearner.xcworkspace \
             -scheme ASLearner -onlyUsePackageVersionsFromResolvedFile
           git diff --exit-code -- Podfile.lock ASLearner.xcworkspace/xcshareddata/swiftpm/Package.resolved

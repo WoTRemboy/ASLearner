@@ -13,7 +13,7 @@ The iOS job runs on [macos-26](https://github.com/actions/runner-images/blob/mai
 
 ## Run locally
 
-Use Xcode with the iOS 26 SDK or newer, an available iPhone 17 simulator and CocoaPods. Place the verified `build-apple/llama.xcframework` from the archive at the repository root. The [workflow](../.github/workflows/ios.yml) contains the download URL and digest.
+Use Xcode with the iOS 26 SDK or newer, an available iPhone 17 simulator and the CocoaPods version recorded in [Podfile.lock](../Podfile.lock). CI installs that version in a temporary gem directory because deployment mode also checks the tool version. Place the verified `build-apple/llama.xcframework` from the archive at the repository root. The [workflow](../.github/workflows/ios.yml) contains the download URL and digest.
 
 ```sh
 pod install --deployment
