@@ -13,6 +13,16 @@
 		639863342FE1CEF8006A58C0 /* llama.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 639863312FE1CE74006A58C0 /* llama.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		18A431162FE35121000AA101 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 63483F462EF1A43A00E7CEDD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 63483F4D2EF1A43A00E7CEDD;
+			remoteInfo = ASLearner;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXCopyFilesBuildPhase section */
 		639863352FE1CEF8006A58C0 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
@@ -28,6 +38,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		18A431122FE35121000AA101 /* ASLearnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ASLearnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		63483F4E2EF1A43A00E7CEDD /* ASLearner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ASLearner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		639863312FE1CE74006A58C0 /* llama.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = llama.xcframework; sourceTree = "<group>"; };
 		7484D4A14935796176558371 /* Pods-ASLearner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ASLearner.release.xcconfig"; path = "Target Support Files/Pods-ASLearner/Pods-ASLearner.release.xcconfig"; sourceTree = "<group>"; };
@@ -36,6 +47,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		18A431132FE35121000AA101 /* ASLearnerTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ASLearnerTests;
+			sourceTree = "<group>";
+		};
 		63483F502EF1A43A00E7CEDD /* ASLearner */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ASLearner;
@@ -44,6 +60,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		18A4310F2FE35121000AA101 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		63483F4B2EF1A43A00E7CEDD /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -79,6 +102,7 @@
 			isa = PBXGroup;
 			children = (
 				63483F502EF1A43A00E7CEDD /* ASLearner */,
+				18A431132FE35121000AA101 /* ASLearnerTests */,
 				63483F4F2EF1A43A00E7CEDD /* Products */,
 				5618D594A1A3ACACF160D826 /* Pods */,
 				46C1FFBBC23AE29987B9B611 /* Frameworks */,
@@ -89,6 +113,7 @@
 			isa = PBXGroup;
 			children = (
 				63483F4E2EF1A43A00E7CEDD /* ASLearner.app */,
+				18A431122FE35121000AA101 /* ASLearnerTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -96,6 +121,27 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		18A431112FE35121000AA101 /* ASLearnerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 18A4311A2FE35121000AA101 /* Build configuration list for PBXNativeTarget "ASLearnerTests" */;
+			buildPhases = (
+				18A4310E2FE35121000AA101 /* Sources */,
+				18A4310F2FE35121000AA101 /* Frameworks */,
+				18A431102FE35121000AA101 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				18A431172FE35121000AA101 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				18A431132FE35121000AA101 /* ASLearnerTests */,
+			);
+			name = ASLearnerTests;
+			productName = ASLearnerTests;
+			productReference = 18A431122FE35121000AA101 /* ASLearnerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		63483F4D2EF1A43A00E7CEDD /* ASLearner */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 63483F592EF1A43B00E7CEDD /* Build configuration list for PBXNativeTarget "ASLearner" */;
@@ -132,6 +178,10 @@
 				LastSwiftUpdateCheck = 2600;
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
+					18A431112FE35121000AA101 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 63483F4D2EF1A43A00E7CEDD;
+					};
 					63483F4D2EF1A43A00E7CEDD = {
 						CreatedOnToolsVersion = 26.0.1;
 					};
@@ -155,11 +205,19 @@
 			projectRoot = "";
 			targets = (
 				63483F4D2EF1A43A00E7CEDD /* ASLearner */,
+				18A431112FE35121000AA101 /* ASLearnerTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		18A431102FE35121000AA101 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		63483F4C2EF1A43A00E7CEDD /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -215,6 +273,13 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		18A4310E2FE35121000AA101 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		63483F4A2EF1A43A00E7CEDD /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -224,7 +289,53 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		18A431172FE35121000AA101 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 63483F4D2EF1A43A00E7CEDD /* ASLearner */;
+			targetProxy = 18A431162FE35121000AA101 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		18A431182FE35121000AA101 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)/XCFrameworkIntermediates/MediaPipeTasksCommon",
+					"$(BUILT_PRODUCTS_DIR)/XCFrameworkIntermediates/MediaPipeTasksVision",
+				);
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wotremb.ASLearnerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ASLearner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ASLearner";
+			};
+			name = Debug;
+		};
+		18A431192FE35121000AA101 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)/XCFrameworkIntermediates/MediaPipeTasksCommon",
+					"$(BUILT_PRODUCTS_DIR)/XCFrameworkIntermediates/MediaPipeTasksVision",
+				);
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wotremb.ASLearnerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ASLearner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ASLearner";
+			};
+			name = Release;
+		};
 		63483F572EF1A43B00E7CEDD /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -419,6 +530,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		18A4311A2FE35121000AA101 /* Build configuration list for PBXNativeTarget "ASLearnerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				18A431182FE35121000AA101 /* Debug */,
+				18A431192FE35121000AA101 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		63483F492EF1A43A00E7CEDD /* Build configuration list for PBXProject "ASLearner" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
