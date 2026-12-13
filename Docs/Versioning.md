@@ -71,6 +71,8 @@ Run `python3 -B -m unittest discover -s .github/scripts -v` in the repository ro
 
 ## GitHub enforcement
 
+Both branch rulesets require the [iOS build, app tests and version checks](ContinuousIntegration.md) from GitHub Actions. Passing these checks leaves the release hold in force.
+
 | Target | Active GitHub rule | Snapshot |
 | --- | --- | --- |
 | `main` | [Hold all updates](https://github.com/WoTRemboy/ASLearner/rules/29428360), require a PR with a merge commit and resolved discussions, prevent force pushes and deletion | [main.json](../.github/rulesets/main.json) |
@@ -82,7 +84,7 @@ The bypass lists are empty. Ordinary PRs require zero GitHub approvals for a sin
 ## Release checklist
 
 1. Merge the approved work into `test`. Record the candidate tag, build, tested SHA, device checks and known limitations. Confirm the workflow succeeded and verify the generated settings.
-2. **Stop here during the hold.** Only after explicit release approval, temporarily clear **Restrict updates** in the `main` ruleset. Keep PR, conversation, deletion and force-push protections active.
+2. **Stop here during the hold.** Only after explicit release approval, temporarily clear **Restrict updates** in the `main` ruleset. Keep required checks, PR, conversation, deletion and force-push protections active.
 3. Open the promotion PR from this repository's `test` into `main`. Freeze further integration during promotion. Confirm the approved head SHA and successful preview. Select **Create a merge commit**. Squash and rebase would discard the second parent required to identify the candidate.
 4. Restore **Restrict updates** immediately after the merge or if the promotion is cancelled. The workflow checks that the first parent carries the latest stable tag, the second parent is a tagged candidate from `test` and the merged tree exactly matches that candidate. It creates the stable tag automatically. Check the tag and build before any separately authorised publication.
 5. If publication fails, pause further merges and investigate the failed check. For a released version that needs correction, prepare a new version through `test`.
