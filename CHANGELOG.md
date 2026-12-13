@@ -1,0 +1,14 @@
+# ASLearner changelog
+
+See the [versioning policy](Docs/Versioning.md) for tag formats and the release process.
+
+## Unreleased
+
+- Add GitHub protection for `main`, `test` and `v*` tags, a pull request template and a versioning guide.
+
+## [0.0.1](https://github.com/WoTRemboy/ASLearner/tree/v0.0.1) · Prototype baseline
+
+Tagged on 13 December 2026 at [ca964cf](https://github.com/WoTRemboy/ASLearner/commit/ca964cfdfb7f0f18fb96b31e5b2db39faabba96e), build 1.
+
+- Record the existing iPhone prototype with lesson navigation, dictionary, camera practice and quizzes.
+- This entry identifies the source revision. Device validation, sign assessment accuracy and distribution remain outside this baseline.
