@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import plistlib
 import subprocess
 import sys
 import tempfile
@@ -162,6 +163,44 @@ class VersionTest(unittest.TestCase):
         self.promote()
         self.git("update-ref", "refs/remotes/origin/test", "HEAD^1")
         self.run_cli(branch="main", error="must belong to the test branch")
+
+    def xcode_keys(self):
+        header = self.root / "ASLearnerVersion.h"
+        subprocess.run(
+            [sys.executable, "-B", str(SCRIPT.with_name("xcode_version.py"))],
+            cwd=self.repo, env=dict(self.env, SCRIPT_OUTPUT_FILE_0=str(header)),
+            check=True, capture_output=True)
+        template = SCRIPT.parents[2] / "Config" / "ASLearner-Info.plist"
+        data = subprocess.check_output(
+            ["cc", "-E", "-P", "-x", "c", "-include", str(header), str(template)],
+            cwd=self.repo, env=self.env)
+        plist = plistlib.loads(data)
+        return plist["CFBundleShortVersionString"], plist["CFBundleVersion"]
+
+    def test_xcode_follows_late_tags_without_incrementing_the_build(self):
+        self.assertEqual(self.xcode_keys(), ("0.0.1", "1"))
+        self.run_cli()
+        before = self.git("ls-remote", "origin")
+        self.assertEqual(self.xcode_keys(), ("0.0.2", "2"))
+        self.assertEqual(self.xcode_keys(), ("0.0.2", "2"))
+        self.assertEqual(self.git("ls-remote", "origin"), before)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_xcode_keeps_the_candidate_until_main_is_tagged(self):
+        self.run_cli()
+        self.commit()
+        self.assertEqual(self.xcode_keys(), ("0.0.2", "2"))
+        self.run_cli()
+        self.promote()
+        self.assertEqual(self.xcode_keys(), ("0.0.1", "1"))
+        self.run_cli(branch="main")
+        self.assertEqual(self.xcode_keys(), ("0.0.2", "4"))
+        self.git("switch", "test")
+        self.assertEqual(self.xcode_keys(), ("0.0.2", "3"))
+
+    def test_xcode_falls_back_to_build_settings_without_tags(self):
+        self.git("tag", "-d", "v0.0.1")
+        self.assertEqual(self.xcode_keys(), ("$(MARKETING_VERSION)", "$(CURRENT_PROJECT_VERSION)"))
 
 
 if __name__ == "__main__":

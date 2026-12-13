@@ -4,6 +4,7 @@ See the [versioning policy](Docs/Versioning.md) for tag formats and the release 
 
 ## Unreleased
 
+- Resolve the app version and build from local Git tags during normal Xcode builds and display both in Settings.
 - Automatically tag merged revisions on `test` and approved promotions on `main`. Export Xcode version and build settings for each tagged commit.
 - Add GitHub protection for `main`, `test` and `v*` tags, a pull request template and a versioning guide.
 
