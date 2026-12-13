@@ -22,7 +22,9 @@ Copy the [PR template](../.github/pull_request_template.md) into the description
 
 ## Automatic versioning
 
-[Version ASLearner](../.github/workflows/version.yml) checks pull requests to `test` and `main` without write permission. After a merge, [the protected branch push](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push) selects the exact merged commit. Only this publication job can create a tag. It never pushes branch commits, opens another PR or publishes a GitHub Release.
+[Version preview](../.github/workflows/version.yml) runs only on pull requests to `test` and `main`. Its single required job, **Check version policy**, tests the versioning logic and previews the proposed merge with read-only access.
+
+[Publish version](../.github/workflows/publish-version.yml) runs on [pushes to the protected branches](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push). It excludes branch creation, deletion and forced updates. **Verify version before tagging** repeats the tests on the exact pushed commit. After it passes, **Tag the merged revision** gets write access to create or reuse the annotated tag and saves `Version.xcconfig`. It never pushes branch commits, opens another PR or publishes a GitHub Release.
 
 Each merge into `test` counts, including documentation and configuration changes. The following sequence starts from the [existing prototype](https://github.com/WoTRemboy/ASLearner/tree/v0.0.1) and illustrates two development cycles.
 
