@@ -4,8 +4,8 @@ See the [versioning policy](Docs/Versioning.md) for tag formats and the release 
 
 ## Unreleased
 
-- Share eight [Codex roles](Docs/Team/START.md), the [product requirements](Docs/Requirements/README.md), [backlog](Docs/Backlog/README.md) and [Swift module migration plan](Docs/MigrationPlan.md) across task branches.
-
+- Organise [twelve Codex roles](Docs/Team/START.md) into five teams and independent assurance. Add [local write reservations and versioned handoffs](Docs/Team/Coordination.md) across linked worktrees.
+- Share the [product requirements](Docs/Requirements/README.md), [backlog](Docs/Backlog/README.md) and [Swift module migration plan](Docs/MigrationPlan.md) across task branches.
 - Separate the read-only version preview on pull requests from tag publication after a merge.
 - Require [iOS builds, simulator tests and version checks](Docs/ContinuousIntegration.md) on pull requests into `test` and `main`.
 - Resolve the app version and build from local Git tags during normal Xcode builds and display both in Settings.
