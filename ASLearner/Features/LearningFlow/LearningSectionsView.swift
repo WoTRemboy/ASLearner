@@ -1,9 +1,11 @@
+import LearningFeature
 import SwiftUI
 
 struct LearningSectionsView: View {
     @Environment(\.dismiss) private var dismiss
 
     let sections: [LearningSection]
+    let onSelect: (String) -> Void
     let transitionID: String
     let namespace: Namespace.ID
 
@@ -18,7 +20,7 @@ struct LearningSectionsView: View {
 
                         ForEach(sections) { section in
                             LearningSectionCard(section: section) {
-                                dismiss()
+                                onSelect(section.id)
                             }
                                 .padding(.horizontal, 20)
                         }

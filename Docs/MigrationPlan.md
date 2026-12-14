@@ -1,6 +1,6 @@
 # Migrating ASLearner to Swift modules
 
-**Status** — [MOD-00](Testing/KAN-12.md) established the baseline. [MOD-01](Testing/KAN-13.md) covers the first extraction and its verification. [MOD-02](Testing/KAN-17.md) adds the shared domain and verifies data compatibility. [MOD-03A](Testing/KAN-18.md) extracts progression rules. The linked verification notes below track the independent extractions. [LearningFeature integration](Architecture.md) remains planned.
+**Status** — [MOD-00](Testing/KAN-12.md) established the baseline. [MOD-01](Testing/KAN-13.md) covers the first extraction and its verification. [MOD-02](Testing/KAN-17.md) adds the shared domain and verifies data compatibility. [MOD-03A](Testing/KAN-18.md) extracts progression rules. The linked verification notes below track the independent extractions. [MOD-04](Testing/KAN-21.md) completes the six-library [build graph](Architecture.md#production-build-graph).
 
 The first deliverable is a working instruction screen shared by theory and practice, built in its own target. The first release should preserve existing lesson behaviour. Changes to scoring, recognition and layout each need independent evidence so that a regression can be traced to one change.
 

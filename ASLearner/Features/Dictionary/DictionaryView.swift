@@ -178,7 +178,7 @@ private struct DictionaryGesturePracticeSheet: View {
 
     let gesture: GestureModel
 
-    @State private var didAward = false
+    @State private var credit = DictionaryPracticeCredit()
     @State private var cameraStopRequest = 0
     @State private var isWaitingForCameraStop = false
 
@@ -191,7 +191,7 @@ private struct DictionaryGesturePracticeSheet: View {
                     LiveGestureCameraPanel(
                         gesture: gesture,
                         title: Texts.DictionaryPage.practiceTitle(gesture.englishName),
-                        origin: .dictionary,
+                        recognition: appViewModel.container.makeRecognition(gesture.type, origin: .dictionary),
                         stopRequest: cameraStopRequest
                     ) { outcome in
                         handleRecognitionAccepted(outcome)
@@ -223,15 +223,26 @@ private struct DictionaryGesturePracticeSheet: View {
     }
 
     private func handleRecognitionAccepted(_ result: PracticeResult) {
-        guard !didAward, !isWaitingForCameraStop, result.attempt.origin == .dictionary,
-              result.attempt.target == gesture.type else { return }
-        didAward = true
-        appViewModel.applyGestureAward(for: gesture.type, lessonID: nil)
+        guard !isWaitingForCameraStop else { return }
+        credit.apply(result, for: gesture.type, to: appViewModel)
     }
 
     private func closeAfterCameraStops() {
         guard !isWaitingForCameraStop else { return }
         isWaitingForCameraStop = true
         cameraStopRequest += 1
+    }
+}
+
+/// One sheet can earn standalone credit once and cannot advance a course step.
+@MainActor
+struct DictionaryPracticeCredit {
+    private var didAward = false
+
+    mutating func apply(_ result: PracticeResult, for target: GestureType, to model: AppViewModel) {
+        guard !didAward, result.attempt.origin == .dictionary, result.attempt.target == target,
+              case .assessed(.accepted, _) = result.outcome else { return }
+        didAward = true
+        model.applyGestureAward(for: target, lessonID: nil)
     }
 }

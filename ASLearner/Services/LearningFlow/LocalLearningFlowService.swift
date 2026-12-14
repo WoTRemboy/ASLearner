@@ -1,3 +1,4 @@
+import LearningFeature
 import Foundation
 import LearningDomain
 import LearningProgress
@@ -43,7 +44,7 @@ final class LocalLearningFlowService: LearningFlowServiceProtocol {
 }
 
 extension LocalLearningFlowService {
-    static let defaultModules: [LearningModule] = [
+    nonisolated static let defaultModules: [LearningModule] = [
         LearningModule(
             id: "basic-gestures",
             title: "Базовые жесты",

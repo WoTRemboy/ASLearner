@@ -1,4 +1,5 @@
 import LearningDomain
+import LearningFeature
 import Testing
 @testable import ASLearner
 
@@ -51,7 +52,7 @@ struct BaselineRegressionTests {
             }
             #expect(session.currentPage == .practice)
             #expect(!session.canMoveForward)
-            session.simulatePractice()
+            session.completePractice()
             session.moveForward()
             #expect(session.isResultPage)
             return session.correctAnswersCount

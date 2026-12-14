@@ -2,7 +2,7 @@
 
 **Required outcome** — ASLearner has independently compiled modules with explicit dependencies. The application can change how it presents a lesson without changing how it recognises signs or awards experience.
 
-**Current build** — See the [ASLearnerKit manifest](../Packages/ASLearnerKit/Package.swift). [InformationScreens](Testing/KAN-13.md) presents instructions. [LearningDomain](Testing/KAN-17.md) defines shared study values and attempt contracts. [LearningProgress](Testing/KAN-18.md) depends on LearningDomain and computes rewards, streaks and step availability. See the extraction notes below for the other targets. LearningFeature remains planned.
+**Current build** — See the [ASLearnerKit manifest](../Packages/ASLearnerKit/Package.swift). [InformationScreens](Testing/KAN-13.md) presents instructions. [LearningDomain](Testing/KAN-17.md) defines shared study values and attempt contracts. [LearningProgress](Testing/KAN-18.md) depends on LearningDomain and computes rewards, streaks and step availability. [LearningFeature](Testing/KAN-21.md) composes the roadmap and lesson sessions with PracticeFeature and InformationScreens.
 
 The [requirements baseline](Requirements/README.md) defines the Russian Sign Language training scope. Start with [the migration plan](MigrationPlan.md) for the first change and its acceptance criteria.
 
@@ -10,7 +10,7 @@ The [requirements baseline](Requirements/README.md) defines the Russian Sign Lan
 
 The industrial placement report, *Adaptive Interface and Information Screens for Yandex Disk on iOS*, describes a reusable screen that receives content from its host and returns a user choice. The host decides when to present the screen and what the choice means. Sections 4.1–4.5 and Figure 6 describe that boundary. Section 7 and Figure 15 apply the idea to the first sign practice exercise.
 
-ASLearner shares [LearningTaskReferencePage](../ASLearner/Features/LearningFlow/Components/LearningTaskChrome.swift) across theory, practice, quiz and checkpoint code. This adapter reads a `LearningNode` and supplies colours and a resolved illustration. [InformationScreen](../Packages/ASLearnerKit/Sources/InformationScreens/InformationScreen.swift) lays out the title, explanation and notes. The existing host owns the scroll view, navigation and controls. [InformationScreenActions](../Packages/ASLearnerKit/Sources/InformationScreens/InformationScreenActions.swift) delivers the first enabled choice for each reference page to the host adapter.
+ASLearner shares [LearningTaskReferencePage](../ASLearner/Features/LearningFlow/Components/LearningTaskChrome.swift) across theory, practice and checkpoint code. This adapter reads a `LearningNode` and supplies colours and a resolved illustration. [InformationScreen](../Packages/ASLearnerKit/Sources/InformationScreens/InformationScreen.swift) lays out the title, explanation and notes. The existing host owns the scroll view, navigation and controls. [InformationScreenActions](../Packages/ASLearnerKit/Sources/InformationScreens/InformationScreenActions.swift) delivers the first enabled choice for each reference page to the host adapter.
 
 This design applies the placement's engineering principles. It uses ASLearner's own screens and assets. The proposed practice layouts and their effect on learners still require evaluation.
 
@@ -30,9 +30,9 @@ The app resolves [SwiftUIPager and MediaPipe](../ASLearner.xcodeproj/project.xcw
 
 [QuizGeneration](Testing/KAN-19.md) uses LearningDomain to assemble and check questions. Only the app links llama.cpp, loads the optional weights and shuffles the choices.
 
-## Proposed build graph
+## Production build graph
 
-Keep the existing application target as the composition root. Use the [local Swift package](https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages) at `Packages/ASLearnerKit/`, outside the synchronised `ASLearner/` source directory. Define each module as a [Swift Package Manager target](https://docs.swift.org/package-manager/PackageDescription/PackageDescription.html) and expose library products for app clients. One manifest keeps the first-party feature graph in one place. Add targets as their first consumers migrate.
+The app is the composition root. It uses the [local Swift package](https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages) at `Packages/ASLearnerKit/`, outside the synchronised `ASLearner/` source directory. Each module has a [Swift Package Manager target](https://docs.swift.org/package-manager/PackageDescription/PackageDescription.html) and a library product. One manifest defines all six libraries.
 
 Arrows point from each consumer to its direct dependency. The graph shows first-party production targets after migration. Tests and third-party libraries are omitted.
 
@@ -52,7 +52,9 @@ flowchart TD
     QuizGeneration --> LearningDomain
 ```
 
-The app still imports `InformationScreens` directly. Remove that temporary edge once both feature targets own their instruction screens.
+[The graph check](../Tools/Architecture/check.py) verifies all twelve edges. The app imports LearningFeature for the [lesson reference](../Packages/ASLearnerKit/Sources/LearningFeature/Reference.swift). Only LearningFeature and PracticeFeature import InformationScreens.
+
+[AppContainer](../ASLearner/Core/AppContainer.swift) injects a fresh course service per app model. The [roadmap](../Packages/ASLearnerKit/Sources/LearningFeature/Roadmap.swift) renders its ordered nodes. The app supplies markers and presents the selected destination. [Lesson content](../Packages/ASLearnerKit/Sources/LearningFeature/Lessons.swift) is keyed by step ID. Progress, quiz history and profile counts use the same catalogue. The host retains the gesture references, camera factory, concrete quiz adapter and award service.
 
 | Target | Responsibility | Boundary |
 | --- | --- | --- |
@@ -60,7 +62,7 @@ The app still imports `InformationScreens` directly. Remove that temporary edge 
 | InformationScreens | Render instructions, illustrations, notes and actions. Handle fitting, scrolling and presentation state. | SwiftUI and presentation types only. No gesture IDs, lesson state, XP, camera session or ML imports. |
 | LearningDomain | Define identifiers, lesson data, attempt outcomes, quiz results and the service protocols used across targets. | Keep UI strings, storage keys, raw frames and vendor types outside the contracts. |
 | PracticeFeature | Coordinate one attempt, render the supplied preview and reference, display evidence-based hints and emit an outcome. | Accept a session interface and preview provider. It cannot award XP or advance the course. |
-| LearningFeature | Own the roadmap, theory, quizzes, checkpoints, lesson navigation and the decision to begin practice. | Request questions and submit outcomes through domain protocols. Receive content and progress through narrow inputs. |
+| LearningFeature | Own the roadmap, theory, quizzes, checkpoints, lesson navigation and the decision to begin practice. | Request questions through an injected provider. Pass completed nodes to the host for awards. Receive content and progress through the course service and lesson values. |
 | LearningProgress | Apply course progression, score, XP, streak and achievement rules to completed attempts. | Return a state change to the host. UI presentation and persistence stay with the host. |
 | QuizGeneration | Choose question topics from lesson material and mistakes, validate drafts and use templates when necessary. | Expose the domain quiz service. Consume the domain draft provider through the app's local model adapter. |
 

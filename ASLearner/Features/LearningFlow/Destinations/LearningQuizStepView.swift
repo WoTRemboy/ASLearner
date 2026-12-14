@@ -1,4 +1,5 @@
 import LearningDomain
+import LearningFeature
 import SwiftUI
 
 private enum QuizCameraStopAction {
@@ -55,7 +56,7 @@ struct LearningQuizStepView: View {
                 )
             } else {
                 LearningTaskBottomControls(
-                    referencePageID: referencePageID,
+                    referencePageID: nil,
                     timeString: viewModel.timeString,
                     elapsedSeconds: viewModel.elapsedSeconds,
                     canMoveForward: viewModel.canMoveForward && pendingCameraStopAction == nil,
@@ -70,7 +71,7 @@ struct LearningQuizStepView: View {
             if shouldShowSkipButton {
                 ToolbarItem(placement: .topBarTrailing) {
                     SkipGestureToolbarButton {
-                        viewModel.simulatePractice()
+                        viewModel.completePractice()
                     }
                 }
             }
@@ -83,24 +84,18 @@ struct LearningQuizStepView: View {
         }
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            Task {
-                await viewModel.generateQuestions(
-                    service: appViewModel.container.quizGenerationService,
-                    gestures: appViewModel.gestures,
-                    context: appViewModel.quizGenerationContext
-                )
-                viewModel.startTimer()
-            }
+        .task {
+            await viewModel.generateQuestions(
+                service: appViewModel.container.quizGenerationService,
+                gestures: appViewModel.gestures,
+                context: appViewModel.quizGenerationContext
+            )
+            guard !Task.isCancelled else { return }
+            viewModel.startTimer()
         }
         .onDisappear {
             viewModel.stopTimer()
         }
-    }
-
-    private var referencePageID: String? {
-        guard case .theory = viewModel.currentPage else { return nil }
-        return viewModel.currentPage.id
     }
 
     private var shouldShowSkipButton: Bool {
@@ -146,20 +141,21 @@ struct LearningQuizStepView: View {
                     }
                 } else {
                     switch page {
-                case .theory(let card):
-                    LearningQuizTheoryPage(card: card, node: node)
-                case .practice:
-                    LearningQuizPracticePage(
-                        viewModel: viewModel,
-                        node: node,
-                        stopRequest: cameraStopRequest
-                    ) {
-                        performPendingCameraStopAction()
-                    }
-                case .question(let question):
-                    LearningQuizQuestionPage(question: question, viewModel: viewModel)
-                case .result:
-                    LearningQuizResultPage(viewModel: viewModel, node: node)
+                    case .generating:
+                        EmptyView()
+                    case .practice:
+                        LearningQuizPracticePage(
+                            viewModel: viewModel,
+                            node: node,
+                            gesture: appViewModel.gesture(for: node.gestureId ?? .hello),
+                            stopRequest: cameraStopRequest
+                        ) {
+                            performPendingCameraStopAction()
+                        }
+                    case .question(let question):
+                        LearningQuizQuestionPage(question: question, viewModel: viewModel)
+                    case .result:
+                        LearningQuizResultPage(viewModel: viewModel, node: node)
                     }
                 }
             }
@@ -236,30 +232,13 @@ private struct LearningQuizScoreView: View {
     }
 }
 
-private struct LearningQuizTheoryPage: View {
-    let card: LearningQuizTheoryCard
-    let node: LearningNode
-
-    var body: some View {
-        LearningTaskReferencePage(
-            node: node,
-            symbolName: card.symbolName,
-            title: card.title,
-            text: card.text,
-            notes: card.notes
-        )
-    }
-}
-
 private struct LearningQuizPracticePage: View {
+    @EnvironmentObject private var app: AppViewModel
     @ObservedObject var viewModel: LearningQuizSessionViewModel
     let node: LearningNode
+    let gesture: GestureModel
     let stopRequest: Int
     let onStopCompleted: () -> Void
-
-    private var gesture: GestureModel {
-        node.gestureId.map { GestureRepository.gesture(for: $0) } ?? GestureRepository.gesture(for: .hello)
-    }
 
     @State private var submissionID = UUID()
 
@@ -267,10 +246,12 @@ private struct LearningQuizPracticePage: View {
         LiveGestureCameraPanel(
             gesture: gesture,
             title: "Выполните «\(gesture.englishName)»",
-            origin: .quiz(QuizSubmissionID(step: StepID(rawValue: node.id), id: submissionID)),
+            recognition: app.container.makeRecognition(
+                gesture.type, origin: .quiz(QuizSubmissionID(step: StepID(rawValue: node.id), id: submissionID))
+            ),
             stopRequest: stopRequest
         ) { _ in
-            viewModel.simulatePractice()
+            viewModel.completePractice()
         } onStopCompleted: {
             onStopCompleted()
         }

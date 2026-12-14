@@ -84,7 +84,7 @@ final class Texts {
         static let lockedNode = "Сначала пройдите предыдущие шаги"
         static let sectionsTitle = "Разделы"
         static let sectionsSubtitle = "Выберите раздел"
-        static let sectionsDescription = "Первый раздел связан с текущим маршрутом. Остальные показывают будущую структуру курса."
+        static let sectionsDescription = "Выберите доступный раздел, чтобы открыть его маршрут."
         static let comingSoonDescription = "Новые задания, адаптивные тесты и сценарии распознавания появятся позже."
         static let comingSoon = "Скоро..."
         static let close = "Закрыть"

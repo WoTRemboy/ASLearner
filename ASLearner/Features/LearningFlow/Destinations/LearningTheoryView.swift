@@ -1,3 +1,5 @@
+import LearningDomain
+import LearningFeature
 import SwiftUI
 
 struct LearningTheoryView: View {
@@ -12,8 +14,7 @@ struct LearningTheoryView: View {
 
     private let infoBlocks: [TheoryBlock]
 
-    init(node: LearningNode, onComplete: @escaping () -> DayStreakUpdate?) {
-        let blocks = LearningTheoryView.makeInfoBlocks(for: node)
+    init(node: LearningNode, blocks: [TheoryBlock], onComplete: @escaping () -> DayStreakUpdate?) {
         self.node = node
         self.onComplete = onComplete
         self.infoBlocks = blocks
@@ -134,57 +135,4 @@ struct LearningTheoryView: View {
             dismiss()
         }
     }
-
-    private static func makeInfoBlocks(for node: LearningNode) -> [TheoryBlock] {
-        if node.id.contains("camera") {
-            return [
-                TheoryBlock(
-                    symbolName: "viewfinder",
-                    title: "Держите руки в кадре",
-                    text: "Перед распознаванием поместите руки в область камеры. Модели нужен чистый вид кистей, ладоней и пальцев.",
-                    notes: ["Руки в кадре", "Плечи расслаблены", "Без резких движений"]
-                ),
-                TheoryBlock(
-                    symbolName: "light.max.fill",
-                    title: "Добавьте света",
-                    text: "Ровное освещение помогает компьютерному зрению точнее находить ключевые точки руки.",
-                    notes: ["Свет спереди", "Без контрового света", "Спокойный фон"]
-                ),
-                TheoryBlock(
-                    symbolName: "hand.raised.fill",
-                    title: "Двигайтесь плавно",
-                    text: "Сначала выполните жест медленно, затем повторите в естественном темпе. Так прототипу проще считать движение.",
-                    notes: ["Сначала медленно", "Повторите один раз", "Естественный темп"]
-                )
-            ]
-        }
-
-        return [
-            TheoryBlock(
-                symbolName: "hand.wave.fill",
-                title: "Визуальный язык",
-                text: "Жестовый язык передаёт смысл через руки, мимику и положение тела. Мы начнём с простых повседневных жестов.",
-                notes: ["Руки", "Мимика", "Положение тела"]
-            ),
-            TheoryBlock(
-                symbolName: "person.2.fill",
-                title: "Контекст важен",
-                text: "Жест легче запомнить, если связать его с короткой ситуацией и понятным переводом.",
-                notes: ["Смысл", "Диалог", "Перевод"]
-            ),
-            TheoryBlock(
-                symbolName: "camera.viewfinder",
-                title: "Учитесь через действие",
-                text: "Маршрут чередует короткие справки, практику с камерой и проверки, чтобы жест сразу закреплялся.",
-                notes: ["Короткая теория", "Практика сразу", "Быстрая проверка"]
-            )
-        ]
-    }
-}
-
-private struct TheoryBlock {
-    let symbolName: String
-    let title: String
-    let text: String
-    let notes: [String]
 }

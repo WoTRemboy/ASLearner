@@ -1,8 +1,10 @@
+import LearningDomain
+import LearningFeature
 import SwiftUI
 
 struct LearningFlowView: View {
     @EnvironmentObject private var appViewModel: AppViewModel
-    @StateObject private var viewModel = LearningFlowViewModel()
+    @ObservedObject var viewModel: LearningFlowViewModel
     @Namespace private var namespace
     @State private var shouldShowCurrentLessonButton = false
 
@@ -21,20 +23,15 @@ struct LearningFlowView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 24) {
-                        LearningPathView(
-                            nodes: viewModel.nodes,
-                            currentNodeID: viewModel.currentAvailableNodeID,
-                            selectedNodeID: viewModel.selectedNode?.id,
-                            namespace: namespace
-                        ) { node in
-                            withAnimation(.spring(response: 0.42, dampingFraction: 0.84)) {
-                                viewModel.select(node)
-                            }
-                        } onDismiss: {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
-                                viewModel.dismissSelectedNode()
-                            }
+                        LearningRoadmap(model: viewModel) {
+                            LearningPathLine()
+                        } marker: { node, current, selected, select in
+                            LearningNodeCircle(
+                                node: node, isCurrent: current, isSelected: selected,
+                                namespace: namespace, action: select
+                            )
                         }
+                        .id(viewModel.module?.id)
                         .padding(.horizontal, 10)
                     }
                     .padding(.top, 8)
@@ -49,9 +46,9 @@ struct LearningFlowView: View {
                             }
                     }
                 }
-                .coordinateSpace(name: LearningFlowLayout.scrollCoordinateSpace)
+                .coordinateSpace(name: RoadmapPosition.coordinateSpace)
                 .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
-                .onPreferenceChange(CurrentLearningNodeMinYPreferenceKey.self) { minY in
+                .onPreferenceChange(RoadmapPosition.self) { minY in
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
                         shouldShowCurrentLessonButton = (minY ?? 120) < -80
                     }
@@ -97,6 +94,10 @@ struct LearningFlowView: View {
             .onAppear {
                 scrollToCurrentNode(using: proxy, animated: false, delay: 180_000_000)
             }
+            .onChange(of: viewModel.module?.id) {
+                shouldShowCurrentLessonButton = false
+                scrollToCurrentNode(using: proxy, animated: false, delay: 180_000_000)
+            }
             .onChange(of: viewModel.currentAvailableNodeID) {
                 scrollToCurrentNode(using: proxy, delay: 260_000_000)
             }
@@ -113,7 +114,8 @@ struct LearningFlowView: View {
             }
             .fullScreenCover(isPresented: $viewModel.isShowingSections) {
                 LearningSectionsView(
-                    sections: viewModel.sections,
+                    sections: appViewModel.learningSections,
+                    onSelect: { _ = viewModel.selectModule($0) },
                     transitionID: sectionsTransitionID,
                     namespace: namespace
                 )
@@ -134,6 +136,7 @@ struct LearningFlowView: View {
                 try? await Task.sleep(nanoseconds: delay)
             }
 
+            guard currentNodeID == viewModel.currentAvailableNodeID else { return }
             if animated {
                 withAnimation(.spring(response: 0.52, dampingFraction: 0.86)) {
                     proxy.scrollTo(currentNodeID, anchor: .center)
@@ -142,18 +145,6 @@ struct LearningFlowView: View {
                 proxy.scrollTo(currentNodeID, anchor: .center)
             }
         }
-    }
-}
-
-private enum LearningFlowLayout {
-    static let scrollCoordinateSpace = "LearningFlowScrollCoordinateSpace"
-}
-
-private struct CurrentLearningNodeMinYPreferenceKey: PreferenceKey {
-    static var defaultValue: CGFloat?
-
-    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
-        value = nextValue() ?? value
     }
 }
 
@@ -194,91 +185,6 @@ private struct LearningNodeFullScreenView: View {
         .interactiveDismissDisabled(true)
         .navigationTransition(
             .zoom(sourceID: node.id, in: namespace)
-        )
-    }
-}
-
-private struct LearningPathView: View {
-    let nodes: [LearningNode]
-    let currentNodeID: String?
-    let selectedNodeID: String?
-    let namespace: Namespace.ID
-    let onSelect: (LearningNode) -> Void
-    let onDismiss: () -> Void
-
-    var body: some View {
-        ZStack {
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture(perform: onDismiss)
-
-            LearningPathLine()
-                .padding(.vertical, 52)
-
-            VStack(spacing: 16) {
-                ForEach(Array(nodes.enumerated()), id: \.element.id) { index, node in
-                    LearningNodeRow(
-                        node: node,
-                        isLeftAligned: index.isMultiple(of: 2),
-                        isCurrent: currentNodeID == node.id,
-                        isSelected: selectedNodeID == node.id,
-                        namespace: namespace
-                    ) {
-                        onSelect(node)
-                    }
-                }
-            }
-        }
-    }
-}
-
-private struct LearningNodeRow: View {
-    let node: LearningNode
-    let isLeftAligned: Bool
-    let isCurrent: Bool
-    let isSelected: Bool
-    let namespace: Namespace.ID
-    let onSelect: () -> Void
-
-    var body: some View {
-        HStack(spacing: 0) {
-            if isLeftAligned {
-                nodeCluster
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                Spacer()
-                    .frame(width: 42)
-                Color.clear
-                    .frame(maxWidth: .infinity)
-            } else {
-                Color.clear
-                    .frame(maxWidth: .infinity)
-                Spacer()
-                    .frame(width: 42)
-                nodeCluster
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .frame(minHeight: 104)
-        .id(node.id)
-        .background {
-            if isCurrent {
-                GeometryReader { proxy in
-                    Color.clear.preference(
-                        key: CurrentLearningNodeMinYPreferenceKey.self,
-                        value: proxy.frame(in: .named(LearningFlowLayout.scrollCoordinateSpace)).minY
-                    )
-                }
-            }
-        }
-    }
-
-    private var nodeCluster: some View {
-        LearningNodeCircle(
-            node: node,
-            isCurrent: isCurrent,
-            isSelected: isSelected,
-            namespace: namespace,
-            action: onSelect
         )
     }
 }

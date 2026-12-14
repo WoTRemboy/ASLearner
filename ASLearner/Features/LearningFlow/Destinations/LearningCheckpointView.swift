@@ -1,3 +1,5 @@
+import LearningFeature
+import LearningDomain
 import SwiftUI
 
 struct LearningCheckpointView: View {
@@ -7,17 +9,10 @@ struct LearningCheckpointView: View {
     let node: LearningNode
     let onComplete: () -> DayStreakUpdate?
 
-    @State private var completedChecks: Set<String> = []
+    @State var checkpoint: Checkpoint
     @State private var streakUpdate: DayStreakUpdate?
     @State private var canContinueAfterStreak = false
     @State private var didApplyCompletion = false
-
-    private let checks = [
-        "Объяснить, что такое жестовый язык",
-        "Распознать «Да» и «Нет»",
-        "Показать «Привет» и «Спасибо»",
-        "Пройти мини-тест"
-    ]
 
     var body: some View {
         ZStack {
@@ -69,7 +64,7 @@ struct LearningCheckpointView: View {
         case 0:
             true
         case 1:
-            completedChecks.count == checks.count
+            checkpoint.isComplete
         default:
             true
         }
@@ -108,7 +103,7 @@ struct LearningCheckpointView: View {
                         symbolName: "flag.checkered",
                         title: "Итог модуля",
                         text: "Завершите раздел: подтвердите теорию, практику с камерой и короткие проверки распознавания.",
-                        notes: ["4 проверки", "Базовые жесты", "Обновление прогресса"]
+                        notes: ["Проверки · \(checkpoint.checks.count)", checkpoint.moduleTitle, "Обновление прогресса"]
                     )
                 case 1:
                     checklistPage
@@ -145,7 +140,7 @@ struct LearningCheckpointView: View {
             }
 
             VStack(spacing: 12) {
-                ForEach(checks, id: \.self) { check in
+                ForEach(checkpoint.checks, id: \.self) { check in
                     checkButton(check)
                 }
             }
@@ -173,12 +168,12 @@ struct LearningCheckpointView: View {
     private func checkButton(_ check: String) -> some View {
         Button {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
-                _ = completedChecks.insert(check)
+                checkpoint.confirm(check)
             }
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: completedChecks.contains(check) ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(completedChecks.contains(check) ? LiquidGlassTheme.success : LiquidGlassTheme.mutedForeground)
+                Image(systemName: checkpoint.completed.contains(check) ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(checkpoint.completed.contains(check) ? LiquidGlassTheme.success : LiquidGlassTheme.mutedForeground)
                     .font(.title3)
 
                 Text(check)
@@ -195,6 +190,6 @@ struct LearningCheckpointView: View {
     }
 
     private func rowTint(for check: String) -> Color {
-        completedChecks.contains(check) ? LiquidGlassTheme.success.opacity(0.16) : LiquidGlassTheme.glassTint
+        checkpoint.completed.contains(check) ? LiquidGlassTheme.success.opacity(0.16) : LiquidGlassTheme.glassTint
     }
 }

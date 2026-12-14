@@ -1,11 +1,13 @@
 import SwiftUI
 
 struct AppTabView: View {
+    @EnvironmentObject private var appViewModel: AppViewModel
+
     var body: some View {
         TabView {
             Tab(Texts.Tabbar.path, systemImage: "house.fill") {
                 NavigationStack {
-                    LearningFlowView()
+                    LearningFlowView(viewModel: appViewModel.learningFlow)
                 }
             }
 

@@ -1,8 +1,4 @@
-import Foundation
 import LearningDomain
-import LearningProgress
-
-typealias LearningNodeStatus = StepStatus
 
 extension StepKind {
     var title: String {
@@ -30,34 +26,4 @@ extension StepKind {
             "flag.checkered"
         }
     }
-}
-
-nonisolated struct LearningNode: CourseStep, Hashable {
-    let id: String
-    let title: String
-    let subtitle: String
-    let type: StepKind
-    var status: LearningNodeStatus
-    let order: Int
-    let xpReward: Int
-    let gestureId: GestureType?
-    let quizId: String?
-}
-
-struct LearningModule: Identifiable, Hashable {
-    let id: String
-    let title: String
-    let description: String
-    var nodes: [LearningNode]
-}
-
-struct LearningSection: Identifiable, Hashable {
-    let id: String
-    let title: String
-    let subtitle: String
-    let progress: Double
-    let completedCount: Int
-    let totalCount: Int
-    let isLocked: Bool
-    let isComingSoon: Bool
 }

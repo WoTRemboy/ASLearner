@@ -1,3 +1,4 @@
+import LearningFeature
 import Foundation
 import Combine
 import LearningDomain
@@ -5,6 +6,8 @@ import LearningProgress
 
 final class AppViewModel: ObservableObject {
     let container: AppContainer
+    let learningFlow: LearningFlowViewModel
+    private let course: any LearningFlowServiceProtocol
     let gestures: [GestureModel]
     let lessons: [LessonModel]
     private let defaults: UserDefaults
@@ -20,7 +23,10 @@ final class AppViewModel: ObservableObject {
     init(container: AppContainer = .demo, defaults: UserDefaults = .standard) {
         self.container = container
         self.defaults = defaults
-        self.gestures = GestureRepository.gestures
+        let course = container.makeCourse()
+        self.course = course
+        self.learningFlow = LearningFlowViewModel(service: course) { "Раздел \($0)" }
+        self.gestures = container.gestures
         self.lessons = GestureRepository.lessons
         self.hasCompletedOnboarding = defaults.bool(forKey: Texts.UserDefaults.skipOnboarding)
         self.progress = .demo
@@ -42,8 +48,24 @@ final class AppViewModel: ObservableObject {
         return total / Double(progress.quizScores.count)
     }
 
+    var learningSections: [LearningSection] {
+        let sections = learningFlow.sections
+        var seen = Set(sections.map(\.id))
+        return sections + container.upcomingSections(sections.count).filter { seen.insert($0.id).inserted }
+    }
+
+    var completedLearningStepCount: Int {
+        let knownIDs = course.modules().flatMap(\.nodes).map(\.id)
+        return progress.completedLearningNodeIDs.intersection(knownIDs).count
+    }
+
+    func destination(for node: LearningNode) -> LessonDestination {
+        let module = course.modules().first { $0.nodes.contains { $0.id == node.id } }
+        return container.lessonContent.destination(for: node, moduleTitle: module?.title ?? node.title)
+    }
+
     var quizGenerationContext: QuizGenerationContext {
-        let completedNodes = LocalLearningFlowService.defaultModules
+        let completedNodes = course.modules()
             .flatMap(\.nodes)
             .filter { progress.completedLearningNodeIDs.contains($0.id) }
         let learnedGestureTypes = Set(
@@ -52,7 +74,7 @@ final class AppViewModel: ObservableObject {
         let learnedGestures = gestures.filter { learnedGestureTypes.contains($0.type) }
         let studyMaterials = completedNodes
             .filter { $0.type == .theoreticalLesson }
-            .map(Self.studyMaterial(for:))
+            .compactMap { container.lessonContent.materials[$0.id] }
 
         return QuizGenerationContext(
             learnedGestures: learnedGestures,
@@ -67,7 +89,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func gesture(for type: GestureType) -> GestureModel {
-        GestureRepository.gesture(for: type)
+        gestures.first { $0.type == type } ?? GestureRepository.gesture(for: type)
     }
 
     @discardableResult
@@ -169,33 +191,5 @@ final class AppViewModel: ObservableObject {
         }
 
         return mistakes
-    }
-
-    nonisolated private static func studyMaterial(for node: LearningNode) -> QuizStudyMaterial {
-        if node.id.contains("camera") {
-            return QuizStudyMaterial(
-                id: node.id,
-                title: node.title,
-                summary: "Перед распознаванием руки должны быть в кадре, фон спокойный, освещение ровное, движения плавные.",
-                keyFacts: [
-                    "Держите руки в области камеры",
-                    "Используйте ровное освещение спереди",
-                    "Выполняйте жест плавно и без резких движений"
-                ],
-                area: .cameraFraming
-            )
-        }
-
-        return QuizStudyMaterial(
-            id: node.id,
-            title: node.title,
-            summary: "Жестовый язык передаёт смысл через руки, мимику и положение тела. Контекст помогает запоминать перевод.",
-            keyFacts: [
-                "Смысл передаётся руками, мимикой и положением тела",
-                "Контекст помогает запомнить жест",
-                "Практика сразу после теории закрепляет движение"
-            ],
-            area: .signLanguageBasics
-        )
     }
 }

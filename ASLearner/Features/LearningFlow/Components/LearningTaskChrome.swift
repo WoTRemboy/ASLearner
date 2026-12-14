@@ -1,4 +1,5 @@
-import InformationScreens
+import LearningDomain
+import LearningFeature
 import SwiftUI
 import LearningProgress
 
@@ -8,26 +9,6 @@ struct LearningTaskProgressBar: View {
 
     var body: some View {
         LiquidGlassProgressView(value: progress, height: 18, tint: tint)
-    }
-}
-
-@MainActor
-final class LearningReferenceActions {
-    enum Action {
-        case close
-        case forward
-    }
-
-    private let actions = InformationScreenActions<Action>()
-
-    func send(_ action: Action, canMoveForward: Bool, close: () -> Void, moveForward: () -> Void) {
-        guard action != .forward || canMoveForward else { return }
-        actions.send(action) { choice in
-            switch choice {
-            case .close: close()
-            case .forward: moveForward()
-            }
-        }
     }
 }
 
@@ -464,7 +445,7 @@ struct LearningTaskReferencePage: View {
     }
 
     var body: some View {
-        InformationScreen(
+        LessonReference(
             title: title,
             text: text,
             notes: notes,
