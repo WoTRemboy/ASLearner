@@ -449,6 +449,19 @@ struct LearningTaskReferencePage: View {
     let text: String
     let notes: [String]
 
+    static func practice(node: LearningNode, gesture: GestureModel) -> Self {
+        let hasDiagram = node.gestureId.flatMap { Image.GestureScheme.assetName(for: $0) } != nil
+        return Self(
+            node: node,
+            symbolName: gesture.symbolName,
+            title: Texts.LearningFlowPage.gestureDiagramTitle(gesture.englishName),
+            text: hasDiagram
+                ? gesture.executionDescription
+                : Texts.LearningFlowPage.missingGestureDiagram + "\n\n" + gesture.executionDescription,
+            notes: [gesture.russianName, gesture.difficulty.rawValue, gesture.category]
+        )
+    }
+
     var body: some View {
         InformationScreen(
             title: title,

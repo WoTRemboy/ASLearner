@@ -96,6 +96,10 @@ final class Texts {
         static let streakTitle = "дней подряд"
         static let streakToday = "Сегодня"
         static let streakSubtitle = "Вы продлили серию сегодня. Вернитесь завтра, чтобы сохранить темп."
+        static let showPracticeHelp = "Показать инструкцию"
+        static let returnToPractice = "Вернуться к практике"
+        static let missingGestureDiagram = "Схема недоступна. Следуйте описанию."
+        static func gestureDiagramTitle(_ name: String) -> String { "Схема жеста «\(name)»" }
         static let skipGesture = "Пропустить"
         static let skipGestureTitle = "Засчитать жест?"
         static let skipGestureMessage = "Используйте это, если распознавание не сработало. Практика будет отмечена как выполненная."
@@ -126,6 +130,7 @@ final class Texts {
         static let runRecognition = "Распознать"
         static let startLiveRecognition = "Начать"
         static let stopRecognition = "Остановить"
+        static let cameraRunning = "Камера включена"
         static let preparingCamera = "Готовим камеру..."
         static let liveAnalyzing = "Камера передаёт кадры в MediaPipe."
         static let livePreview = "Live MediaPipe"

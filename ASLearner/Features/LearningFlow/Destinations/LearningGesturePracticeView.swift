@@ -9,6 +9,8 @@ struct LearningGesturePracticeView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appViewModel: AppViewModel
     @StateObject private var session = LearningTaskSessionViewModel(pageCount: 3)
+    @StateObject private var attempt: PracticeAttempt
+    @AccessibilityFocusState private var helpButtonFocused: Bool
 
     let node: LearningNode
     let onComplete: () -> DayStreakUpdate?
@@ -16,11 +18,22 @@ struct LearningGesturePracticeView: View {
     @State private var didRecognizeGesture = false
     @State private var cameraStopRequest = 0
     @State private var pendingCameraStopAction: GesturePracticeCameraStopAction?
+    @State private var isLeaving = false
     @State private var streakUpdate: DayStreakUpdate?
     @State private var canContinueAfterStreak = false
     @State private var didApplyCompletion = false
 
+    init(node: LearningNode, onComplete: @escaping () -> DayStreakUpdate?) {
+        self.node = node
+        self.onComplete = onComplete
+        _attempt = StateObject(wrappedValue: PracticeAttempt(
+            recognition: LiveGestureRecognitionViewModel(targetGesture: node.gestureId ?? .hello)
+        ))
+    }
+
     var body: some View {
+        let helpID = attempt.helpID
+
         ZStack {
             LiquidGlassBackground()
             animatedPageContent
@@ -54,19 +67,47 @@ struct LearningGesturePracticeView: View {
                     },
                     moveForward: advanceAfterCameraStops
                 )
+                .disabled(helpID != nil || pendingCameraStopAction != nil || isLeaving)
             }
         }
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if shouldShowSkipButton {
-                ToolbarItem(placement: .topBarTrailing) {
-                    SkipGestureToolbarButton {
-                        withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
-                            didRecognizeGesture = true
+            if isPracticePage {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    PracticeHelpButton(recognition: attempt.recognition) {
+                        guard canInteractWithPractice else { return }
+                        attempt.openHelp()
+                    }
+                    .accessibilityFocused($helpButtonFocused)
+                    .disabled(!canInteractWithPractice)
+
+                    if !didRecognizeGesture {
+                        SkipGestureToolbarButton {
+                            guard canInteractWithPractice else { return }
+                            withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+                                didRecognizeGesture = true
+                            }
                         }
+                        .disabled(!canInteractWithPractice)
                     }
                 }
+            }
+        }
+        .sheet(isPresented: helpBinding(id: helpID), onDismiss: {
+            guard let helpID, attempt.completeHelpDismissal(id: helpID) else { return }
+            helpButtonFocused = canInteractWithPractice
+        }) {
+            if let helpID {
+                PracticeHelpSheet(
+                    reference: practiceReference,
+                    cameraProvider: attempt.recognition.cameraProvider,
+                    onStop: {
+                        guard attempt.helpID == helpID, attempt.isPresentingHelp else { return }
+                        attempt.recognition.stop()
+                    },
+                    onReturn: { attempt.requestHelpDismissal(id: helpID) }
+                )
             }
         }
         .onAppear {
@@ -92,8 +133,27 @@ struct LearningGesturePracticeView: View {
         appViewModel.gesture(for: node.gestureId ?? .hello)
     }
 
-    private var shouldShowSkipButton: Bool {
-        session.currentPageIndex == 1 && !didRecognizeGesture && streakUpdate == nil
+    private var isPracticePage: Bool {
+        session.currentPageIndex == 1 && streakUpdate == nil
+    }
+
+    private var canInteractWithPractice: Bool {
+        isPracticePage && !isLeaving && pendingCameraStopAction == nil && attempt.helpID == nil
+    }
+
+    private var practiceReference: LearningTaskReferencePage {
+        .practice(node: node, gesture: gesture)
+    }
+
+    private func helpBinding(id: UUID?) -> Binding<Bool> {
+        Binding(
+            get: { attempt.helpID == id && attempt.isPresentingHelp },
+            set: { presented in
+                if !presented, let id {
+                    attempt.requestHelpDismissal(id: id)
+                }
+            }
+        )
     }
 
     private var animatedPageContent: some View {
@@ -124,17 +184,7 @@ struct LearningGesturePracticeView: View {
                 } else {
                     switch session.currentPageIndex {
                 case 0:
-                    LearningTaskReferencePage(
-                        node: node,
-                        symbolName: gesture.symbolName,
-                        title: "Схема жеста «\(gesture.englishName)»",
-                        text: gesture.executionDescription,
-                        notes: [
-                            gesture.russianName,
-                            gesture.difficulty.rawValue,
-                            gesture.category
-                        ]
-                    )
+                    practiceReference
                 case 1:
                     practicePage
                 default:
@@ -160,12 +210,15 @@ struct LearningGesturePracticeView: View {
         VStack(alignment: .leading, spacing: 22) {
             LiveGestureCameraPanel(
                 gesture: gesture,
+                recognitionViewModel: attempt.recognition,
                 stopRequest: cameraStopRequest
             ) {
+                guard canInteractWithPractice else { return }
                 didRecognizeGesture = true
             } onStopCompleted: {
                 performPendingCameraStopAction()
             }
+            .disabled(!canInteractWithPractice)
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(gesture.englishName)
@@ -188,7 +241,7 @@ struct LearningGesturePracticeView: View {
     }
 
     private func advanceAfterCameraStops() {
-        guard canMoveForward, pendingCameraStopAction == nil else { return }
+        guard canMoveForward, pendingCameraStopAction == nil, attempt.helpID == nil, !isLeaving else { return }
 
         if session.currentPageIndex == 1 {
             requestCameraStop(.advance)
@@ -198,6 +251,7 @@ struct LearningGesturePracticeView: View {
     }
 
     private func requestCameraStop(_ action: GesturePracticeCameraStopAction) {
+        guard pendingCameraStopAction == nil, attempt.helpID == nil, !isLeaving else { return }
         guard session.currentPageIndex == 1 else {
             perform(action)
             return
@@ -218,6 +272,7 @@ struct LearningGesturePracticeView: View {
         case .advance:
             session.moveForward(canMoveForward: canMoveForward)
         case .dismiss:
+            isLeaving = true
             dismiss()
         }
     }
@@ -238,5 +293,18 @@ struct LearningGesturePracticeView: View {
         } else {
             dismiss()
         }
+    }
+}
+
+private struct PracticeHelpButton: View {
+    @ObservedObject var recognition: LiveGestureRecognitionViewModel
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "info.circle")
+        }
+        .accessibilityLabel(Texts.LearningFlowPage.showPracticeHelp)
+        .disabled(recognition.isPreparing)
     }
 }

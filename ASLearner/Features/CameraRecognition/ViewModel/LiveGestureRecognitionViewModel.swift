@@ -13,14 +13,20 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     private let targetGesture: GestureType
+    private let startCamera: @MainActor (CameraFrameProvider) -> Void
     private var recognitionService: GestureRecognitionServiceProtocol?
-    private var isProcessingFrame = false
-    private var lastFrameDate = Date.distantPast
     private var recognitionGeneration = 0
-    private let minimumFrameInterval: TimeInterval = 0.2
+    private var processingFrame: ContinuousClock.Instant?
+    private var nextFrameAt: ContinuousClock.Instant?
+    private(set) var isRecognitionPaused = false
+    private(set) var currentResultID: UUID?
 
-    init(targetGesture: GestureType) {
+    init(
+        targetGesture: GestureType,
+        startCamera: @escaping @MainActor (CameraFrameProvider) -> Void = { $0.requestAccessAndStart() }
+    ) {
         self.targetGesture = targetGesture
+        self.startCamera = startCamera
     }
 
     var cameraSession: AVCaptureSession {
@@ -40,18 +46,34 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
 
         recognitionService = service
         cameraProvider.frameHandler = { [weak self] sampleBuffer in
+            let receivedAt = ContinuousClock.now
             Task { @MainActor [weak self] in
-                self?.handle(sampleBuffer: sampleBuffer)
+                self?.handle(sampleBuffer: sampleBuffer, receivedAt: receivedAt)
             }
         }
     }
 
+    // Keep capture and the last visible feedback intact. Invalidate both an
+    // in-flight prediction and any result still waiting for SwiftUI's onChange.
+    func setRecognitionPaused(_ paused: Bool) {
+        guard paused != isRecognitionPaused else { return }
+        isRecognitionPaused = paused
+        if paused {
+            processingFrame = nil
+            currentResultID = nil
+        } else {
+            // A frame queued on the main actor before dismissal is stale too.
+            nextFrameAt = .now
+        }
+    }
+
     func toggleScanning() {
+        guard !isRecognitionPaused else { return }
         isScanning ? stop() : start()
     }
 
     func start() {
-        guard let recognitionService else { return }
+        guard let recognitionService, !isRecognitionPaused else { return }
 
         recognitionGeneration += 1
         isPreparing = true
@@ -68,7 +90,7 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
                     self.isPreparing = false
                     self.isScanning = true
                     self.feedback = Texts.CameraPage.liveAnalyzing
-                    self.cameraProvider.requestAccessAndStart()
+                    self.startCamera(self.cameraProvider)
                 }
             } catch {
                 await MainActor.run {
@@ -86,7 +108,7 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
         recognitionGeneration += 1
         isScanning = false
         isPreparing = false
-        isProcessingFrame = false
+        processingFrame = nil
         feedback = result == nil ? Texts.CameraPage.initialFeedback : feedback
         cameraProvider.stop()
         recognitionService?.stopSession()
@@ -96,7 +118,7 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
         recognitionGeneration += 1
         isScanning = false
         isPreparing = false
-        isProcessingFrame = false
+        processingFrame = nil
         feedback = result == nil ? Texts.CameraPage.initialFeedback : feedback
 
         cameraProvider.stop { [weak self] in
@@ -106,7 +128,7 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
     }
 
     func runFallbackRecognition() {
-        guard let recognitionService, !isPreparing else { return }
+        guard let recognitionService, !isPreparing, !isRecognitionPaused else { return }
 
         isPreparing = true
         feedback = Texts.CameraPage.analyzing
@@ -121,38 +143,31 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
         }
     }
 
-    private func handle(sampleBuffer: CMSampleBuffer) {
-        guard isScanning, !isProcessingFrame else { return }
+    func handle(sampleBuffer: CMSampleBuffer, receivedAt: ContinuousClock.Instant) {
+        guard isScanning, !isRecognitionPaused, processingFrame == nil else { return }
+        if let nextFrameAt, receivedAt < nextFrameAt { return }
 
-        let now = Date()
-        guard now.timeIntervalSince(lastFrameDate) >= minimumFrameInterval else { return }
-
-        isProcessingFrame = true
-        lastFrameDate = now
+        processingFrame = receivedAt
+        nextFrameAt = receivedAt.advanced(by: .milliseconds(200))
 
         let frame = GestureRecognitionFrame(sampleBuffer: sampleBuffer)
         let target = targetGesture
         let generation = recognitionGeneration
 
         Task {
+            guard processingFrame == receivedAt, recognitionGeneration == generation else { return }
             let frameResult = await recognitionService?.recognize(frame: frame, target: target)
 
-            await MainActor.run {
-                guard self.recognitionGeneration == generation, self.isScanning else {
-                    self.isProcessingFrame = false
-                    return
-                }
-
-                if let frameResult {
-                    self.apply(frameResult)
-                }
-
-                self.isProcessingFrame = false
+            guard processingFrame == receivedAt, recognitionGeneration == generation else { return }
+            processingFrame = nil
+            if let frameResult {
+                apply(frameResult)
             }
         }
     }
 
     private func apply(_ recognitionResult: GestureRecognitionResult) {
+        currentResultID = recognitionResult.id
         result = recognitionResult
 
         switch recognitionResult.status {
