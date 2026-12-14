@@ -17,6 +17,8 @@ When an open promotion PR receives a new `test` commit, the version preview may 
 
 ## Run locally
 
+For the [KAN-12 baseline](Testing/KAN-12.md), prepare the pinned inputs and run `python3 -B Tools/Baseline/check.py`. It selects an iOS 26 runtime even when a newer major version is installed. The commands below describe the general CI route.
+
 Use Xcode with the iOS 26 SDK or newer, an available iPhone 17 simulator and the CocoaPods version recorded in [Podfile.lock](../Podfile.lock). CI installs that version in a temporary gem directory because deployment mode also checks the tool version. Place the verified `build-apple/llama.xcframework` from the archive at the repository root. The [workflow](../.github/workflows/ios.yml) contains the download URL and digest.
 
 ```sh
