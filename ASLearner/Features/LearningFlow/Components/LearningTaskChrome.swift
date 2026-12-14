@@ -1,3 +1,4 @@
+import InformationScreens
 import SwiftUI
 
 struct LearningTaskProgressBar: View {
@@ -9,7 +10,30 @@ struct LearningTaskProgressBar: View {
     }
 }
 
+@MainActor
+final class LearningReferenceActions {
+    enum Action {
+        case close
+        case forward
+    }
+
+    private let actions = InformationScreenActions<Action>()
+
+    func send(_ action: Action, canMoveForward: Bool, close: () -> Void, moveForward: () -> Void) {
+        guard action != .forward || canMoveForward else { return }
+        actions.send(action) { choice in
+            switch choice {
+            case .close: close()
+            case .forward: moveForward()
+            }
+        }
+    }
+}
+
 struct LearningTaskBottomControls: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let referencePageID: String?
     let timeString: String
     let elapsedSeconds: Int
     let canMoveForward: Bool
@@ -17,16 +41,45 @@ struct LearningTaskBottomControls: View {
     let moveForward: () -> Void
 
     var body: some View {
-        GlassEffectContainer {
+        if let referencePageID {
+            ReferenceControls(controls: self)
+                .id(referencePageID)
+        } else {
+            buttons(close: close, moveForward: moveForward)
+        }
+    }
+
+    private struct ReferenceControls: View {
+        let controls: LearningTaskBottomControls
+        @State private var actions = LearningReferenceActions()
+
+        var body: some View {
+            controls.buttons(close: { send(.close) }, moveForward: { send(.forward) })
+        }
+
+        private func send(_ action: LearningReferenceActions.Action) {
+            actions.send(
+                action,
+                canMoveForward: controls.canMoveForward,
+                close: controls.close,
+                moveForward: controls.moveForward
+            )
+        }
+    }
+
+    private func buttons(close: @escaping () -> Void, moveForward: @escaping () -> Void) -> some View {
+        let compact = referencePageID != nil && dynamicTypeSize.isAccessibilitySize
+        return GlassEffectContainer {
             HStack(spacing: 12) {
                 Button(action: close) {
                     Image(systemName: "xmark")
-                        .font(.title2)
+                        .font(compact ? .system(size: 28) : .title2)
                         .fontWeight(.medium)
                         .foregroundStyle(Color.red)
-                        .padding()
+                        .padding(.all, compact ? 8 : nil)
                 }
                 .buttonStyle(.glass)
+                .accessibilityLabel(Texts.LearningFlowPage.close)
 
                 Text(timeString)
                     .font(.system(size: 34, weight: .semibold, design: .rounded))
@@ -36,19 +89,20 @@ struct LearningTaskBottomControls: View {
                     .allowsTightening(true)
                     .contentTransition(.numericText(countsDown: false))
                     .animation(.default, value: elapsedSeconds)
-                    .padding(.horizontal)
+                    .padding(.horizontal, compact ? 0 : nil)
                     .frame(maxWidth: .infinity)
-                    .padding()
+                    .padding(.all, compact ? 8 : nil)
                     .glassEffect(.regular.interactive())
 
                 Button(action: moveForward) {
                     Image(systemName: "arrow.forward")
-                        .font(.title2)
+                        .font(compact ? .system(size: 28) : .title2)
                         .fontWeight(.medium)
                         .foregroundStyle(canMoveForward ? LiquidGlassTheme.success : LiquidGlassTheme.mutedForeground.opacity(0.7))
-                        .padding()
+                        .padding(.all, compact ? 8 : nil)
                 }
                 .buttonStyle(.glass)
+                .accessibilityLabel(Texts.LearningFlowPage.continueButton)
                 .disabled(!canMoveForward)
             }
             .padding(.horizontal, 20)
@@ -396,44 +450,16 @@ struct LearningTaskReferencePage: View {
     let notes: [String]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        InformationScreen(
+            title: title,
+            text: text,
+            notes: notes,
+            foreground: LiquidGlassTheme.foreground,
+            mutedForeground: LiquidGlassTheme.mutedForeground,
+            noteTint: LiquidGlassTheme.success
+        ) {
             headerVisual
-
-            VStack(alignment: .leading, spacing: 14) {
-                Text(title)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .foregroundStyle(LiquidGlassTheme.foreground)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.72)
-                    .contentTransition(.numericText())
-
-                Text(text)
-                    .font(.title3)
-                    .fontWeight(.medium)
-                    .lineSpacing(4)
-                    .foregroundStyle(LiquidGlassTheme.mutedForeground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.numericText())
-            }
-
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(notes, id: \.self) { note in
-                    HStack(spacing: 12) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.headline)
-                            .foregroundStyle(LiquidGlassTheme.success)
-
-                        Text(note)
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(LiquidGlassTheme.foreground)
-                            .contentTransition(.numericText())
-                    }
-                    .padding(.vertical, 2)
-                }
-            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 18)
     }
 
     @ViewBuilder
@@ -461,6 +487,7 @@ struct LearningTaskReferencePage: View {
                         .stroke(Color.white.opacity(0.42), lineWidth: 1)
                 }
                 .shadow(color: LiquidGlassTheme.accent.opacity(0.24), radius: 26, x: 0, y: 16)
+                .accessibilityHidden(true)
         }
     }
 }

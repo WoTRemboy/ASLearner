@@ -54,6 +54,7 @@ struct LearningQuizStepView: View {
                 )
             } else {
                 LearningTaskBottomControls(
+                    referencePageID: referencePageID,
                     timeString: viewModel.timeString,
                     elapsedSeconds: viewModel.elapsedSeconds,
                     canMoveForward: viewModel.canMoveForward && pendingCameraStopAction == nil,
@@ -94,6 +95,11 @@ struct LearningQuizStepView: View {
         .onDisappear {
             viewModel.stopTimer()
         }
+    }
+
+    private var referencePageID: String? {
+        guard case .theory = viewModel.currentPage else { return nil }
+        return viewModel.currentPage.id
     }
 
     private var shouldShowSkipButton: Bool {

@@ -6,7 +6,7 @@ GitHub runs both checks on the proposed merge when a PR opens, reopens or receiv
 
 | Required GitHub Actions check | What it verifies |
 | --- | --- |
-| [Build and test iOS](../.github/workflows/ios.yml) | A Release build for generic iOS without signing, a Debug build for iPhone Simulator, and hosted Swift Testing suites in the shared ASLearner scheme |
+| [Build and test iOS](../.github/workflows/ios.yml) | Standalone ASLearnerKit tests before installing the app dependencies, an unsigned Release build for generic iOS, a Debug build for iPhone Simulator and hosted Swift Testing suites in the shared ASLearner scheme |
 | [Check version policy](../.github/workflows/version.yml) | The versioning tests and a read-only preview of the merged version, including the promotion rules for `main` |
 
 [Publish version](../.github/workflows/publish-version.yml) runs separately on a push to `test` or `main`. Its jobs belong to the push and never run as PR checks. A merge into `test` can trigger both publication and a preview for an open PR into `main`.
@@ -22,6 +22,9 @@ For the [KAN-12 baseline](Testing/KAN-12.md), prepare the pinned inputs and run 
 Use Xcode with the iOS 26 SDK or newer, an available iPhone 17 simulator and the CocoaPods version recorded in [Podfile.lock](../Podfile.lock). CI installs that version in a temporary gem directory because deployment mode also checks the tool version. Place the verified `build-apple/llama.xcframework` from the archive at the repository root. The [workflow](../.github/workflows/ios.yml) contains the download URL and digest.
 
 ```sh
+(cd Packages/ASLearnerKit && xcodebuild -scheme ASLearnerKit \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+  -parallel-testing-enabled NO test)
 pod install --deployment
 xcodebuild -resolvePackageDependencies -workspace ASLearner.xcworkspace \
   -scheme ASLearner -onlyUsePackageVersionsFromResolvedFile
