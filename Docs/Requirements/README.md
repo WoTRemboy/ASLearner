@@ -1,6 +1,6 @@
 # ASLearner 1.0 · Requirements baseline
 
-**Working draft · 13 December 2026**
+**Working draft · Updated 14 December 2026**
 
 ASLearner helps a beginner understand and reproduce individual signs in **Russian Sign Language (RSL)** on an iPhone. A learner studies an example, tries it, receives feedback supported by the available evidence and revisits mistakes. The first release focuses on training. All project documentation is in English. The application's existing Russian interface is a separate localisation choice.
 
@@ -14,14 +14,19 @@ ASLearner helps a beginner understand and reproduce individual signs in **Russia
 
 ## Product decisions
 
+The owner confirmed D5–D9 on 14 December 2026 in [POL-01](../Backlog/Items.md#pol-01). The [practice scenarios](../Team/PRACTICE-01.md) and [scoring examples](Functional.md#quiz-history-and-rewards) describe expected behaviour. Implementation and verification are tracked separately.
+
 | ID | Status | Decision and consequence |
 | --- | --- | --- |
 | D1 | Confirmed | Teach RSL first. Review each sign, example and expected movement for RSL. Russian labels and existing asset names do not establish linguistic validity. |
 | D2 | Confirmed | Learners may skip practice. Skipping earns zero XP and provides no recognition evidence. It preserves earlier awards. |
 | D3 | Confirmed | Focus release 1 on learning. Defer two-way translation to a later phase. A dictionary lookup or a practice label is outside the definition of translation. |
 | D4 | Confirmed | Use multiple independently compiled modules. Keep instruction presentation independent of exercise selection, recognition and scoring. Specific Swift target names remain design proposals. |
-| D5 | Proposed interpretation of D2 | A confirmed skip opens the next eligible step, labels the skipped item and keeps it available for retry. First subsequent success can earn the original reward once. A skipped item remains outside completed and assessed counts. |
-| D6 | Proposed rule for combined quizzes | When a learner skips the camera check, save the actual answer score, grant 0 XP and keep the entire node reward pending. The first successful camera-only retry completes that node and releases its reward once without adding another quiz score. |
+| D5 | Confirmed | A confirmed skip opens the next eligible step, labels the skipped item and keeps it available for retry. The first verified retry clears the pending skip and grants any unpaid reward once. A skipped item remains outside completed and assessed counts. |
+| D6 | Confirmed | When a learner skips the camera check, save the actual answer score, grant 0 XP and keep the entire node reward pending. The first successful camera-only retry completes that node and releases its reward once without adding another quiz score. |
+| D7 | Confirmed | Retain every distinct graded submission, including retakes and zero scores. Average the percentages of those submissions with equal weight. A single score of at least 80% earns the quiz badge once. This threshold does not gate progress. |
+| D8 | Confirmed | A checklist is ungraded self-assessment. Module completion and its badge require all mandatory steps, including successful retries of outstanding required practice. Optional rehearsal never blocks completion. |
+| D9 | Confirmed | A completed lesson or verified success counts toward the streak once per local day, including genuine repeats and dictionary practice. A verified dictionary sign counts toward coverage once. Dictionary practice grants no XP and leaves course progress and skips unchanged. |
 
 ## First release boundary
 
@@ -50,8 +55,6 @@ Each requirement cites a decision, a source section or an audit finding. An A-nu
 | Decision | Working proposal | What depends on it |
 | --- | --- | --- |
 | RSL review and vocabulary | A qualified RSL reviewer signs off references, accepted variants and assessment limits for the starter set before release. | Catalogue scope, graded exercises and validation clips |
-| Quiz and checkpoint policy | Retain each graded attempt, allow progression after submission and completion or skip of the associated camera step, use the existing 80% threshold for the quiz badge only and label the checklist as self-assessment. | Repeat attempts, XP, badge eligibility and module completion |
-| Dictionary reward | Record independent practice without course XP. Decide explicitly whether it can earn a separate incentive. | Reward economy and repeated practice |
 | Hardware and performance | Start with the current iPhone deployment target. Choose a minimum and a reference phone before adopting release timing limits. | Device checks, accessibility, thermal testing and benchmark thresholds |
 
 ## Sources

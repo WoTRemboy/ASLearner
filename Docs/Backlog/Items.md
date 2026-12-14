@@ -169,7 +169,7 @@ As a learner, I want to rehearse a sign independently so that I can repeat it wi
 **Trace** · FR-24 FR-05 NFR-04 A03
 
 - **AC1** · Launch the shared practice flow with dictionary origin. The same evidence rules apply to supported signs. Unsupported rehearsal remains unassessed.
-- **AC2** · Verify one sign twice. Coverage increases once, and course eligibility, awards, XP and skips are unchanged. Apply any independent incentive only after owner approval.
+- **AC2** · Verify one sign twice. Coverage increases once, and course eligibility, awards, XP and skips are unchanged. A verified attempt qualifies for the daily streak under D9.
 
 | Technical subtask | Lead | Completion evidence |
 | --- | --- | --- |
@@ -186,14 +186,14 @@ Let a beginner start without camera permission, learn from illustrated instructi
 
 **Agree on progression, repeat scoring and reward rules** · KAN-22 · Task · P0 · Product owner
 
-Keep confirmed zero-XP skip intact. Resolve the remaining proposals before finalising production behaviour.
+Apply the [owner decisions](../Requirements/README.md#product-decisions) of 14 December 2026. Use [P1–P8](../Team/PRACTICE-01.md) and the [worked cases](../Requirements/Functional.md#quiz-history-and-rewards) for acceptance.
 
 **Blocked by** · No backlog prerequisites
 
-**Trace** · D2 D5 D6 FR-10 FR-11 FR-16 FR-17 FR-18 FR-20 FR-24 A01 A02
+**Trace** · D2 D5 D6 D7 D8 D9 FR-10 FR-11 FR-16 FR-17 FR-18 FR-19 FR-20 FR-24 A01 A02
 
 - **AC1** · Record the owner decision on next-step eligibility, pending skips, first successful retry and the combined camera reward. Update D5, D6 and scenarios P1 to P8 if needed.
-- **AC2** · Define retake history and averaging, checkpoint and module completion, the proposed 80% badge threshold, streak eligibility and independent practice incentives. Record worked cases with zero, partial and full scores.
+- **AC2** · Define retake history and averaging, checkpoint and module completion, the confirmed 80% badge threshold, streak eligibility and independent practice incentives. Record worked cases with zero, partial and full scores.
 
 ### US05
 
@@ -320,7 +320,7 @@ As a learner, I want to skip a camera exercise and retry later so that I can kee
 **Trace** · D2 D5 FR-10 FR-11 FR-18 NFR-04 A01 PRACTICE-01
 
 - **AC1** · Cancelling confirmation resumes the attempt. Confirming stops it and records a skip with zero XP and no new completion, recognition, badge or streak credit. A late match has no effect.
-- **AC2** · Under proposed D5, open the next eligible step and keep the skip visible. After relaunch, the first accepted retry clears it. For a 25 XP fixture, skip, success and replay yield 0, 25 and 0. A later skip preserves previous success.
+- **AC2** · Under D5, open the next eligible step and keep the skip visible. After relaunch, the first accepted retry clears it. For a 25 XP fixture, skip, success and replay yield 0, 25 and 0. A later skip preserves previous success.
 - **AC3** · Run P1 to P6 with injected acceptance. Verify real device recognition separately with US08 before release.
 
 | Technical subtask | Lead | Completion evidence |
@@ -381,7 +381,7 @@ As a learner, I want my answers graded independently of the camera check so that
 **Trace** · D2 D6 FR-16 NFR-04 A02 QUIZ-01 PRACTICE-01
 
 - **AC1** · Follow the questions with a distinct camera check. Show actual correct count, total, percentage, answer time excluding preparation and camera outcome. A 0/3 attempt with a camera skip stays 0/3 and awards zero XP.
-- **AC2** · Under proposed D6, a camera-only retry releases the pending award once without adding another score. Retaking the questions for 3/3 adds a second score. Duplicate events add none. Verify P7 and P8 using 2/3.
+- **AC2** · Under D6, a camera-only retry releases the pending award once without adding another score. Retaking the questions for 3/3 adds a second score. Duplicate events add none. Verify P7 and P8 using 2/3.
 
 | Technical subtask | Lead | Completion evidence |
 | --- | --- | --- |
@@ -399,7 +399,7 @@ As a learner, I want the checkpoint to show unfinished practice so that I know w
 **Trace** · D5 FR-17 FR-20 A02
 
 - **AC1** · Label the checklist as self-assessment. Checking every item creates no graded attempt, artificial score or quiz-mastery badge.
-- **AC2** · Under the proposed policy, the summary offers retry for every outstanding required skip and withholds full completion until resolved. Optional unsupported rehearsal never blocks completion.
+- **AC2** · Under D8, the summary offers retry for every outstanding required skip and withholds full completion until resolved. Optional unsupported rehearsal never blocks completion.
 
 | Technical subtask | Lead | Completion evidence |
 | --- | --- | --- |
@@ -477,7 +477,7 @@ As a learner, I want badges tied to real accomplishments so that each notificati
 **Trace** · FR-20 NFR-04 A02 A10
 
 - **AC1** · A first lesson earns its badge. Only qualifying events unlock lesson, sign, streak, quiz and module badges. Skips and self-checks alone grant no recognition or quiz mastery. Required skips block the module badge.
-- **AC2** · Under the proposed 80% quiz badge threshold, 3/5 fails and 4/5 qualifies. Notify once, show newest first and retain the complete history across relaunch.
+- **AC2** · Under the confirmed 80% quiz badge threshold, 3/5 fails and 4/5 qualifies. Notify once, show newest first and retain the complete history across relaunch.
 
 | Technical subtask | Lead | Completion evidence |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 [Scope, decision status and source key](README.md) · [Audit evidence](../Audits/01-Prototype.md) · [Quality requirements](NonFunctional.md)
 
-The actor is an individual learner. Each row defines a behaviour and a way to accept or reject it. The policy examples use the working decisions D5 and D6 so that progression can be tested before implementation.
+The actor is an individual learner. Each row defines a behaviour and a way to accept or reject it. The examples apply [confirmed decisions D5–D9](README.md#product-decisions).
 
 ## Start and study
 
@@ -33,15 +33,15 @@ The actor is an individual learner. Each row defines a behaviour and a way to ac
 
 | ID | Priority | Required behaviour | Acceptance example | Basis |
 | --- | --- | --- | --- | --- |
-| FR-16 | Must | Follow the question set with a distinct practice check. Show actual correct count, total, percentage, elapsed attempt time and camera outcome. Save each submitted quiz attempt once. | Score 0/3 and skip the camera. Keep 0/3 and award 0 XP. A successful camera-only retry pays the pending node reward once and adds no score. Retaking the questions for 3/3 adds a second score. Duplicate submission adds none. Exclude preparation time. | D2, D6, R2 §6.4, A02 |
-| FR-17 | Must | Label self-assessment separately from a graded checkpoint. Show outstanding skipped work in the module summary. | Tick every checklist item. No quiz score or quiz-mastery badge is created. If any required practice is still skipped, the summary offers retry and does not claim full completion. | D5, R2 §5.2, A02 |
+| FR-16 | Must | Follow the question set with a distinct practice check. Show actual correct count, total, percentage, elapsed attempt time and camera outcome. Save each graded submission once and calculate the arithmetic mean of all attempt percentages. | Score 0/3 and skip the camera. Keep 0/3 and award 0 XP. A successful camera-only retry pays the pending node reward once and adds no score. Retaking the questions for 3/3 adds a second score. Duplicate submission adds none. Exclude preparation time. | D2, D6, D7, R2 §6.4, A02 |
+| FR-17 | Must | Label self-assessment separately from a graded checkpoint. Show outstanding skipped work in the module summary. | Tick every checklist item. No quiz score or quiz-mastery badge is created. If any required practice is still skipped, the summary offers retry and does not claim full completion. | D5, D8, R2 §5.2, A02 |
 | FR-18 | Must | Update XP and level from the award actually granted. Show the same gain on the result screen and profile. | For a node worth 25 XP, skip, succeed and replay. The displayed changes are 0, 25 and 0. Crossing a level boundary updates both the level and remaining XP consistently. | D2, D5, A01, A10 |
-| FR-19 | Must | Calculate the streak using the device's local calendar day and qualifying activity. A skip alone never extends it. | Starting from three days, another completion on the same day leaves three. A next-day completion gives four. Missing a full day resets the next qualifying completion to one. Repeat across relaunch. | R2 §5.1, A05 |
-| FR-20 | Must | Unlock lesson, sign, streak, quiz and module achievements from qualifying events. Notify once and show the latest earned entries first. Keep the full list available. | The first completed lesson earns its badge. Skips and self-checks alone cannot unlock recognition or quiz mastery. At an 80% quiz threshold, 3/5 fails and 4/5 qualifies. Outstanding required skips block the module badge. Repeat delivery shows no second notification. | R2 §§5.1, 6.4, A02, A10 |
+| FR-19 | Must | Count a completed lesson or a verified success once per local day, including a genuine repeat or dictionary success. A skip or duplicate event never extends the streak. | Starting from three days, another completion on the same day leaves three. A next-day completion gives four. Missing a full day resets the next qualifying completion to one. Repeat across relaunch. | D9, R2 §5.1, A05 |
+| FR-20 | Must | Unlock lesson, sign, streak, quiz and module achievements from qualifying events. Notify once and show the latest earned entries first. Keep the full list available. | The first completed lesson earns its badge. Skips and self-checks alone cannot unlock recognition or quiz mastery. A single graded attempt of 4/5 qualifies for the quiz badge even after 3/5. Outstanding required skips block the module badge. Repeat delivery shows no second notification. | D7, D8, R2 §§5.1, 6.4, A02, A10 |
 | FR-21 | Must | Expose progress and attempt history from the active profile. Distinguish completed, skipped and assessed items. | Check an empty profile and one with 11 completed steps across two fixture modules. Show 11, the correct catalogue coverage, real quiz results and separate pending skips. Return to a skipped step from the course. | R2 §§1.2, 6.4, A10 |
 | FR-22 | Should | Show the effective status of camera access, local generation and other advertised settings. | Deny permission and remove optional weights. Settings identifies unavailable or template-only features accurately. No inactive reminder is shown as enabled. | A10 |
 | FR-23 | Must | Provide short theory, illustrated references, camera preparation and contextual help during practice. The host controls actions and navigation. | Read theory, open a reference, dismiss it and resume. Cancelling a dismissal does not advance a step. Help never starts capture, marks success or changes XP on its own. | R2 §6.2, P §§4, 7, A11 |
-| FR-24 | Must | Allow practice from dictionary details using the same support and evidence rules as the course, with a distinct attempt origin. | Rehearse a supported sign twice from the dictionary. A verified result can update sign coverage once. Course nodes, course XP and skips remain unchanged. An unsupported attempt remains unassessed. | R2 §6.5, D1, A03 |
+| FR-24 | Must | Allow practice from dictionary details using the same support and evidence rules as the course, with a distinct attempt origin. | Rehearse a supported sign twice from the dictionary. Two verified attempts on consecutive days add one sign to coverage and count on both days. XP, course nodes and skips remain unchanged. An unsupported attempt remains unassessed. | R2 §6.5, D1, D9, A03 |
 
 ## Worked example · A skipped activity is recoverable
 
@@ -56,3 +56,20 @@ Start after completing the first theory step in the current ten-step fixture. Th
 | Duplicate acceptance or repeat visit | 2 | 0 | 35 | One accepted sign | Unchanged |
 
 The successful rows assume a validated RSL exercise or a controlled acceptance fixture. The [current model inventory](../Audits/01-Prototype.md#e3-classifier-coverage-and-thresholds) does not establish RSL correctness.
+
+## Quiz history and rewards
+
+Run this sequence on a fresh combined node worth 25 XP. Each new submission has a distinct attempt ID. No submissions means no average yet. Round only for display.
+
+| Event | Saved scores | Mean | XP change | Other effects |
+| --- | --- | --- | --- | --- |
+| Submit 0/3 and skip the camera | 0/3 | 0% | 0 | The next step opens. The node stays pending. |
+| Retry the camera successfully | 0/3 | 0% | +25 | Clear the skip. The node is complete even with a zero quiz score. |
+| Replay the same success after relaunch | 0/3 | 0% | 0 | No new result, streak credit or reward. |
+| Submit 3/5 on a full retake | 0/3, 3/5 | 30% | 0 | No quiz badge. The original reward has already been paid. |
+| Submit 4/5 | 0/3, 3/5, 4/5 | 46.67% | 0 | Award the quiz badge once for this 80% submission. |
+| Submit 3/3 | 0/3, 3/5, 4/5, 3/3 | 60% | 0 | Keep all four results. Do not repeat the badge notification. |
+
+The final mean is (0% + 60% + 80% + 100%) / 4. A second delivery of the same submission and a camera-only retry both leave that denominator unchanged.
+
+With one required sign still skipped, ticking the checkpoint checklist adds no score and leaves the module incomplete. Verifying the same sign in the dictionary on the next day can extend the streak and update coverage, but cannot clear the course skip. A verified retry on the course clears it. If every other required step is complete, the module now qualifies for its badge. Both successes on the same local day count as one streak day.

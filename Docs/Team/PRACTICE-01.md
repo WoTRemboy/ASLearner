@@ -1,6 +1,6 @@
 # PRACTICE-01 · Skipping a camera exercise
 
-**Status** — The owner confirmed skipping without XP. The [acceptance rules](../Requirements/Functional.md) describe proposed progression and retry behaviour. This is a specification, separate from the presentation module extraction.
+**Status** — The owner confirmed P1–P8 on 14 December 2026 through D5 and D6. See [POL-01 scoring examples](../Requirements/Functional.md#quiz-history-and-rewards) for retakes, streaks and module completion. These scenarios describe expected behaviour.
 
 ## Why this matters
 
@@ -14,7 +14,7 @@ The [initial audit](../Audits/01-Prototype.md) reproduced the award behaviour at
 
 ## Skip and retry policy
 
-Skipping practice grants **0 XP**. Keep access to the next step separate from the count of completed exercises. A skip creates no recognition record, achievement or streak credit. A later verified success may earn the original completion reward once. See [decisions D2, D5 and D6](../Requirements/README.md#product-decisions).
+Skipping practice grants **0 XP**. Keep access to the next step separate from the count of completed exercises. A skip creates no recognition record, achievement or streak credit. The first verified course retry earns the unpaid completion reward once. See [decisions D2, D5 and D6](../Requirements/README.md#product-decisions).
 
 | ID | Scenario | Expected result | Evidence |
 | --- | --- | --- | --- |
