@@ -261,34 +261,18 @@ private struct LearningQuizPracticePage: View {
         node.gestureId.map { GestureRepository.gesture(for: $0) } ?? GestureRepository.gesture(for: .hello)
     }
 
+    @State private var submissionID = UUID()
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            LiveGestureCameraPanel(
-                gesture: gesture,
-                stopRequest: stopRequest
-            ) {
-                viewModel.simulatePractice()
-            } onStopCompleted: {
-                onStopCompleted()
-            }
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Выполните «\(gesture.englishName)»")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .foregroundStyle(LiquidGlassTheme.foreground)
-
-                if Image.GestureScheme.assetName(for: gesture.type) != nil {
-                    GestureSchemeImageView(gesture: gesture.type, widthRatio: 0.62, maxSide: 280)
-                        .padding(.vertical, 6)
-                }
-
-                Text(gesture.executionDescription)
-                    .font(.title3)
-                    .fontWeight(.medium)
-                    .lineSpacing(4)
-                    .foregroundStyle(LiquidGlassTheme.mutedForeground)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        LiveGestureCameraPanel(
+            gesture: gesture,
+            title: "Выполните «\(gesture.englishName)»",
+            origin: .quiz(QuizSubmissionID(step: StepID(rawValue: node.id), id: submissionID)),
+            stopRequest: stopRequest
+        ) { _ in
+            viewModel.simulatePractice()
+        } onStopCompleted: {
+            onStopCompleted()
         }
     }
 }

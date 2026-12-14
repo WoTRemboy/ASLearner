@@ -9,6 +9,7 @@ let package = Package(
     products: [
         .library(name: "LearningDomain", targets: ["LearningDomain"]),
         .library(name: "LearningProgress", targets: ["LearningProgress"]),
+        .library(name: "PracticeFeature", targets: ["PracticeFeature"]),
         .library(name: "InformationScreens", targets: ["InformationScreens"])
     ],
     targets: [
@@ -16,6 +17,8 @@ let package = Package(
         .testTarget(name: "LearningDomainTests", dependencies: ["LearningDomain"]),
         .target(name: "LearningProgress", dependencies: ["LearningDomain"]),
         .testTarget(name: "LearningProgressTests", dependencies: ["LearningProgress", "LearningDomain"]),
+        .target(name: "PracticeFeature", dependencies: ["LearningDomain", "InformationScreens"]),
+        .testTarget(name: "PracticeFeatureTests", dependencies: ["PracticeFeature", "LearningDomain", "InformationScreens"]),
         .target(name: "InformationScreens"),
         .testTarget(name: "InformationScreensTests", dependencies: ["InformationScreens"])
     ]

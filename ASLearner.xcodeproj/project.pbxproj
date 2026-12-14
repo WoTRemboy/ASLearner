@@ -10,6 +10,7 @@
 		18A4311D2FE35121000AA101 /* InformationScreens in Frameworks */ = {isa = PBXBuildFile; productRef = 18A4311C2FE35121000AA101 /* InformationScreens */; };
 		18A4311F2FE35121000AA101 /* LearningDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 18A4311E2FE35121000AA101 /* LearningDomain */; };
 		18A431212FE35121000AA101 /* LearningProgress in Frameworks */ = {isa = PBXBuildFile; productRef = 18A431202FE35121000AA101 /* LearningProgress */; };
+		18A431252FE35121000AA101 /* PracticeFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 18A431242FE35121000AA101 /* PracticeFeature */; };
 		637818202FDC2F5500533CA5 /* SwiftUIPager in Frameworks */ = {isa = PBXBuildFile; productRef = 6378181F2FDC2F5500533CA5 /* SwiftUIPager */; };
 		E93451502FE35121000AA102 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = E93451402FE35121000AA102 /* MediaPipeTasksVision */; };
 		E93451512FE35121000AA102 /* llama in Frameworks */ = {isa = PBXBuildFile; productRef = E93451412FE35121000AA102 /* llama */; };
@@ -58,6 +59,7 @@
 				18A4311D2FE35121000AA101 /* InformationScreens in Frameworks */,
 				18A4311F2FE35121000AA101 /* LearningDomain in Frameworks */,
 				18A431212FE35121000AA101 /* LearningProgress in Frameworks */,
+				18A431252FE35121000AA101 /* PracticeFeature in Frameworks */,
 				E93451502FE35121000AA102 /* MediaPipeTasksVision in Frameworks */,
 				E93451512FE35121000AA102 /* llama in Frameworks */,
 				637818202FDC2F5500533CA5 /* SwiftUIPager in Frameworks */,
@@ -138,6 +140,7 @@
 				18A4311C2FE35121000AA101 /* InformationScreens */,
 				18A4311E2FE35121000AA101 /* LearningDomain */,
 				18A431202FE35121000AA101 /* LearningProgress */,
+				18A431242FE35121000AA101 /* PracticeFeature */,
 				E93451402FE35121000AA102 /* MediaPipeTasksVision */,
 				E93451412FE35121000AA102 /* llama */,
 				6378181F2FDC2F5500533CA5 /* SwiftUIPager */,
@@ -553,6 +556,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */;
 			productName = LearningProgress;
+		};
+		18A431242FE35121000AA101 /* PracticeFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */;
+			productName = PracticeFeature;
 		};
 		6378181F2FDC2F5500533CA5 /* SwiftUIPager */ = {
 			isa = XCSwiftPackageProductDependency;

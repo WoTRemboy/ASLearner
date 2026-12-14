@@ -1,6 +1,6 @@
 # Migrating ASLearner to Swift modules
 
-**Status** — [MOD-00](Testing/KAN-12.md) established the baseline. [MOD-01](Testing/KAN-13.md) covers the first extraction and its verification. [MOD-02](Testing/KAN-17.md) adds the shared domain and verifies data compatibility. [MOD-03A](Testing/KAN-18.md) extracts progression rules. MOD-03B, MOD-03C and the [feature integrations](Architecture.md) remain planned.
+**Status** — [MOD-00](Testing/KAN-12.md) established the baseline. [MOD-01](Testing/KAN-13.md) covers the first extraction and its verification. [MOD-02](Testing/KAN-17.md) adds the shared domain and verifies data compatibility. [MOD-03A](Testing/KAN-18.md) extracts progression rules. The linked verification notes below track the independent extractions. [LearningFeature integration](Architecture.md) remains planned.
 
 The first deliverable is a working instruction screen shared by theory and practice, built in its own target. The first release should preserve existing lesson behaviour. Changes to scoring, recognition and layout each need independent evidence so that a regression can be traced to one change.
 
@@ -66,6 +66,8 @@ Package design and isolated checks can proceed while the host is blocked. Keep a
 | QUIZ-01 | Quiz result contract | Preserve the actual numerator and denominator. Cover partial success, a repeated submission and an empty quiz. Define how repeat attempts affect the average. |
 | LAYOUT-01 | Practice UI baseline | Compare the current camera overlay with a separate hint area. Use the protocol below. |
 | VISION-01 | Reviewed Russian Sign Language examples | Evaluate motion separately from pose. Use examples from unseen signers and negative controls, including a stationary fist for an exercise that requires motion. |
+
+[MOD-03C verification](Testing/KAN-20.md) covers the shared practice UI and simulated camera events.
 
 ## Practice layout evaluation
 

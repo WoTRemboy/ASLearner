@@ -2,7 +2,7 @@
 
 **Required outcome** — ASLearner has independently compiled modules with explicit dependencies. The application can change how it presents a lesson without changing how it recognises signs or awards experience.
 
-**Current build** — The app links three [ASLearnerKit libraries](../Packages/ASLearnerKit/Package.swift). [InformationScreens](Testing/KAN-13.md) presents instructions. [LearningDomain](Testing/KAN-17.md) defines shared study values and attempt contracts. [LearningProgress](Testing/KAN-18.md) depends on LearningDomain and computes rewards, streaks and step availability. The feature targets and quiz generator remain planned.
+**Current build** — See the [ASLearnerKit manifest](../Packages/ASLearnerKit/Package.swift). [InformationScreens](Testing/KAN-13.md) presents instructions. [LearningDomain](Testing/KAN-17.md) defines shared study values and attempt contracts. [LearningProgress](Testing/KAN-18.md) depends on LearningDomain and computes rewards, streaks and step availability. See the extraction notes below for the other targets. LearningFeature remains planned.
 
 The [requirements baseline](Requirements/README.md) defines the Russian Sign Language training scope. Start with [the migration plan](MigrationPlan.md) for the first change and its acceptance criteria.
 
@@ -94,7 +94,7 @@ The distinction between detection and acceptance matters today. The [current map
 
 ## Adaptive practice UI
 
-The lesson owns the active camera layout. The shared screen handles the full instruction before practice and when the learner asks for help.
+[PracticeFeature](Testing/KAN-20.md) owns the practice layout and typed observation handling for the lesson, dictionary and quiz. The host supplies the preview, artwork and camera controls. The shared screen handles the full instruction before practice and when the learner asks for help.
 
 | Available space | Layout | Check |
 | --- | --- | --- |

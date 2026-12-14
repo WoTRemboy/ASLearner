@@ -6,7 +6,7 @@ GitHub runs both checks on the proposed merge when a PR opens, reopens or receiv
 
 | Required GitHub Actions check | What it verifies |
 | --- | --- |
-| [Build and test iOS](../.github/workflows/ios.yml) | Isolated LearningDomain and LearningProgress builds and all three ASLearnerKit test bundles before installing app dependencies, an unsigned Release build for generic iOS, a Debug build for iPhone Simulator and hosted Swift Testing suites in the shared ASLearner scheme |
+| [Build and test iOS](../.github/workflows/ios.yml) | Isolated builds of the non-UI libraries and every test target declared by the ASLearnerKit manifest before installing app dependencies, an unsigned Release build for generic iOS, a Debug build for iPhone Simulator and hosted Swift Testing suites in the shared ASLearner scheme |
 | [Check version policy](../.github/workflows/version.yml) | The versioning tests and a read-only preview of the merged version, including the promotion rules for `main` |
 
 [Publish version](../.github/workflows/publish-version.yml) runs separately on a push to `test` or `main`. Its jobs belong to the push and never run as PR checks. A merge into `test` can trigger both publication and a preview for an open PR into `main`.
