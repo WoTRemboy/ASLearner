@@ -22,97 +22,137 @@ enum CameraFrameProviderError: LocalizedError {
     }
 }
 
+typealias CameraFrameHandler = @MainActor (CMSampleBuffer, ContinuousClock.Instant) -> Void
+
 final class CameraFrameProvider: NSObject, ObservableObject {
     let session = AVCaptureSession()
 
-    @Published private(set) var authorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    @Published private(set) var authorizationStatus: AVAuthorizationStatus
     @Published private(set) var isRunning = false
     @Published private(set) var errorMessage: String?
 
-    var frameHandler: ((CMSampleBuffer) -> Void)?
+    var frameHandler: CameraFrameHandler?
 
+    var onFailure: ((Error) -> Void)?
+
+    private let authorization: () -> AVAuthorizationStatus
+    private let requestPermission: (@escaping @Sendable (Bool) -> Void) -> Void
+    private var requestID: UUID?
     private let sessionQueue = DispatchQueue(label: "com.signa.camera.session", qos: .userInitiated)
-    private let frameQueue = DispatchQueue(label: "com.signa.camera.frames", qos: .userInitiated)
+    // Retain the delegate only for the lifetime of its capture, on sessionQueue.
+    private var receiver: CameraFrameReceiver?
     private let videoOutput = AVCaptureVideoDataOutput()
     private var isConfigured = false
 
+    init(
+        authorization: @escaping () -> AVAuthorizationStatus = { AVCaptureDevice.authorizationStatus(for: .video) },
+        requestPermission: @escaping (@escaping @Sendable (Bool) -> Void) -> Void = {
+            AVCaptureDevice.requestAccess(for: .video, completionHandler: $0)
+        }
+    ) {
+        self.authorization = authorization
+        self.requestPermission = requestPermission
+        self.authorizationStatus = authorization()
+        super.init()
+    }
+
     func requestAccessAndStart() {
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        let id = UUID()
+        requestID = id
+        authorizationStatus = authorization()
+        errorMessage = nil
+        switch authorizationStatus {
         case .authorized:
-            start()
+            start(request: id)
         case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                guard let self else { return }
-
-                self.publishAuthorizationStatus()
-
-                if granted {
-                    self.start()
-                } else {
-                    self.publish(error: CameraFrameProviderError.permissionDenied)
+            requestPermission { [weak self] granted in
+                DispatchQueue.main.async {
+                    guard let self, self.requestID == id else { return }
+                    self.authorizationStatus = self.authorization()
+                    if granted {
+                        self.start(request: id)
+                    } else {
+                        self.fail(CameraFrameProviderError.permissionDenied, request: id)
+                    }
                 }
             }
         default:
-            publishAuthorizationStatus()
-            publish(error: CameraFrameProviderError.permissionDenied)
+            fail(CameraFrameProviderError.permissionDenied, request: id)
         }
     }
 
     func stop(completion: (() -> Void)? = nil) {
-        sessionQueue.async { [weak self] in
-            guard let self else { return }
-
+        // Revoke any outstanding permission callback before enqueueing shutdown.
+        requestID = nil
+        sessionQueue.async {
             if self.session.isRunning {
                 self.session.stopRunning()
             }
+            self.videoOutput.setSampleBufferDelegate(nil, queue: nil)
+            self.receiver = nil
 
-            self.publishRunningState(false)
-
-            if let completion {
-                DispatchQueue.main.async {
-                    completion()
-                }
+            DispatchQueue.main.async {
+                self.isRunning = false
+                completion?()
             }
         }
     }
 
-    private func start() {
+    private func start(request id: UUID) {
+        let receiver = CameraFrameReceiver { [frameHandler] sample, time in
+            frameHandler?(sample, time)
+        }
         sessionQueue.async { [weak self] in
             guard let self else { return }
 
             do {
                 try self.configureSessionIfNeeded()
+                self.receiver = receiver
+                // Deliver directly to the actor that filters and throttles frames.
+                // AVFoundation can discard late frames instead of queuing a Task per buffer.
+                self.videoOutput.setSampleBufferDelegate(receiver, queue: .main)
 
                 if !self.session.isRunning {
                     self.session.startRunning()
                 }
 
-                self.publish(error: nil)
-                self.publishRunningState(true)
+                DispatchQueue.main.async {
+                    guard self.requestID == id else { return }
+                    self.isRunning = self.session.isRunning
+                    if !self.isRunning {
+                        self.fail(CameraFrameProviderError.noCamera, request: id)
+                    }
+                }
             } catch {
-                self.publishRunningState(false)
-                self.publish(error: error)
+                DispatchQueue.main.async { self.fail(error, request: id) }
             }
         }
+    }
+
+    private func fail(_ error: Error, request id: UUID) {
+        guard requestID == id else { return }
+        requestID = nil
+        isRunning = false
+        errorMessage = error.localizedDescription
+        onFailure?(error)
     }
 
     private func configureSessionIfNeeded() throws {
         guard !isConfigured else { return }
 
         session.beginConfiguration()
+        defer { session.commitConfiguration() }
         session.sessionPreset = .high
 
         guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
             ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
         else {
-            session.commitConfiguration()
             throw CameraFrameProviderError.noCamera
         }
 
         let input = try AVCaptureDeviceInput(device: camera)
 
         guard session.canAddInput(input) else {
-            session.commitConfiguration()
             throw CameraFrameProviderError.cannotAddInput
         }
 
@@ -122,10 +162,9 @@ final class CameraFrameProvider: NSObject, ObservableObject {
         videoOutput.videoSettings = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
         ]
-        videoOutput.setSampleBufferDelegate(self, queue: frameQueue)
 
         guard session.canAddOutput(videoOutput) else {
-            session.commitConfiguration()
+            session.removeInput(input)
             throw CameraFrameProviderError.cannotAddOutput
         }
 
@@ -141,35 +180,25 @@ final class CameraFrameProvider: NSObject, ObservableObject {
             }
         }
 
-        session.commitConfiguration()
         isConfigured = true
-    }
-
-    private func publishAuthorizationStatus() {
-        DispatchQueue.main.async { [weak self] in
-            self?.authorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
-        }
-    }
-
-    private func publishRunningState(_ isRunning: Bool) {
-        DispatchQueue.main.async { [weak self] in
-            self?.isRunning = isRunning
-        }
-    }
-
-    private func publish(error: Error?) {
-        DispatchQueue.main.async { [weak self] in
-            self?.errorMessage = error?.localizedDescription
-        }
     }
 }
 
-extension CameraFrameProvider: AVCaptureVideoDataOutputSampleBufferDelegate {
+// A queued callback keeps the handler that was installed for that attempt.
+// Looking up the current handler at delivery time could credit a later retry.
+@MainActor
+private final class CameraFrameReceiver: NSObject, @preconcurrency AVCaptureVideoDataOutputSampleBufferDelegate {
+    private let frameHandler: CameraFrameHandler
+
+    init(handler: @escaping CameraFrameHandler) {
+        frameHandler = handler
+    }
+
     func captureOutput(
         _ output: AVCaptureOutput,
         didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
-        frameHandler?(sampleBuffer)
+        frameHandler(sampleBuffer, .now)
     }
 }

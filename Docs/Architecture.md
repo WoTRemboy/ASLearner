@@ -96,7 +96,7 @@ The distinction between detection and acceptance matters today. The [current map
 
 ## Adaptive practice UI
 
-The lesson owns the active camera layout. The shared screen handles the full instruction before practice and when the learner asks for help.
+[PracticeFeature](Testing/KAN-20.md) owns the practice layout and typed observation handling for the lesson, dictionary and quiz. The host supplies the preview, artwork and camera controls. The shared screen handles the full instruction before practice and when the learner asks for help.
 
 | Available space | Layout | Check |
 | --- | --- | --- |

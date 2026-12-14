@@ -28,7 +28,9 @@ struct LearningGesturePracticeView: View {
         self.node = node
         self.onComplete = onComplete
         _attempt = StateObject(wrappedValue: PracticeAttempt(
-            recognition: LiveGestureRecognitionViewModel(targetGesture: node.gestureId ?? .hello)
+            recognition: LiveGestureRecognitionViewModel(
+                targetGesture: node.gestureId ?? .hello, origin: .course(StepID(rawValue: node.id))
+            )
         ))
     }
 
@@ -208,37 +210,19 @@ struct LearningGesturePracticeView: View {
     }
 
     private var practicePage: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            LiveGestureCameraPanel(
-                gesture: gesture,
-                recognitionViewModel: attempt.recognition,
-                stopRequest: cameraStopRequest
-            ) {
-                guard canInteractWithPractice else { return }
-                didRecognizeGesture = true
-            } onStopCompleted: {
-                performPendingCameraStopAction()
-            }
-            .disabled(!canInteractWithPractice)
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text(gesture.englishName)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .foregroundStyle(LiquidGlassTheme.foreground)
-
-                if Image.GestureScheme.assetName(for: gesture.type) != nil {
-                    GestureSchemeImageView(gesture: gesture.type, widthRatio: 0.62, maxSide: 280)
-                        .padding(.vertical, 6)
-                }
-
-                Text(gesture.executionDescription)
-                    .font(.title3)
-                    .fontWeight(.medium)
-                    .lineSpacing(4)
-                    .foregroundStyle(LiquidGlassTheme.mutedForeground)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        LiveGestureCameraPanel(
+            gesture: gesture,
+            title: gesture.englishName,
+            origin: .course(StepID(rawValue: node.id)),
+            recognitionViewModel: attempt.recognition,
+            stopRequest: cameraStopRequest
+        ) { _ in
+            guard canInteractWithPractice else { return }
+            didRecognizeGesture = true
+        } onStopCompleted: {
+            performPendingCameraStopAction()
         }
+        .disabled(!canInteractWithPractice)
     }
 
     private func advanceAfterCameraStops() {

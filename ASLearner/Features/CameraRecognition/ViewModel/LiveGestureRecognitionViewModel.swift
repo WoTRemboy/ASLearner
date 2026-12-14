@@ -2,10 +2,12 @@ import AVFoundation
 import Combine
 import Foundation
 import LearningDomain
+import PracticeFeature
 
 @MainActor
 final class LiveGestureRecognitionViewModel: ObservableObject {
-    let cameraProvider = CameraFrameProvider()
+    let cameraProvider: CameraFrameProvider
+    let practice: PracticeSession
 
     @Published private(set) var result: GestureRecognitionResult?
     @Published private(set) var feedback = Texts.CameraPage.initialFeedback
@@ -16,6 +18,7 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
     private let targetGesture: GestureType
     private let startCamera: @MainActor (CameraFrameProvider) -> Void
     private var recognitionService: GestureRecognitionServiceProtocol?
+    private var isStopping = false
     private var recognitionGeneration = 0
     private var processingFrame: ContinuousClock.Instant?
     private var nextFrameAt: ContinuousClock.Instant?
@@ -24,8 +27,17 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
 
     init(
         targetGesture: GestureType,
+        origin: ExerciseAttempt.Origin = .dictionary,
+        cameraProvider: CameraFrameProvider? = nil,
         startCamera: @escaping @MainActor (CameraFrameProvider) -> Void = { $0.requestAccessAndStart() }
     ) {
+        self.cameraProvider = cameraProvider ?? CameraFrameProvider()
+        self.practice = PracticeSession(
+            origin: origin,
+            target: targetGesture,
+            requiredEvidence: .pose,
+            threshold: GestureRecognitionConfiguration.mediaPipeDefault.exerciseCompletionThreshold
+        )
         self.targetGesture = targetGesture
         self.startCamera = startCamera
     }
@@ -46,11 +58,15 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
         guard recognitionService == nil else { return }
 
         recognitionService = service
-        cameraProvider.frameHandler = { [weak self] sampleBuffer in
-            let receivedAt = ContinuousClock.now
-            Task { @MainActor [weak self] in
-                self?.handle(sampleBuffer: sampleBuffer, receivedAt: receivedAt)
+        cameraProvider.onFailure = { [weak self] error in
+            guard let self, self.isScanning else { return }
+            let failure: CameraObservation.Failure
+            switch self.cameraProvider.authorizationStatus {
+            case .denied: failure = .denied
+            case .restricted: failure = .restricted
+            default: failure = .unavailable
             }
+            self.fail(error, reason: failure)
         }
     }
 
@@ -74,73 +90,99 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
     }
 
     func start() {
-        guard let recognitionService, !isRecognitionPaused else { return }
+        guard let recognitionService, !isRecognitionPaused, !isScanning, !isPreparing, !isStopping else { return }
 
         recognitionGeneration += 1
+        let generation = recognitionGeneration
+        practice.begin()
         isPreparing = true
         errorMessage = nil
         feedback = Texts.CameraPage.preparingCamera
-        let generation = recognitionGeneration
 
         Task {
+            guard recognitionGeneration == generation else { return }
             do {
                 try await recognitionService.startSession(target: targetGesture)
-
-                await MainActor.run {
-                    guard self.recognitionGeneration == generation else { return }
-                    self.isPreparing = false
-                    self.isScanning = true
-                    self.feedback = Texts.CameraPage.liveAnalyzing
-                    self.startCamera(self.cameraProvider)
-                }
+                guard recognitionGeneration == generation else { return }
+                isPreparing = false
+                isScanning = true
+                if generation > 1 { nextFrameAt = .now }
+                feedback = Texts.CameraPage.liveAnalyzing
+                cameraProvider.frameHandler = makeFrameHandler(generation: generation)
+                startCamera(cameraProvider)
             } catch {
-                await MainActor.run {
-                    guard self.recognitionGeneration == generation else { return }
-                    self.isPreparing = false
-                    self.isScanning = false
-                    self.errorMessage = error.localizedDescription
-                    self.feedback = error.localizedDescription
-                }
+                guard recognitionGeneration == generation else { return }
+                fail(error, reason: .unavailable)
             }
         }
     }
 
-    func stop() {
+    private func makeFrameHandler(generation: Int) -> CameraFrameHandler {
+        { [weak self] sampleBuffer, receivedAt in
+            guard let self, self.recognitionGeneration == generation else { return }
+            self.handle(sampleBuffer: sampleBuffer, receivedAt: receivedAt)
+        }
+    }
+
+    private func fail(_ error: Error, reason: CameraObservation.Failure) {
+        guard let attempt = practice.activeAttempt else { return }
+        practice.receive(CameraObservation(attemptID: attempt.id, evidence: .unavailable(reason))) { _ in }
+        invalidateRecognition()
+        errorMessage = error.localizedDescription
+        feedback = error.localizedDescription
+    }
+
+    private func invalidateRecognition() {
         recognitionGeneration += 1
+        processingFrame = nil
+        currentResultID = nil
+        cameraProvider.frameHandler = nil
+        practice.cancel()
+        if isPreparing || isScanning { recognitionService?.stopSession() }
         isScanning = false
         isPreparing = false
-        processingFrame = nil
         feedback = result == nil ? Texts.CameraPage.initialFeedback : feedback
+    }
+
+    func stop() {
+        isStopping = false
+        invalidateRecognition()
         cameraProvider.stop()
-        recognitionService?.stopSession()
     }
 
     func stopBeforeTransition(completion: @escaping () -> Void) {
-        recognitionGeneration += 1
-        isScanning = false
-        isPreparing = false
-        processingFrame = nil
-        feedback = result == nil ? Texts.CameraPage.initialFeedback : feedback
-
+        guard !isStopping else { return }
+        isStopping = true
+        invalidateRecognition()
+        let generation = recognitionGeneration
         cameraProvider.stop { [weak self] in
-            self?.recognitionService?.stopSession()
+            guard let self, self.isStopping, self.recognitionGeneration == generation else { return }
+            self.isStopping = false
             completion()
         }
     }
 
+    // Check the ID at delivery time. SwiftUI may have queued this callback
+    // before stop, retry, or the presentation of practice help.
+    func submit(_ result: GestureRecognitionResult, onAccepted: (PracticeResult) -> Void) {
+        guard isScanning, !isRecognitionPaused, result.id == currentResultID,
+              let attempt = practice.activeAttempt else { return }
+        let event = CameraObservation(attemptID: attempt.id, evidence: result.cameraEvidence)
+        practice.receive(event, onAccepted: onAccepted)
+    }
+
     func runFallbackRecognition() {
-        guard let recognitionService, !isPreparing, !isRecognitionPaused else { return }
+        guard let recognitionService, !isPreparing, !isRecognitionPaused, !isStopping else { return }
 
         isPreparing = true
         feedback = Texts.CameraPage.analyzing
 
+        let generation = recognitionGeneration
         Task {
             let fallbackResult = await recognitionService.recognize(target: targetGesture)
-
-            await MainActor.run {
-                self.isPreparing = false
-                self.apply(fallbackResult)
-            }
+            guard recognitionGeneration == generation else { return }
+            isPreparing = false
+            apply(fallbackResult)
         }
     }
 
@@ -178,6 +220,24 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
             feedback = Texts.CameraPage.lowConfidence
         case .notDetected:
             feedback = Texts.CameraPage.notDetected
+        }
+    }
+}
+
+private extension GestureRecognitionResult {
+    var cameraEvidence: CameraObservation.Evidence {
+        switch status {
+        case .recognized:
+            guard let candidate = GestureType(rawValue: gestureID) else {
+                return .unknownClass(confidence: confidence)
+            }
+            return .detected(candidate, method: .pose, confidence: confidence)
+        case .lowConfidence:
+            // The legacy display label can be the requested target when
+            // MediaPipe supplied no known class. Do not infer a candidate.
+            return .uncertain(candidate: nil, confidence: confidence)
+        case .notDetected:
+            return .noDetection
         }
     }
 }

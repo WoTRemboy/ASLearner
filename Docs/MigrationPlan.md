@@ -69,6 +69,8 @@ Package design and isolated checks can proceed while the host is blocked. Keep a
 | LAYOUT-01 | Practice UI baseline | Compare the current camera overlay with a separate hint area. Use the protocol below. |
 | VISION-01 | Reviewed Russian Sign Language examples | Evaluate motion separately from pose. Use examples from unseen signers and negative controls, including a stationary fist for an exercise that requires motion. |
 
+[MOD-03C verification](Testing/KAN-20.md) covers the shared practice UI and simulated camera events.
+
 ## Practice layout evaluation
 
 The placement report proposes this comparison in Section 7.3 and Table 4. No user study results are claimed here.

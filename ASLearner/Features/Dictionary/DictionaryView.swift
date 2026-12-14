@@ -1,4 +1,5 @@
 import SwiftUI
+import LearningDomain
 import LearningProgress
 
 struct DictionaryView: View {
@@ -177,7 +178,6 @@ private struct DictionaryGesturePracticeSheet: View {
 
     let gesture: GestureModel
 
-    @State private var didRecognizeGesture = false
     @State private var didAward = false
     @State private var cameraStopRequest = 0
     @State private var isWaitingForCameraStop = false
@@ -188,34 +188,16 @@ private struct DictionaryGesturePracticeSheet: View {
                 LiquidGlassBackground()
 
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 22) {
-                        LiveGestureCameraPanel(
-                            gesture: gesture,
-                            stopRequest: cameraStopRequest
-                        ) {
-                            handleRecognitionAccepted()
-                        } onStopCompleted: {
-                            isWaitingForCameraStop = false
-                            dismiss()
-                        }
-
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(Texts.DictionaryPage.practiceTitle(gesture.englishName))
-                                .font(.system(size: 34, weight: .bold, design: .rounded))
-                                .foregroundStyle(LiquidGlassTheme.foreground)
-
-                            if Image.GestureScheme.assetName(for: gesture.type) != nil {
-                                GestureSchemeImageView(gesture: gesture.type, widthRatio: 0.62, maxSide: 280)
-                                    .padding(.vertical, 6)
-                            }
-
-                            Text(gesture.executionDescription)
-                                .font(.title3)
-                                .fontWeight(.medium)
-                                .lineSpacing(4)
-                                .foregroundStyle(LiquidGlassTheme.mutedForeground)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                    LiveGestureCameraPanel(
+                        gesture: gesture,
+                        title: Texts.DictionaryPage.practiceTitle(gesture.englishName),
+                        origin: .dictionary,
+                        stopRequest: cameraStopRequest
+                    ) { outcome in
+                        handleRecognitionAccepted(outcome)
+                    } onStopCompleted: {
+                        isWaitingForCameraStop = false
+                        dismiss()
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
@@ -240,10 +222,9 @@ private struct DictionaryGesturePracticeSheet: View {
         }
     }
 
-    private func handleRecognitionAccepted() {
-        didRecognizeGesture = true
-
-        guard !didAward else { return }
+    private func handleRecognitionAccepted(_ result: PracticeResult) {
+        guard !didAward, !isWaitingForCameraStop, result.attempt.origin == .dictionary,
+              result.attempt.target == gesture.type else { return }
         didAward = true
         appViewModel.applyGestureAward(for: gesture.type, lessonID: nil)
     }

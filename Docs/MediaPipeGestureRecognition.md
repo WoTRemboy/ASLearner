@@ -46,7 +46,9 @@ AVCaptureVideoDataOutput
   -> GestureRecognitionFrame
   -> MediaPipeGestureRecognitionService.recognize(frame:target:)
   -> GestureRecognitionResult
-  -> CameraRecognitionView / LearningGesturePracticeView
+  -> LiveGestureRecognitionViewModel
+  -> CameraObservation
+  -> PracticeSession / PracticeView (course, dictionary and quiz)
 ```
 
 The MediaPipe service currently uses `.video` mode, which processes frames synchronously on a background caller. For a production live preview, the same service can be switched to `.liveStream` and a `GestureRecognizerLiveStreamDelegate`.
