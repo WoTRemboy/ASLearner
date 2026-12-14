@@ -9,7 +9,7 @@ struct LearningProgressIntegrationTests {
     private let instant = Date(timeIntervalSince1970: 1_800_000_000)
     private var rules: ProgressService { ProgressService { [instant] in instant } }
 
-    @Test func fullModuleMatchesBaselineOnFirstPassAndReplay() throws {
+    @Test func fullModuleRewardsWithoutFabricatingQuizScores() throws {
         let moduleID = "basic-gestures"
         let path = LocalLearningFlowService(progressService: rules)
         let awards = GamificationService(progressService: rules)
@@ -26,14 +26,13 @@ struct LearningProgressIntegrationTests {
             profile = update.updatedProgress
         }
         #expect(rewards == [10, 25, 15, 10, 25, 15, 25, 25, 20, 40])
-        #expect(badges == ["first-lesson", "first-recognition", "quiz-master", "level-two"])
+        #expect(badges == ["first-lesson", "first-recognition", "level-two"])
         #expect(profile.xp == 210 && profile.level == 3)
         #expect(profile.streak == 1)
         #expect(profile.completedLessonIDs == Set(nodes.map(\.id)))
         #expect(profile.completedLearningNodeIDs == profile.completedLessonIDs)
         #expect(profile.recognizedGestures == [.yes, .no, .hello, .thankYou])
-        #expect(profile.quizScores.count == 4)
-        #expect(profile.quizScores.allSatisfy { $0.date == instant && $0.correctAnswers == 1 && $0.totalQuestions == 1 })
+        #expect(profile.quizScores.isEmpty)
         #expect(path.progress(for: moduleID) == 1)
 
         for node in nodes {
@@ -47,7 +46,7 @@ struct LearningProgressIntegrationTests {
         #expect(path.currentAvailableNode(in: moduleID) == nil)
     }
 
-    @Test("A05 · A new host restores onboarding and legacy mistakes, while rewards and the path reset")
+    @Test("A05 · A new host restores onboarding and legacy mistakes together with rewards and path")
     func persistedMistakesSurviveAnAward() throws {
         let suite = "LearningProgressTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -64,7 +63,10 @@ struct LearningProgressIntegrationTests {
             gamificationService: GamificationService(progressService: rules),
             localLLMService: MockLocalLLMService()
         )
-        let host = AppViewModel(container: container, defaults: defaults)
+        let folder = URL.temporaryDirectory.appending(path: suite)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ProgressStore(url: folder.appending(path: "snapshot"))
+        let host = AppViewModel(container: container, defaults: defaults, store: store)
         host.completeOnboarding()
         let original = try #require(host.progress.quizMistakes.first)
         #expect(original.gesture == .iLoveYou)
@@ -72,17 +74,15 @@ struct LearningProgressIntegrationTests {
         let moduleID = "basic-gestures"
         let first = try #require(path.currentAvailableNode(in: moduleID))
         let node = try #require(path.markNodeCompleted(first.id, in: moduleID))
-        let award = host.applyLearningNodeAward(node)
+        let award = try #require(host.applyLearningNodeAward(node))
         #expect(award.gainedXP == 10)
         #expect(host.progress.xp == 10)
         #expect(host.progress.quizMistakes == [original])
         #expect(defaults.data(forKey: Texts.UserDefaults.quizMistakes) == data)
 
-        let restored = AppViewModel(container: container, defaults: defaults)
-        var expected = UserProgressModel.demo
-        expected.quizMistakes = [original]
+        let restored = AppViewModel(container: container, defaults: defaults, store: store)
         #expect(restored.hasCompletedOnboarding)
-        #expect(restored.progress == expected)
-        #expect(LocalLearningFlowService().currentAvailableNode(in: moduleID)?.id == first.id)
+        #expect(restored.progress == host.progress)
+        #expect(restored.learningFlow.currentAvailableNodeID == path.currentAvailableNode(in: moduleID)?.id)
     }
 }

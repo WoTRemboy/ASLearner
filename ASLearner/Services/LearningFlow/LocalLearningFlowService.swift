@@ -3,7 +3,13 @@ import Foundation
 import LearningDomain
 import LearningProgress
 
-final class LocalLearningFlowService: LearningFlowServiceProtocol {
+@MainActor
+protocol RestorableCourse: LearningFlowServiceProtocol {
+    func restore(_ snapshot: ProgressSnapshot)
+}
+
+final class LocalLearningFlowService: RestorableCourse {
+    private var pendingSkips: Set<String> = []
     private var storedModules: [LearningModule]
     private let progressService: ProgressService
 
@@ -15,6 +21,24 @@ final class LocalLearningFlowService: LearningFlowServiceProtocol {
         self.storedModules = modules
     }
 
+    /// Project stable IDs onto today's catalogue. A skip unlocks the successor
+    /// but stays available for retry and never enters the completed count.
+    func restore(_ snapshot: ProgressSnapshot) {
+        pendingSkips = snapshot.pendingSkips
+        for index in storedModules.indices {
+            var nodes = storedModules[index].nodes
+            for i in nodes.indices {
+                let completed = snapshot.progress.completedLearningNodeIDs.contains(nodes[i].id)
+                guard completed || pendingSkips.contains(nodes[i].id) else { continue }
+                nodes[i].status = completed ? .completed : .available
+                if nodes.indices.contains(i + 1), nodes[i + 1].status == .locked {
+                    nodes[i + 1].status = .available
+                }
+            }
+            storedModules[index].nodes = nodes
+        }
+    }
+
     func modules() -> [LearningModule] {
         storedModules
     }
@@ -24,8 +48,8 @@ final class LocalLearningFlowService: LearningFlowServiceProtocol {
     }
 
     func currentAvailableNode(in moduleID: String) -> LearningNode? {
-        nodes(in: moduleID)
-            .first { $0.status == .available }
+        let available = nodes(in: moduleID).filter { $0.status == .available }
+        return available.first { !pendingSkips.contains($0.id) } ?? available.first
     }
 
     @discardableResult

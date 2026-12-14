@@ -243,6 +243,6 @@ struct DictionaryPracticeCredit {
         guard !didAward, result.attempt.origin == .dictionary, result.attempt.target == target,
               case .assessed(.accepted, _) = result.outcome else { return }
         didAward = true
-        model.applyGestureAward(for: target, lessonID: nil)
+        model.applyGestureAward(for: target, lessonID: nil, attemptID: result.attempt.id)
     }
 }

@@ -36,6 +36,19 @@ struct LearningProgressTests {
         #expect(course.progress.completedLessonIDs == ["intro"])
     }
 
+    @Test func dictionaryPracticeMaintainsStreakWithoutCourseCredit() {
+        let event = RewardEvent.gesture(.yes, lessonID: nil)
+        let first = service.apply(event, to: ProgressState())
+        let tomorrow = ProgressService { [instant] in instant.addingTimeInterval(86_400) }
+        let repeated = tomorrow.apply(event, to: first.progress)
+        #expect(first.gainedXP == 0)
+        #expect(repeated.progress.xp == 0)
+        #expect(repeated.progress.recognizedGestures == [.yes])
+        #expect(repeated.progress.completedLearningNodeIDs.isEmpty)
+        #expect(repeated.progress.completedLessonIDs.isEmpty)
+        #expect(repeated.progress.streak == 2)
+    }
+
     @Test func standaloneQuizStoresEveryScoreAndUnlocksAtEightyPercent() {
         let zero = service.apply(.quiz(correct: 0, total: 3), to: ProgressState())
         #expect(zero.gainedXP == 10)
@@ -52,6 +65,20 @@ struct LearningProgressTests {
         #expect(scores.map(\.totalQuestions) == [3, 5, 5])
         #expect(scores.allSatisfy { $0.date == instant })
         #expect(Set(scores.map(\.id)).count == 3)
+    }
+
+    @Test func ungradedNodeCannotCreateScoresOrQuizMastery() throws {
+        var state = ProgressState()
+        for kind in [StepKind.quiz, .checkpoint] {
+            let event = RewardEvent.node(StepID(rawValue: kind.rawValue), kind: kind, gesture: nil, xp: 10)
+            state = service.apply(event, to: state).progress
+            #expect(state.quizScores.isEmpty)
+            #expect(!state.unlockedAchievementIDs.contains("quiz-master"))
+        }
+        #expect(state.xp == 20)
+        state.quizScores.append(QuizScore(date: instant, correctAnswers: 0, totalQuestions: 3))
+        let data = try JSONEncoder().encode(state)
+        #expect(try JSONDecoder().decode(ProgressState.self, from: data) == state)
     }
 
     @Test func replayPreservesStoredScoresAndEvaluatesMissingAchievements() {

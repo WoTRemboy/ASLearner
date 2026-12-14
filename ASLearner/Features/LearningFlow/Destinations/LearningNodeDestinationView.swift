@@ -16,11 +16,10 @@ struct LearningNodeDestinationView: View {
                 node: node,
                 recognition: app.container.makeRecognition(
                     node.gestureId ?? .hello, origin: .course(StepID(rawValue: node.id))
-                ),
-                onComplete: onComplete
+                )
             )
         case .quiz:
-            LearningQuizStepView(node: node, onComplete: onComplete)
+            LearningQuizStepView(node: node)
         case .checkpoint(let checkpoint):
             LearningCheckpointView(node: node, onComplete: onComplete, checkpoint: checkpoint)
         }
