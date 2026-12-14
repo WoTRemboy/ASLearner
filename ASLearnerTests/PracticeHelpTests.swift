@@ -30,7 +30,10 @@ struct PracticeHelpTests {
     @Test("Cancelled and repeated dismissals keep the same idle attempt")
     func idleAttempt() throws {
         var starts = 0
-        let recognition = LiveGestureRecognitionViewModel(targetGesture: .yes, startCamera: { _ in starts += 1 })
+        let recognition = LiveGestureRecognitionViewModel(targetGesture: .yes) { camera in
+            starts += 1
+            camera.onReady?()
+        }
         let service = HelpRecognitionSpy()
         recognition.configure(service: service)
         let attempt = PracticeAttempt(recognition: recognition)
@@ -69,7 +72,10 @@ struct PracticeHelpTests {
     @Test("A result in flight and queued frames cannot leak across help")
     func activeAttempt() async throws {
         var starts = 0
-        let recognition = LiveGestureRecognitionViewModel(targetGesture: .yes, startCamera: { _ in starts += 1 })
+        let recognition = LiveGestureRecognitionViewModel(targetGesture: .yes) { camera in
+            starts += 1
+            camera.onReady?()
+        }
         let service = HelpRecognitionSpy()
         recognition.configure(service: service)
         let attempt = PracticeAttempt(recognition: recognition)
@@ -123,7 +129,10 @@ struct PracticeHelpTests {
     @Test("Preparing capture blocks help, and an explicit stop is not undone by returning")
     func explicitStop() async throws {
         var starts = 0
-        let recognition = LiveGestureRecognitionViewModel(targetGesture: .yes, startCamera: { _ in starts += 1 })
+        let recognition = LiveGestureRecognitionViewModel(targetGesture: .yes) { camera in
+            starts += 1
+            camera.onReady?()
+        }
         let service = HelpRecognitionSpy()
         recognition.configure(service: service)
         let attempt = PracticeAttempt(recognition: recognition)

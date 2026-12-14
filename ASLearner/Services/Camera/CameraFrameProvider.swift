@@ -1,9 +1,12 @@
 import AVFoundation
 import Combine
 import Foundation
+import Synchronization
 
 enum CameraFrameProviderError: LocalizedError {
     case permissionDenied
+    case restricted
+    case interrupted
     case noCamera
     case cannotAddInput
     case cannotAddOutput
@@ -11,9 +14,13 @@ enum CameraFrameProviderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
-            "Для live-распознавания нужен доступ к камере."
+            Texts.CameraPage.permissionDenied
+        case .restricted:
+            Texts.CameraPage.restricted
+        case .interrupted:
+            Texts.CameraPage.interrupted
         case .noCamera:
-            "На устройстве не найдена доступная камера."
+            Texts.CameraPage.noCamera
         case .cannotAddInput:
             "Не удалось добавить камеру в сессию захвата."
         case .cannotAddOutput:
@@ -24,6 +31,14 @@ enum CameraFrameProviderError: LocalizedError {
 
 typealias CameraFrameHandler = @MainActor (CMSampleBuffer, ContinuousClock.Instant) -> Void
 
+// Stop must be visible to the serial capture queue even while setup is running.
+// Waiting for the queued shutdown alone could start a cancelled capture.
+nonisolated private final class CaptureRequest: Sendable {
+    private let cancelled = Mutex(false)
+    var isCancelled: Bool { cancelled.withLock { $0 } }
+    func cancel() { cancelled.withLock { $0 = true } }
+}
+
 final class CameraFrameProvider: NSObject, ObservableObject {
     let session = AVCaptureSession()
 
@@ -33,11 +48,16 @@ final class CameraFrameProvider: NSObject, ObservableObject {
 
     var frameHandler: CameraFrameHandler?
 
+    var onReady: (() -> Void)?
     var onFailure: ((Error) -> Void)?
+    private(set) var isAwaitingPermission = false
+    private(set) var isActive = true
 
     private let authorization: () -> AVAuthorizationStatus
     private let requestPermission: (@escaping @Sendable (Bool) -> Void) -> Void
-    private var requestID: UUID?
+    private var request: CaptureRequest?
+    private var pendingPermission: Bool?
+    private var interruptions: AnyCancellable?
     private let sessionQueue = DispatchQueue(label: "com.signa.camera.session", qos: .userInitiated)
     // Retain the delegate only for the lifetime of its capture, on sessionQueue.
     private var receiver: CameraFrameReceiver?
@@ -57,33 +77,58 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     }
 
     func requestAccessAndStart() {
-        let id = UUID()
-        requestID = id
+        guard isActive, request == nil else { return }
+        let id = CaptureRequest()
+        request = id
         authorizationStatus = authorization()
         errorMessage = nil
         switch authorizationStatus {
         case .authorized:
             start(request: id)
         case .notDetermined:
+            isAwaitingPermission = true
             requestPermission { [weak self] granted in
                 DispatchQueue.main.async {
-                    guard let self, self.requestID == id else { return }
-                    self.authorizationStatus = self.authorization()
-                    if granted {
-                        self.start(request: id)
-                    } else {
-                        self.fail(CameraFrameProviderError.permissionDenied, request: id)
-                    }
+                    guard let self, self.request === id else { return }
+                    self.pendingPermission = granted
+                    self.resolvePermission()
                 }
             }
+        case .restricted:
+            fail(CameraFrameProviderError.restricted, request: id)
         default:
             fail(CameraFrameProviderError.permissionDenied, request: id)
         }
     }
 
+    // The system permission alert can temporarily make a scene inactive.
+    // Never touch hardware under the alert. Background or Stop clears the request.
+    func setActive(_ active: Bool) {
+        isActive = active
+        if active { resolvePermission() }
+    }
+
+    private func resolvePermission() {
+        guard isActive, isAwaitingPermission, let granted = pendingPermission, let request else { return }
+        pendingPermission = nil
+        isAwaitingPermission = false
+        authorizationStatus = authorization()
+        if granted && authorizationStatus == .authorized {
+            start(request: request)
+        } else {
+            let reason: CameraFrameProviderError = authorizationStatus == .restricted ? .restricted : .permissionDenied
+            fail(reason, request: request)
+        }
+    }
+
     func stop(completion: (() -> Void)? = nil) {
-        // Revoke any outstanding permission callback before enqueueing shutdown.
-        requestID = nil
+        guard request != nil || completion != nil else { return }
+        request?.cancel()
+        request = nil
+        isAwaitingPermission = false
+        pendingPermission = nil
+        interruptions = nil
+        isRunning = false
         sessionQueue.async {
             if self.session.isRunning {
                 self.session.stopRunning()
@@ -92,36 +137,40 @@ final class CameraFrameProvider: NSObject, ObservableObject {
             self.receiver = nil
 
             DispatchQueue.main.async {
-                self.isRunning = false
                 completion?()
             }
         }
     }
 
-    private func start(request id: UUID) {
-        let receiver = CameraFrameReceiver { [frameHandler] sample, time in
+    private func start(request id: CaptureRequest) {
+        let receiver = CameraFrameReceiver { [weak self, frameHandler] sample, time in
+            guard let self, self.request === id, self.isRunning else { return }
             frameHandler?(sample, time)
         }
         sessionQueue.async { [weak self] in
-            guard let self else { return }
+            guard let self, !id.isCancelled else { return }
 
             do {
                 try self.configureSessionIfNeeded()
+                guard !id.isCancelled else { return }
                 self.receiver = receiver
                 // Deliver directly to the actor that filters and throttles frames.
                 // AVFoundation can discard late frames instead of queuing a Task per buffer.
                 self.videoOutput.setSampleBufferDelegate(receiver, queue: .main)
 
-                if !self.session.isRunning {
+                if !id.isCancelled && !self.session.isRunning {
                     self.session.startRunning()
                 }
 
                 DispatchQueue.main.async {
-                    guard self.requestID == id else { return }
-                    self.isRunning = self.session.isRunning
-                    if !self.isRunning {
+                    guard self.request === id else { return }
+                    self.observeInterruptions(request: id)
+                    guard self.session.isRunning, !self.session.isInterrupted else {
                         self.fail(CameraFrameProviderError.noCamera, request: id)
+                        return
                     }
+                    self.isRunning = true
+                    self.onReady?()
                 }
             } catch {
                 DispatchQueue.main.async { self.fail(error, request: id) }
@@ -129,10 +178,20 @@ final class CameraFrameProvider: NSObject, ObservableObject {
         }
     }
 
-    private func fail(_ error: Error, request id: UUID) {
-        guard requestID == id else { return }
-        requestID = nil
-        isRunning = false
+    private func observeInterruptions(request id: CaptureRequest) {
+        let center = NotificationCenter.default
+        interruptions = center.publisher(for: AVCaptureSession.wasInterruptedNotification, object: session)
+            .merge(with: center.publisher(for: AVCaptureSession.runtimeErrorNotification, object: session),
+                   center.publisher(for: AVCaptureSession.didStopRunningNotification, object: session))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.fail(CameraFrameProviderError.interrupted, request: id)
+            }
+    }
+
+    private func fail(_ error: Error, request id: CaptureRequest) {
+        guard request === id else { return }
+        stop()
         errorMessage = error.localizedDescription
         onFailure?(error)
     }

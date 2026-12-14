@@ -27,6 +27,7 @@ struct PracticeFeatureTests {
         #expect(session.failure == nil)
         #expect(session.observation == nil)
         #expect(results.isEmpty)
+        session.cameraReady(for: retry)
         let event = CameraObservation(attemptID: retry.id, evidence: match)
         session.receive(event) { results.append($0) }
         #expect(results.count == 1)
@@ -49,10 +50,41 @@ struct PracticeFeatureTests {
         #expect(session.observation == nil)
     }
 
+    @Test("Setup is cancellable and only a ready camera for this attempt can provide evidence")
+    func pendingCapture() {
+        let session = PracticeSession(origin: .course(step), target: .yes, requiredEvidence: .pose, threshold: 0.9)
+        #expect(session.phase == .idle)
+        let first = session.begin()
+        #expect(session.phase == .preparing(first))
+        session.receive(CameraObservation(attemptID: first.id, evidence: match)) { _ in
+            Issue.record("A frame before camera readiness cannot earn credit")
+        }
+        #expect(session.observation == nil)
+        #expect(session.cancel()?.outcome == .cancelled)
+        session.cameraReady(for: first)
+        #expect(session.phase == .idle)
+
+        let retry = session.begin()
+        session.cameraReady(for: first)
+        #expect(session.phase == .preparing(retry))
+        session.cameraReady(for: retry)
+        #expect(session.phase == .scanning(retry))
+        let interruption = CameraObservation(attemptID: retry.id, evidence: .unavailable(.interrupted))
+        session.receive(interruption) { _ in Issue.record("Unexpected credit") }
+        session.cameraReady(for: retry)
+        session.receive(CameraObservation(attemptID: retry.id, evidence: match)) { _ in
+            Issue.record("A frame after interruption cannot earn credit")
+        }
+        #expect(session.phase == .failed(.interrupted))
+        #expect(session.observation == nil)
+        #expect(session.accepted == nil)
+    }
+
     @Test("Only current, matching evidence at the configured threshold can pass, once per presentation")
     func dictionaryAcceptance() {
         let session = PracticeSession(origin: .dictionary, target: .yes, requiredEvidence: .pose, threshold: 0.9)
         let attempt = session.begin()
+        session.cameraReady(for: attempt)
         var results: [PracticeResult] = []
         let rejected: [CameraObservation.Evidence] = [
             .noDetection, .unknownClass(confidence: 1), .uncertain(candidate: .yes, confidence: 0.99),
@@ -74,6 +106,7 @@ struct PracticeFeatureTests {
         session.receive(event) { results.append($0) }
         #expect(session.cancel() == nil)
         let retry = session.begin()
+        session.cameraReady(for: retry)
         session.receive(CameraObservation(attemptID: retry.id, evidence: match)) { results.append($0) }
         #expect(results.count == 1)
         #expect(results.first?.attempt == attempt)

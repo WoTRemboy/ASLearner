@@ -1,7 +1,10 @@
+import PracticeFeature
 import LearningDomain
 import SwiftUI
+import UIKit
 
 struct CameraRecognitionView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var appViewModel: AppViewModel
     let targetGesture: GestureType
     let lessonID: String?
@@ -33,27 +36,17 @@ struct CameraRecognitionView: View {
 
                     LiquidGlassButton(
                         title: recognitionViewModel.actionTitle,
-                        systemImage: recognitionViewModel.isScanning ? "stop.circle.fill" : "viewfinder",
-                        tint: recognitionViewModel.isScanning ? LiquidGlassTheme.warning : LiquidGlassTheme.accent
+                        systemImage: recognitionViewModel.practice.activeAttempt != nil ? "stop.circle.fill" : "viewfinder",
+                        tint: recognitionViewModel.practice.activeAttempt != nil ? LiquidGlassTheme.warning : LiquidGlassTheme.accent
                     ) {
                         recognitionViewModel.toggleScanning()
                     }
-                    .disabled(recognitionViewModel.isPreparing)
-                    .opacity(recognitionViewModel.isPreparing ? 0.72 : 1)
                     .padding(.horizontal, 20)
 
-                    if recognitionViewModel.errorMessage != nil {
-                        Button {
-                            recognitionViewModel.runFallbackRecognition()
-                        } label: {
-                            Label(Texts.CameraPage.fallbackRecognition, systemImage: "wand.and.sparkles")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 15)
-                        }
-                        .buttonStyle(.glassProminent)
-                        .tint(LiquidGlassTheme.secondaryAccent)
-                        .padding(.horizontal, 20)
+                    if recognitionViewModel.practice.failure == .denied,
+                       let url = URL(string: UIApplication.openSettingsURLString) {
+                        Link(Texts.CameraPage.openSettings, destination: url)
+                            .frame(minHeight: 44)
                     }
                 }
                 .padding(.bottom, 28)
@@ -67,6 +60,9 @@ struct CameraRecognitionView: View {
         }
         .onDisappear {
             recognitionViewModel.stop()
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            recognitionViewModel.updateActivity(phase)
         }
         .onChange(of: recognitionViewModel.result) { _, newValue in
             handleRecognitionResult(newValue)
@@ -84,9 +80,10 @@ struct CameraRecognitionView: View {
                         .stroke(Color.white.opacity(0.32), lineWidth: 1)
                 }
 
-            CameraPreviewView(session: recognitionViewModel.cameraSession)
-                .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
-                .opacity(recognitionViewModel.errorMessage == nil ? 1 : 0.16)
+            if recognitionViewModel.isScanning {
+                CameraPreviewView(session: recognitionViewModel.cameraSession)
+                    .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+            }
 
             VStack(spacing: 20) {
                 ZStack {
@@ -112,7 +109,7 @@ struct CameraRecognitionView: View {
 
             VStack {
                 HStack {
-                    Label(recognitionViewModel.errorMessage == nil ? Texts.CameraPage.livePreview : Texts.CameraPage.cameraUnavailable, systemImage: "camera.metering.center.weighted")
+                    Label(recognitionViewModel.previewTitle, systemImage: "camera.metering.center.weighted")
                         .font(.caption.bold())
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
@@ -176,12 +173,12 @@ struct CameraRecognitionView: View {
     }
 
     private func handleRecognitionResult(_ recognitionResult: GestureRecognitionResult?) {
-        guard recognitionResult?.status == .recognized, !didAward else { return }
-
-        appViewModel.applyGestureAward(for: targetGesture, lessonID: lessonID)
-
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
-            didAward = true
+        guard let recognitionResult, !didAward else { return }
+        recognitionViewModel.submit(recognitionResult) { _ in
+            appViewModel.applyGestureAward(for: targetGesture, lessonID: lessonID)
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
+                didAward = true
+            }
         }
     }
 }

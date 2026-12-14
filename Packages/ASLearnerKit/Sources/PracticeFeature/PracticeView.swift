@@ -68,12 +68,11 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            panel
-
             VStack(alignment: .leading, spacing: 10) {
                 Text(title)
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                     .foregroundStyle(foreground)
+                    .accessibilityAddTraits(.isHeader)
 
                 illustration
 
@@ -84,12 +83,22 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
                     .foregroundStyle(mutedForeground)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            panel
         }
     }
 
     private var panel: some View {
         VStack(spacing: 14) {
             cameraPreview
+
+            if session.failure != nil {
+                Label(feedback, systemImage: "exclamationmark.triangle")
+                    .font(.body)
+                    .foregroundStyle(foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
             if session.accepted != nil {
                 acceptedGestureMessage
@@ -103,7 +112,7 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
                     Text(actionTitle)
                         .contentTransition(.numericText())
                 } icon: {
-                    Image(systemName: isScanning ? "stop.circle.fill" : "viewfinder")
+                    Image(systemName: isScanning || isPreparing ? "stop.circle.fill" : "viewfinder")
                 }
                 .font(.headline)
                 .frame(maxWidth: .infinity)
@@ -111,9 +120,7 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
                 .foregroundStyle(.white)
             }
             .buttonStyle(.glassProminent)
-            .tint(isScanning ? warning : accent)
-            .disabled(isPreparing)
-            .opacity(isPreparing ? 0.72 : 1)
+            .tint(isScanning || isPreparing ? warning : accent)
             .animation(.spring(response: 0.34, dampingFraction: 0.82), value: actionTitle)
         }
         .animation(.spring(response: 0.36, dampingFraction: 0.84), value: session.accepted != nil)
@@ -122,21 +129,31 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
     private var cameraPreview: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(Color.black.opacity(0.24))
+                .fill(Color.black.opacity(0.72))
                 .aspectRatio(4 / 3, contentMode: .fit)
                 .overlay {
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
                         .stroke(Color.white.opacity(0.22), lineWidth: 1)
                 }
 
-            preview
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .opacity(session.failure == nil ? 1 : 0.16)
+            if isScanning {
+                preview
+                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .accessibilityHidden(true)
+                    .transition(.identity)
 
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Color.white.opacity(0.28), style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
-                .padding(38)
-                .allowsHitTesting(false)
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(Color.white.opacity(0.28), style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
+                    .padding(38)
+                    .allowsHitTesting(false)
+            } else if isPreparing {
+                ProgressView().tint(.white).accessibilityHidden(true)
+            } else {
+                Image(systemName: "video.slash")
+                    .font(.largeTitle)
+                    .foregroundStyle(.white)
+                    .accessibilityHidden(true)
+            }
 
             VStack {
                 HStack {
@@ -151,21 +168,25 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
 
                 Spacer()
 
-                VStack(spacing: 8) {
-                    Label(statusTitle, systemImage: statusSymbol)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(statusColor)
+                if session.failure == nil && !isPreparing {
+                    VStack(spacing: 8) {
+                        if isScanning {
+                            Label(statusTitle, systemImage: statusSymbol)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(statusColor)
+                        }
 
-                    Text(feedback)
-                        .font(.caption.weight(.medium))
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
+                        Text(feedback)
+                            .font(.caption.weight(.medium))
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.black.opacity(0.54), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity)
-                .background(Color.black.opacity(0.24), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .padding(14)
         }

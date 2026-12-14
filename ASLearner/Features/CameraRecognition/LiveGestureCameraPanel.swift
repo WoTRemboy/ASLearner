@@ -1,10 +1,12 @@
 import LearningDomain
 import PracticeFeature
 import SwiftUI
+import UIKit
 
 /// Host composition for course, dictionary and quiz practice.
 struct LiveGestureCameraPanel: View {
     @StateObject private var recognition: LiveGestureRecognitionViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     let gesture: GestureModel
     let title: String
@@ -33,8 +35,7 @@ struct LiveGestureCameraPanel: View {
             session: recognition.practice,
             title: title,
             instructions: gesture.executionDescription,
-            previewTitle: recognition.errorMessage == nil
-                ? Texts.CameraPage.livePreview : Texts.CameraPage.cameraUnavailable,
+            previewTitle: recognition.previewTitle,
             statusTitle: statusTitle,
             feedback: recognition.feedback,
             acceptedTitle: Texts.LearningFlowPage.gestureAccepted,
@@ -49,7 +50,9 @@ struct LiveGestureCameraPanel: View {
             mutedForeground: LiquidGlassTheme.mutedForeground,
             toggleScanning: recognition.toggleScanning
         ) {
-            CameraPreviewView(session: recognition.cameraSession)
+            if recognition.isScanning {
+                CameraPreviewView(session: recognition.cameraSession)
+            }
         } illustration: {
             if Image.GestureScheme.assetName(for: gesture.type) != nil {
                 GestureSchemeImageView(gesture: gesture.type, widthRatio: 0.62, maxSide: 280)
@@ -57,6 +60,9 @@ struct LiveGestureCameraPanel: View {
             }
         }
         .disabled(stopRequest > 0)
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            recognition.updateActivity(phase)
+        }
         .onDisappear {
             recognition.stop()
         }
@@ -71,6 +77,12 @@ struct LiveGestureCameraPanel: View {
         .onChange(of: stopRequest, initial: true) { _, request in
             guard request > 0 else { return }
             recognition.stopBeforeTransition(completion: onStopCompleted)
+        }
+
+        if recognition.practice.failure == .denied, let url = URL(string: UIApplication.openSettingsURLString) {
+            Link(Texts.CameraPage.openSettings, destination: url)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .disabled(stopRequest > 0)
         }
     }
 
