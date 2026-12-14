@@ -46,7 +46,7 @@ One primary chat orchestrates five independent teams and two independent assuran
 
 ## Evidence
 
-- Inspect ASLearner.xcworkspace, the installed dependencies, test targets and available destinations before selecting build commands. Check Pods, llama.xcframework and GGUF weights separately.
+- Inspect ASLearner.xcodeproj, the installed dependencies, test targets and available destinations before selecting build commands. Check the project package lock, the llama binary checksum and optional GGUF weights separately.
 - Keep lesson completion, skipped practice, detected poses and validated signs distinct. Report measured quiz results separately from demonstration data. Include negative cases and repeated attempts.
 - For camera or learner data, review permissions, local storage, retention and logging. Keep private recordings, personal details and model weights out of Git.
 - For model evaluations, record dataset version, signer split, device and measurement conditions. Separate classifier confidence from measured accuracy. Human language validation and device measurements need their own evidence.

@@ -8,7 +8,7 @@ At KAN-13, [ASLearnerKit](../../Packages/ASLearnerKit/Package.swift) targeted iO
 
 At the original KAN-13 revision the package scheme was `ASLearnerKit`. With [KAN-17](KAN-17.md) the aggregate scheme is `ASLearnerKit-Package`.
 
-From the repository root with the iPhone 17 simulator and iOS 26.5 installed, run the following commands. Only the workspace check needs the [app prerequisites](KAN-12.md#ac1--toolchain-and-inputs).
+From the repository root with the iPhone 17 simulator and iOS 26.5 installed, run the following commands. See [current app prerequisites](../ContinuousIntegration.md#run-locally) for the hosted check.
 
 ```sh
 xcrun simctl list devices available

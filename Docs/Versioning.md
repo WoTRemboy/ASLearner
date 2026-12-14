@@ -44,7 +44,7 @@ Each merge into `test` counts, including documentation and configuration changes
 
 ## Run from Xcode
 
-Open `ASLearner.xcworkspace`, select the ASLearner scheme and press Run. Debug and Release both use the **Resolve app version** build phase. The app's Settings page reads the numeric version and build from its installed bundle, for example `0.0.2 (3)`. The release candidate suffix stays in Git.
+Open `ASLearner.xcodeproj`, select the ASLearner scheme and press Run. Debug and Release both use the **Resolve app version** build phase. The app's Settings page reads the numeric version and build from its installed bundle, for example `0.0.2 (3)`. The release candidate suffix stays in Git.
 
 - On a tagged commit, [the Xcode helper](../.github/scripts/xcode_version.py) reads the same annotated tag and build number as GitHub Actions.
 - A task branch inherits the nearest version tag along the first-parent history. An unrelated tag or a newer version on another branch cannot change that build. Running locally never increments the build number.

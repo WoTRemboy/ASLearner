@@ -31,10 +31,7 @@ playground.xcworkspace
 
 .build/
 
-# CocoaPods
-#
-# Pods are installed locally. After cloning the project, run `pod install`
-# and open ASLearner.xcworkspace.
+# Ignore build artefacts from older checkouts.
 Pods/
 
 # Local LLM models

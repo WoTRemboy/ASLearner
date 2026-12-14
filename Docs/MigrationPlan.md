@@ -35,8 +35,8 @@ For MOD-01, run requirements analysis, architecture review and test design in pa
 
 ## MOD-00 · Establish a baseline
 
-1. Use [ASLearner.xcworkspace](../ASLearner.xcworkspace/contents.xcworkspacedata) and the pinned [Podfile.lock](../Podfile.lock). Record the toolchain, destination, schemes and the exact commands that succeed. The application references `llama.xcframework` directly. A missing framework blocks linking even when the model runtime has a fallback.
-2. Inventory the app's `gesture_recognizer.task` and optional GGUF weights. Record their provenance and versions where available. The [Git exclusions](../.gitignore) cover Pods, the llama framework and GGUF files. A new worktree needs its own dependency setup. Keep private paths, recordings and weights out of project documentation and Git.
+1. Open [ASLearner.xcodeproj](../ASLearner.xcodeproj/project.pbxproj). Resolve the [pinned packages](../ASLearner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved). SwiftPM verifies the [llama.cpp binary](../Packages/LlamaRuntime/Package.swift) as part of dependency resolution. Record the toolchain, destination, schemes and commands used.
+2. Inventory the app's `gesture_recognizer.task` and optional GGUF weights. Record their provenance and versions where available. Keep private paths, recordings and weights out of project documentation and Git.
 3. Check the first theory page, a practice reference with an image, a reference without an image, quiz entry and the checkpoint. Record reachable states, light and dark appearance where supported, large text and cancellation. Mark unreachable code paths separately.
 4. Capture two known risks in separate test cases. In the [practice view](../ASLearner/Features/LearningFlow/Destinations/LearningGesturePracticeView.swift), skip and camera acceptance set the same flag. In [the award service](../ASLearner/Services/Gamification/MockGamificationService.swift), first completion of a quiz or checkpoint appends a score of one out of one. Confirm each path before interpreting progress as a research result.
 

@@ -16,8 +16,6 @@ jobs:
     name: Build and test iOS
     runs-on: macos-26
     timeout-minutes: 30
-    env:
-      COCOAPODS_DISABLE_STATS: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,35 +46,22 @@ jobs:
             | jq -e '[.. | objects | select(.nodeType == "Unit test bundle" and .result == "Passed") | .name]
               | contains(["LearningDomainTests", "InformationScreensTests"])'
 
-      - name: Restore the verified llama.cpp framework
-        run: |
-          curl --fail --silent --show-error --location --retry 3 \
-            --output "$RUNNER_TEMP/llama.zip" \
-            https://github.com/ggml-org/llama.cpp/releases/download/b6000/llama-b6000-xcframework.zip
-          echo "2689739518e0f7becde5bd86874011f8ec89c30d2d1db40fc35efafdd3174ecb  $RUNNER_TEMP/llama.zip" | shasum -a 256 -c -
-          ditto -x -k "$RUNNER_TEMP/llama.zip" "$RUNNER_TEMP/llama"
-          mv "$RUNNER_TEMP/llama/build-apple/llama.xcframework" .
-
-      - name: Install locked dependencies
+      - name: Resolve pinned Swift packages
         run: |
           xcodebuild -version
-          pod_version=$(awk '/^COCOAPODS: / {print $2}' Podfile.lock)
-          export GEM_HOME="$RUNNER_TEMP/gems"
-          gem install cocoapods --version "$pod_version" --no-document
-          "$GEM_HOME/bin/pod" "_${pod_version}_" install --deployment
-          xcodebuild -resolvePackageDependencies -workspace ASLearner.xcworkspace \
+          xcodebuild -resolvePackageDependencies -project ASLearner.xcodeproj \
             -scheme ASLearner -onlyUsePackageVersionsFromResolvedFile
-          git diff --exit-code -- Podfile.lock ASLearner.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          git diff --exit-code -- ASLearner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
       - name: Build Release for iOS without distribution credentials
         run: |
-          xcodebuild -quiet -workspace ASLearner.xcworkspace -scheme ASLearner \
+          xcodebuild -quiet -project ASLearner.xcodeproj -scheme ASLearner \
             -disableAutomaticPackageResolution -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 
       - name: Build Debug and run hosted tests on iPhone
         run: |
-          xcodebuild -workspace ASLearner.xcworkspace -scheme ASLearner \
+          xcodebuild -project ASLearner.xcodeproj -scheme ASLearner \
             -disableAutomaticPackageResolution -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" test
@@ -87,7 +72,7 @@ jobs:
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Tests.xcresult" > "$RUNNER_TEMP/results.json"
           jq -r '"iOS tests passed \(.passedTests), failed \(.failedTests), skipped \(.skippedTests)"' \
             "$RUNNER_TEMP/results.json" >> "$GITHUB_STEP_SUMMARY"
-          jq -e '.passedTests > 0 and .failedTests == 0' "$RUNNER_TEMP/results.json"
+          jq -e '.passedTests > 0 and .failedTests == 0 and .skippedTests == 0' "$RUNNER_TEMP/results.json"
 
       - name: Save Xcode diagnostics on failure
         if: failure()
