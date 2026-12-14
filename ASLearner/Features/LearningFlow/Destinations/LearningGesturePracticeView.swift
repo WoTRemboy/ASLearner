@@ -73,6 +73,7 @@ struct LearningGesturePracticeView: View {
                 .disabled(helpID != nil || pendingCameraStopAction != nil || isLeaving)
             }
         }
+        .modifier(ProgressSaveAlert(retry: completeTask, allowsExit: true))
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

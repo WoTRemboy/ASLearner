@@ -13,6 +13,26 @@ final class AppViewModel: ObservableObject {
     private let store: ProgressStore
     @Published private(set) var snapshot: ProgressSnapshot
     @Published private(set) var storageFailure: Error?
+    @Published private(set) var needsRecovery = false
+
+    func clearSaveError() {
+        guard !needsRecovery else { return }
+        storageFailure = nil
+    }
+
+    func retryLoadingProgress() {
+        guard needsRecovery else { return }
+        do {
+            guard let saved = try store.load() else { return }
+            course.restore(saved)
+            snapshot = saved
+            if let id = saved.moduleID ?? learningFlow.module?.id { learningFlow.selectModule(id) }
+            storageFailure = nil
+            needsRecovery = false
+        } catch {
+            storageFailure = error
+        }
+    }
     @Published var latestUpdate: GamificationUpdate?
 
     var hasCompletedOnboarding: Bool { snapshot.onboarding }
@@ -33,6 +53,7 @@ final class AppViewModel: ObservableObject {
             initial = try store.load() ?? .migrate(defaults)
         } catch {
             initial = ProgressSnapshot()
+            needsRecovery = true
             storageFailure = error
         }
         self.snapshot = initial
@@ -179,7 +200,15 @@ final class AppViewModel: ObservableObject {
         next.moduleID = learningFlow.module?.id
         if skipped {
             if !progress.completedLearningNodeIDs.contains(step.id) { next.pendingSkips.insert(step.id) }
-            commit(next)
+            var badge: String?
+            if step.type == .quiz, let score = next.progress.quizScores.last,
+               let id = ProgressService.quizBadge(for: score),
+               next.progress.unlockedAchievementIDs.insert(id).inserted {
+                badge = id
+            }
+            if commit(next), let badge, let earned = achievements.first(where: { $0.id == badge }) {
+                AchievementToastCenter.shared.present(achievement: earned)
+            }
             return nil
         }
         next.pendingSkips.remove(step.id)
@@ -189,6 +218,7 @@ final class AppViewModel: ObservableObject {
 
     @discardableResult
     private func commit(_ next: ProgressSnapshot) -> Bool {
+        guard !needsRecovery else { return false }
         do {
             let saved = try store.commit(next)
             course.restore(saved)

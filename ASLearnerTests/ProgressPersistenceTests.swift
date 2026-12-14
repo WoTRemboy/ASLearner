@@ -133,7 +133,45 @@ struct ProgressPersistenceTests {
         #expect(fixture.launch().snapshot == initial.snapshot)
     }
 
-    @Test("US06 · Restore a damaged copy, refuse to replace unreadable or newer state")
+    @Test("A graded submission can earn its badge independently of a camera skip")
+    func skippedCheckKeepsQuizBadge() throws {
+        let fixture = ProgressFixture()
+        defer { fixture.cleanUp() }
+        let app = fixture.launch()
+        app.applyLearningNodeAward(app.learningFlow.nodes[0])
+        app.finishPractice(app.learningFlow.nodes[1], outcome: .skipped(UUID()))
+        let quiz = app.learningFlow.nodes[2]
+        let questions = (1...5).map { index in
+            QuizQuestion(type: .chooseGesture, prompt: "Q\(index)", gesture: .yes,
+                         answers: [QuizAnswer(title: "Yes", isCorrect: true)], hint: "")
+        }
+        let four = Dictionary(uniqueKeysWithValues: questions.prefix(4).map { ($0.id, $0.answers[0]) })
+        let id = UUID()
+        let initial = app.progress
+        app.finishQuiz(quiz, submissionID: id, questions: questions, selectedAnswers: four, outcome: .skipped(id))
+        let restored = fixture.launch()
+        #expect(restored.progress.quizScores.last?.percentage == 0.8)
+        #expect(restored.progress.unlockedAchievementIDs == initial.unlockedAchievementIDs.union(["quiz-master"]))
+        #expect(restored.progress.xp == initial.xp)
+        #expect(restored.progress.streak == initial.streak)
+        #expect(restored.progress.recognizedGestures == initial.recognizedGestures)
+        #expect(restored.snapshot.pendingSkips.contains(quiz.id))
+        #expect(!restored.progress.completedLearningNodeIDs.contains(quiz.id))
+    }
+
+    @Test("US06 · A newer snapshot cannot be overwritten by a downgrade")
+    func unsupportedVersion() throws {
+        let fixture = ProgressFixture()
+        defer { fixture.cleanUp() }
+        _ = try fixture.store.commit(ProgressSnapshot(version: 2))
+        let previous = try Data(contentsOf: fixture.store.url)
+        let app = fixture.launch()
+        #expect(app.storageFailure as? ProgressStore.Failure == .unsupportedVersion)
+        app.completeOnboarding()
+        #expect(try Data(contentsOf: fixture.store.url) == previous)
+    }
+
+    @Test("US06 · Restore a damaged copy and refuse to replace unreadable state")
     func damagedRecordRecovery() throws {
         let fixture = ProgressFixture()
         defer { fixture.cleanUp() }
@@ -151,5 +189,12 @@ struct ProgressPersistenceTests {
         #expect(damaged.storageFailure != nil)
         #expect(damaged.progress.xp == 0)
         #expect(try Data(contentsOf: url) == corrupt)
+        #expect(damaged.needsRecovery)
+        try data.write(to: url, options: .atomic)
+        damaged.retryLoadingProgress()
+        #expect(!damaged.needsRecovery)
+        #expect(damaged.storageFailure == nil)
+        #expect(damaged.snapshot == app.snapshot)
+        #expect(damaged.learningFlow.currentAvailableNodeID == damaged.learningFlow.nodes[1].id)
     }
 }

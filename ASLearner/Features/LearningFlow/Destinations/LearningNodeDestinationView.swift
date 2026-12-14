@@ -5,7 +5,7 @@ import LearningFeature
 struct LearningNodeDestinationView: View {
     @EnvironmentObject private var app: AppViewModel
     let node: LearningNode
-    let onComplete: () -> DayStreakUpdate?
+    let onComplete: () -> GamificationUpdate?
 
     var body: some View {
         switch app.destination(for: node) {

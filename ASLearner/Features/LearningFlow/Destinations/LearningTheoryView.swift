@@ -10,11 +10,11 @@ struct LearningTheoryView: View {
     @State private var didApplyCompletion = false
 
     let node: LearningNode
-    let onComplete: () -> DayStreakUpdate?
+    let onComplete: () -> GamificationUpdate?
 
     private let infoBlocks: [TheoryBlock]
 
-    init(node: LearningNode, blocks: [TheoryBlock], onComplete: @escaping () -> DayStreakUpdate?) {
+    init(node: LearningNode, blocks: [TheoryBlock], onComplete: @escaping () -> GamificationUpdate?) {
         self.node = node
         self.onComplete = onComplete
         self.infoBlocks = blocks
@@ -56,6 +56,7 @@ struct LearningTheoryView: View {
                 )
             }
         }
+        .modifier(ProgressSaveAlert(retry: completeTask, allowsExit: true))
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -124,9 +125,9 @@ struct LearningTheoryView: View {
             return
         }
 
+        guard let award = onComplete() else { return }
         didApplyCompletion = true
-
-        if let update = onComplete() {
+        if let update = award.streakUpdate {
             canContinueAfterStreak = false
             withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                 streakUpdate = update

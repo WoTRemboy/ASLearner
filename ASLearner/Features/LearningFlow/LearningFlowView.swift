@@ -106,7 +106,7 @@ struct LearningFlowView: View {
                 scrollToCurrentNode(using: proxy, delay: 220_000_000)
             }) { node in
                 LearningNodeFullScreenView(node: node, namespace: namespace) {
-                    appViewModel.applyLearningNodeAward(node)?.streakUpdate
+                    appViewModel.applyLearningNodeAward(node)
                 }
             }
             .fullScreenCover(isPresented: $viewModel.isShowingSections) {
@@ -173,7 +173,7 @@ private struct LearningNodeFullScreenView: View {
 
     let node: LearningNode
     let namespace: Namespace.ID
-    let onComplete: () -> DayStreakUpdate?
+    let onComplete: () -> GamificationUpdate?
 
     var body: some View {
         NavigationStack {

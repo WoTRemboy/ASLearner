@@ -85,6 +85,7 @@ struct LearningQuizStepView: View {
                 }
             }
         }
+        .modifier(ProgressSaveAlert(retry: completeTask, allowsExit: true))
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
         .task {
