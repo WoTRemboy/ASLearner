@@ -23,6 +23,8 @@ Open `ASLearner.xcodeproj` and use the shared ASLearner scheme. The first resolu
 
 ## AC3 · Automation and recovery
 
+**Passed in a Git checkout.** The sandboxed version phase needs recursive access to its declared `.git` input in both app configurations. With `USE_RECURSIVE_SCRIPT_INPUTS_IN_SCRIPT_PHASES` enabled, the Release and Debug bundles both reported `CFBundleShortVersionString` 0.0.3 and `CFBundleVersion` 12 from `v0.0.3-rc.4`. A source archive without Git history exercises the [fallback](../Versioning.md) instead.
+
 The [PR workflow](../../.github/workflows/ios.yml) tests the two ASLearnerKit libraries before resolving the app. The package step passed locally with seven domain and three presentation tests. The [baseline script](../../Tools/Baseline/check.py) reported each missing input in separate fixtures for the lockfile, binary manifest and gesture model.
 
 To roll back the dependency change, revert the migration as a unit. The previous [integration revision](https://github.com/WoTRemboy/ASLearner/commit/009a7fadbebb0423644818e98024686f6334421b) uses the [historical setup](KAN-12.md). Reopen its external workspace only after restoring the previous dependency inputs. This migration changes no learner data.
