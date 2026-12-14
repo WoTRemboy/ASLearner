@@ -4,7 +4,8 @@ import PackageDescription
 
 let package = Package(
     name: "ASLearnerKit",
-    platforms: [.iOS(.v26)],
+    // Native SwiftPM builds of LearningDomain need Swift concurrency.
+    platforms: [.iOS(.v26), .macOS(.v10_15)],
     products: [
         .library(name: "LearningDomain", targets: ["LearningDomain"]),
         .library(name: "InformationScreens", targets: ["InformationScreens"])
