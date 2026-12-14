@@ -1,5 +1,5 @@
+import LearningDomain
 import SwiftUI
-import LearningProgress
 
 struct ModuleHeaderCard: View {
     let module: LearningModule

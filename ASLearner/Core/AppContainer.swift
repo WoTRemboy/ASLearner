@@ -1,3 +1,5 @@
+import LearningFeature
+import LearningDomain
 import Foundation
 import LearningProgress
 
@@ -6,6 +8,22 @@ struct AppContainer {
     let quizGenerationService: QuizGenerationServiceProtocol
     let gamificationService: GamificationServiceProtocol
     let localLLMService: LocalLLMServiceProtocol
+
+    // Each app model gets a fresh path shared by the course, quizzes and profile.
+    var makeCourse: () -> any LearningFlowServiceProtocol = { LocalLearningFlowService() }
+    var lessonContent: LessonContent = IntroductoryCourse.content
+    var gestures: [GestureModel] = GestureRepository.gestures
+    var upcomingSections: @MainActor (Int) -> [LearningSection] = { IntroductoryCourse.previews(after: $0) }
+
+    var startCamera: @MainActor (CameraFrameProvider) -> Void = { $0.requestAccessAndStart() }
+
+    func makeRecognition(_ target: GestureType, origin: ExerciseAttempt.Origin) -> LiveGestureRecognitionViewModel {
+        let model = LiveGestureRecognitionViewModel(targetGesture: target, origin: origin) { [startCamera] camera in
+            startCamera(camera)
+        }
+        model.configure(service: gestureRecognitionService)
+        return model
+    }
 
     static let demo: AppContainer = {
         let runtime: LlamaCppRuntimeProtocol = (try? LlamaCppRuntime(modelName: "Qwen3-0.6B-Q8_0")) ?? UnavailableLlamaCppRuntime()

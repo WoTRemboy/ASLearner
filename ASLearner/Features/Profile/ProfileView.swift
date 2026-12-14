@@ -142,7 +142,7 @@ struct ProfileView: View {
     }
 
     private var completedLearningStepCount: Int {
-        min(appViewModel.progress.completedLearningNodeIDs.count, 10)
+        appViewModel.completedLearningStepCount
     }
 
     private var recognitionGalleryColumns: [GridItem] {

@@ -3,19 +3,19 @@ import SwiftUI
 import Combine
 
 @MainActor
-final class LearningTaskSessionViewModel: ObservableObject {
-    let pageCount: Int
-    let resultPercent: Int
+public final class LearningTaskSessionViewModel: ObservableObject {
+    public let pageCount: Int
+    public let resultPercent: Int
 
-    @Published var currentPageIndex = 0
-    @Published var elapsedSeconds = 0
-    @Published var resultPercentCounter = 0
-    @Published var isShowingResultContent = false
+    @Published public private(set) var currentPageIndex = 0
+    @Published public private(set) var elapsedSeconds = 0
+    @Published public private(set) var resultPercentCounter = 0
+    @Published public private(set) var isShowingResultContent = false
 
     private var elapsedTask: Task<Void, Never>?
     private var resultCounterTask: Task<Void, Never>?
 
-    init(pageCount: Int, resultPercent: Int = 100) {
+    public init(pageCount: Int, resultPercent: Int = 100) {
         self.pageCount = max(1, pageCount)
         self.resultPercent = max(0, min(100, resultPercent))
     }
@@ -25,26 +25,26 @@ final class LearningTaskSessionViewModel: ObservableObject {
         resultCounterTask?.cancel()
     }
 
-    var isResultPage: Bool {
+    public var isResultPage: Bool {
         currentPageIndex == pageCount - 1
     }
 
-    var progress: Double {
+    public var progress: Double {
         guard pageCount > 1 else { return 1 }
         return Double(currentPageIndex) / Double(pageCount - 1)
     }
 
-    var timeString: String {
+    public var timeString: String {
         let minutes = elapsedSeconds / 60
         let seconds = elapsedSeconds % 60
         return String(format: "%02d:%02d", minutes, seconds)
     }
 
-    var currentPageID: String {
+    public var currentPageID: String {
         "task-page-\(currentPageIndex)"
     }
 
-    func startTimer() {
+    public func startTimer() {
         guard elapsedTask == nil else { return }
         elapsedTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
@@ -55,12 +55,12 @@ final class LearningTaskSessionViewModel: ObservableObject {
         }
     }
 
-    func stopTimer() {
+    public func stopTimer() {
         elapsedTask?.cancel()
         elapsedTask = nil
     }
 
-    func moveForward(canMoveForward: Bool) {
+    public func moveForward(canMoveForward: Bool) {
         guard canMoveForward, currentPageIndex < pageCount - 1 else { return }
 
         withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {

@@ -1,25 +1,5 @@
 import LearningDomain
 
-public enum StepKind: String, CaseIterable, Sendable {
-    case theoreticalLesson
-    case gesturePractice
-    case quiz
-    case checkpoint
-}
-
-public enum StepStatus: String, Sendable {
-    case locked
-    case available
-    case completed
-
-    public var canStart: Bool { self != .locked }
-}
-
-/// A module supplies its steps in storage order, without any presentation requirements.
-public protocol CourseStep: Identifiable where ID == String {
-    var status: StepStatus { get set }
-}
-
 extension ProgressService {
     public func complete<Step: CourseStep>(_ id: StepID, in steps: inout [Step]) -> Step? {
         guard let index = steps.firstIndex(where: { $0.id == id.rawValue }),

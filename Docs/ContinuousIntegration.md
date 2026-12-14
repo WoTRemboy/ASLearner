@@ -6,7 +6,7 @@ GitHub runs both checks on the proposed merge when a PR opens, reopens or receiv
 
 | Required GitHub Actions check | What it verifies |
 | --- | --- |
-| [Build and test iOS](../.github/workflows/ios.yml) | Isolated builds of the non-UI libraries and every test target declared by the ASLearnerKit manifest before installing app dependencies, an unsigned Release build for generic iOS, a Debug build for iPhone Simulator and hosted Swift Testing suites in the shared ASLearner scheme |
+| [Build and test iOS](../.github/workflows/ios.yml) | Verification of all twelve first-party dependencies, isolated builds of the non-UI libraries and every test target declared by the ASLearnerKit manifest before installing app dependencies, an unsigned Release build for generic iOS, a Debug build for iPhone Simulator and hosted Swift Testing suites in the shared ASLearner scheme |
 | [Check version policy](../.github/workflows/version.yml) | The versioning tests and a read-only preview of the merged version, including the promotion rules for `main` |
 
 [Publish version](../.github/workflows/publish-version.yml) runs separately on a push to `test` or `main`. Its jobs belong to the push and never run as PR checks. A merge into `test` can trigger both publication and a preview for an open PR into `main`.
@@ -22,6 +22,7 @@ Open `ASLearner.xcodeproj` and select the shared ASLearner scheme. Use Xcode wit
 From the repository root run `python3 -B Tools/Baseline/check.py` for the app builds and hosted tests. It selects an installed iOS 26 runtime even when a newer major version is available. The [KAN-12 setup](Testing/KAN-12.md) describes the historical build. To reproduce both package and host checks, use the following commands.
 
 ```sh
+python3 -B Tools/Architecture/check.py
 (cd Packages/ASLearnerKit && swift build --target LearningDomain && \
   swift build --target LearningProgress && \
   swift build --target QuizGeneration && \

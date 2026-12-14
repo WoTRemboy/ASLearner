@@ -32,6 +32,9 @@ jobs:
           echo "SIMULATOR_ID=$simulator" >> "$GITHUB_ENV"
           xcrun simctl boot "$simulator"
 
+      - name: Verify first-party dependencies
+        run: python3 -B Tools/Architecture/check.py
+
       - name: Build non-UI targets and test all package libraries
         working-directory: Packages/ASLearnerKit
         run: |

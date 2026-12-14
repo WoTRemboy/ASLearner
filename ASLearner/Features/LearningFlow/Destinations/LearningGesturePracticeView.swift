@@ -1,3 +1,4 @@
+import LearningFeature
 import LearningDomain
 import SwiftUI
 
@@ -10,7 +11,7 @@ struct LearningGesturePracticeView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appViewModel: AppViewModel
     @StateObject private var session = LearningTaskSessionViewModel(pageCount: 3)
-    @StateObject private var attempt: PracticeAttempt
+    @StateObject private var attempt: PracticeAttempt<LiveGestureRecognitionViewModel>
     @AccessibilityFocusState private var helpButtonFocused: Bool
 
     let node: LearningNode
@@ -24,14 +25,14 @@ struct LearningGesturePracticeView: View {
     @State private var canContinueAfterStreak = false
     @State private var didApplyCompletion = false
 
-    init(node: LearningNode, onComplete: @escaping () -> DayStreakUpdate?) {
+    init(
+        node: LearningNode,
+        recognition: @autoclosure @escaping () -> LiveGestureRecognitionViewModel,
+        onComplete: @escaping () -> DayStreakUpdate?
+    ) {
         self.node = node
         self.onComplete = onComplete
-        _attempt = StateObject(wrappedValue: PracticeAttempt(
-            recognition: LiveGestureRecognitionViewModel(
-                targetGesture: node.gestureId ?? .hello, origin: .course(StepID(rawValue: node.id))
-            )
-        ))
+        _attempt = StateObject(wrappedValue: PracticeAttempt(recognition: recognition()))
     }
 
     var body: some View {
@@ -213,11 +214,10 @@ struct LearningGesturePracticeView: View {
         LiveGestureCameraPanel(
             gesture: gesture,
             title: gesture.englishName,
-            origin: .course(StepID(rawValue: node.id)),
-            recognitionViewModel: attempt.recognition,
+            recognition: attempt.recognition,
             stopRequest: cameraStopRequest
-        ) { _ in
-            guard canInteractWithPractice else { return }
+        ) { result in
+            guard canInteractWithPractice, attempt.accepts(result, for: StepID(rawValue: node.id)) else { return }
             didRecognizeGesture = true
         } onStopCompleted: {
             performPendingCameraStopAction()

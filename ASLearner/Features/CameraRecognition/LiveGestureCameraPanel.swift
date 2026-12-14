@@ -4,7 +4,6 @@ import SwiftUI
 
 /// Host composition for course, dictionary and quiz practice.
 struct LiveGestureCameraPanel: View {
-    @EnvironmentObject private var appViewModel: AppViewModel
     @StateObject private var recognition: LiveGestureRecognitionViewModel
 
     let gesture: GestureModel
@@ -16,8 +15,7 @@ struct LiveGestureCameraPanel: View {
     init(
         gesture: GestureModel,
         title: String,
-        origin: ExerciseAttempt.Origin,
-        recognitionViewModel: LiveGestureRecognitionViewModel? = nil,
+        recognition: @autoclosure @escaping () -> LiveGestureRecognitionViewModel,
         stopRequest: Int,
         onRecognized: @escaping (PracticeResult) -> Void,
         onStopCompleted: @escaping () -> Void
@@ -27,11 +25,7 @@ struct LiveGestureCameraPanel: View {
         self.stopRequest = stopRequest
         self.onRecognized = onRecognized
         self.onStopCompleted = onStopCompleted
-        _recognition = StateObject(
-            wrappedValue: recognitionViewModel ?? LiveGestureRecognitionViewModel(
-                targetGesture: gesture.type, origin: origin
-            )
-        )
+        _recognition = StateObject(wrappedValue: recognition())
     }
 
     var body: some View {
@@ -63,9 +57,6 @@ struct LiveGestureCameraPanel: View {
             }
         }
         .disabled(stopRequest > 0)
-        .onAppear {
-            recognition.configure(service: appViewModel.container.gestureRecognitionService)
-        }
         .onDisappear {
             recognition.stop()
         }
