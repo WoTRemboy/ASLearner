@@ -50,15 +50,3 @@ struct QuizGenerationContext {
         completedLearningNodeIDs: []
     )
 }
-
-struct QuizScore: Identifiable, Hashable {
-    let id = UUID()
-    let date: Date
-    let correctAnswers: Int
-    let totalQuestions: Int
-
-    var percentage: Double {
-        guard totalQuestions > 0 else { return 0 }
-        return Double(correctAnswers) / Double(totalQuestions)
-    }
-}

@@ -1,4 +1,5 @@
 import SwiftUI
+import LearningProgress
 
 struct LessonsView: View {
     @EnvironmentObject private var appViewModel: AppViewModel

@@ -1,48 +1,12 @@
 import Foundation
 import LearningDomain
+import LearningProgress
 
-struct UserProgressModel: Equatable {
-    var xp: Int
-    var level: Int
-    var streak: Int
-    var lastStreakDate: Date?
-    var completedLessonIDs: Set<String>
-    var completedLearningNodeIDs: Set<String>
-    var recognizedGestures: Set<GestureType>
-    var quizScores: [QuizScore]
-    var quizMistakes: [QuizMistakeRecord]
-    var unlockedAchievementIDs: Set<String>
+typealias UserProgressModel = ProgressState
+typealias DayStreakUpdate = LearningProgress.DayStreakUpdate
 
-    static let demo = UserProgressModel(
-        xp: 0,
-        level: 1,
-        streak: 0,
-        lastStreakDate: nil,
-        completedLessonIDs: [],
-        completedLearningNodeIDs: [],
-        recognizedGestures: [],
-        quizScores: [],
-        quizMistakes: [],
-        unlockedAchievementIDs: []
-    )
-
-    var levelProgress: Double {
-        Double(xp % 100) / 100
-    }
-
-    var nextLevelXP: Int {
-        ((level - 1) * 100) + 100
-    }
-}
-
-struct DayStreakUpdate: Equatable {
-    let previousStreak: Int
-    let currentStreak: Int
-    let date: Date
-
-    var gainedDays: Int {
-        max(0, currentStreak - previousStreak)
-    }
+extension ProgressState {
+    static let demo = ProgressState()
 }
 
 struct AchievementModel: Identifiable, Hashable {

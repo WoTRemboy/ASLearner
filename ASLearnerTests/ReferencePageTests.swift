@@ -56,7 +56,7 @@ struct ReferencePageTests {
         let model = AppViewModel(container: AppContainer(
             gestureRecognitionService: recognition,
             quizGenerationService: AdaptiveQuizGenerationService(localLLMService: llm),
-            gamificationService: MockGamificationService(),
+            gamificationService: GamificationService(progressService: .init()),
             localLLMService: llm
         ))
         model.progress = .demo

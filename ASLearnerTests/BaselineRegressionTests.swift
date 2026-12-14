@@ -5,7 +5,7 @@ import Testing
 // These tests reproduce prototype defects. Replace the affected expectations when each defect is fixed.
 @MainActor
 struct BaselineRegressionTests {
-    private let awards = MockGamificationService()
+    private let awards = GamificationService(progressService: .init())
 
     // Unlock prerequisites in the real path, keeping each award probe on an isolated profile.
     private func completeThrough(_ id: String) throws -> LearningNode {

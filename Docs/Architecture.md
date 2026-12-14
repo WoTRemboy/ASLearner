@@ -2,7 +2,7 @@
 
 **Required outcome** — ASLearner has independently compiled modules with explicit dependencies. The application can change how it presents a lesson without changing how it recognises signs or awards experience.
 
-**Current build** — The app links two independent libraries in [ASLearnerKit](../Packages/ASLearnerKit/Package.swift). [InformationScreens](Testing/KAN-13.md) presents instructions. [LearningDomain](Testing/KAN-17.md) supplies shared study values and the attempt, result and provider contracts. The feature targets, progress service and quiz generator shown below remain planned.
+**Current build** — The app links three [ASLearnerKit libraries](../Packages/ASLearnerKit/Package.swift). [InformationScreens](Testing/KAN-13.md) presents instructions. [LearningDomain](Testing/KAN-17.md) defines shared study values and attempt contracts. [LearningProgress](Testing/KAN-18.md) depends on LearningDomain and computes rewards, streaks and step availability. The feature targets and quiz generator remain planned.
 
 The [requirements baseline](Requirements/README.md) defines the Russian Sign Language training scope. Start with [the migration plan](MigrationPlan.md) for the first change and its acceptance criteria.
 
@@ -21,7 +21,7 @@ This design applies the placement's engineering principles. It uses ASLearner's 
 | Build | The [Xcode project](../ASLearner.xcodeproj/project.pbxproj) has one first-party application target, a synchronised source directory and no test target. | Folders organise code, but the compiler cannot enforce boundaries between features. |
 | Composition | [AppContainer](../ASLearner/Core/AppContainer.swift) creates concrete services. [AppViewModel](../ASLearner/Core/AppViewModel.swift) exposes the container, content, progress, quiz context and persistence. | Extracted features need explicit inputs in place of access to the entire application. |
 | Camera | [LiveGestureCameraPanel](../ASLearner/Features/CameraRecognition/LiveGestureCameraPanel.swift) shows feedback over the preview. The [recognition protocol](../ASLearner/Services/GestureRecognition/GestureRecognitionServiceProtocol.swift) exposes a Core Media sample buffer. | Keep frame processing inside the camera adapter and pass typed observations to the feature. |
-| Progress | [LearningFlowView](../ASLearner/Features/LearningFlow/LearningFlowView.swift) awards a completed node through [MockGamificationService](../ASLearner/Services/Gamification/MockGamificationService.swift). | A node ID cannot communicate whether practice was skipped or how many quiz answers were correct. |
+| Progress | [LearningFlowView](../ASLearner/Features/LearningFlow/LearningFlowView.swift) awards a completed node through [MockGamificationService](https://github.com/WoTRemboy/ASLearner/blob/0eef5dc371cc957c869d4a71e08856ad7d53cf80/ASLearner/Services/Gamification/MockGamificationService.swift). | A node ID cannot communicate whether practice was skipped or how many quiz answers were correct. |
 | Model integration | [MediaPipe](../ASLearner/Services/GestureRecognition/MediaPipeGestureRecognitionService.swift) and [llama.cpp](../ASLearner/Services/LocalLLM/LlamaCppRuntime.swift) resolve resources through the main bundle. | Keep binary linkage and model loading in the app during the first extractions. |
 
 ## Package dependencies

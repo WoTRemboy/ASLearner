@@ -1,4 +1,5 @@
 import Foundation
+import LearningProgress
 
 struct AppContainer {
     let gestureRecognitionService: GestureRecognitionServiceProtocol
@@ -13,7 +14,7 @@ struct AppContainer {
         return AppContainer(
             gestureRecognitionService: MediaPipeGestureRecognitionService(),
             quizGenerationService: AdaptiveQuizGenerationService(localLLMService: localLLMService),
-            gamificationService: MockGamificationService(),
+            gamificationService: GamificationService(progressService: .init()),
             localLLMService: localLLMService
         )
     }()

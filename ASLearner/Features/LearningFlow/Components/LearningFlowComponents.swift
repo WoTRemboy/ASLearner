@@ -1,4 +1,5 @@
 import SwiftUI
+import LearningProgress
 
 struct ModuleHeaderCard: View {
     let module: LearningModule
@@ -268,7 +269,7 @@ struct LearningNodeDetailCard: View {
     let onStart: () -> Void
 
     private var canStart: Bool {
-        node.status != .locked
+        node.status.canStart
     }
 
     var body: some View {
