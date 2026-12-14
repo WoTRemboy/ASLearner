@@ -2,7 +2,7 @@ import Foundation
 import LearningDomain
 
 /// A value owned by the host. Reading and saving it are separate from applying a reward.
-public struct ProgressState: Equatable, Sendable {
+public struct ProgressState: Codable, Equatable, Sendable {
     public var xp = 0
     public var level = 1
     public var streak = 0
@@ -25,7 +25,7 @@ public struct ProgressState: Equatable, Sendable {
     public var nextLevelXP: Int { level * Self.xpPerLevel }
 }
 
-public struct QuizScore: Identifiable, Hashable, Sendable {
+public struct QuizScore: Codable, Identifiable, Hashable, Sendable {
     public let id: UUID
     public let date: Date
     public let correctAnswers: Int

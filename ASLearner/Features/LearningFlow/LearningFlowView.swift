@@ -102,20 +102,17 @@ struct LearningFlowView: View {
                 scrollToCurrentNode(using: proxy, delay: 260_000_000)
             }
             .fullScreenCover(item: $viewModel.activeNode, onDismiss: {
+                if let id = viewModel.module?.id { viewModel.selectModule(id) }
                 scrollToCurrentNode(using: proxy, delay: 220_000_000)
             }) { node in
                 LearningNodeFullScreenView(node: node, namespace: namespace) {
-                    if let completedNode = viewModel.complete(node) {
-                        return appViewModel.applyLearningNodeAward(completedNode).streakUpdate
-                    }
-
-                    return nil
+                    appViewModel.applyLearningNodeAward(node)
                 }
             }
             .fullScreenCover(isPresented: $viewModel.isShowingSections) {
                 LearningSectionsView(
                     sections: appViewModel.learningSections,
-                    onSelect: { _ = viewModel.selectModule($0) },
+                    onSelect: { appViewModel.selectModule($0) },
                     transitionID: sectionsTransitionID,
                     namespace: namespace
                 )
@@ -176,7 +173,7 @@ private struct LearningNodeFullScreenView: View {
 
     let node: LearningNode
     let namespace: Namespace.ID
-    let onComplete: () -> DayStreakUpdate?
+    let onComplete: () -> GamificationUpdate?
 
     var body: some View {
         NavigationStack {

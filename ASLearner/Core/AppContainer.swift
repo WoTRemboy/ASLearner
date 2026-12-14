@@ -10,7 +10,7 @@ struct AppContainer {
     let localLLMService: LocalLLMServiceProtocol
 
     // Each app model gets a fresh path shared by the course, quizzes and profile.
-    var makeCourse: () -> any LearningFlowServiceProtocol = { LocalLearningFlowService() }
+    var makeCourse: () -> any RestorableCourse = { LocalLearningFlowService() }
     var lessonContent: LessonContent = IntroductoryCourse.content
     var gestures: [GestureModel] = GestureRepository.gestures
     var upcomingSections: @MainActor (Int) -> [LearningSection] = { IntroductoryCourse.previews(after: $0) }

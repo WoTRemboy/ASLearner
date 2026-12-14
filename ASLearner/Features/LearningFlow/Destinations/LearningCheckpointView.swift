@@ -7,7 +7,7 @@ struct LearningCheckpointView: View {
     @StateObject private var session = LearningTaskSessionViewModel(pageCount: 3)
 
     let node: LearningNode
-    let onComplete: () -> DayStreakUpdate?
+    let onComplete: () -> GamificationUpdate?
 
     @State var checkpoint: Checkpoint
     @State private var streakUpdate: DayStreakUpdate?
@@ -49,6 +49,7 @@ struct LearningCheckpointView: View {
                 )
             }
         }
+        .modifier(ProgressSaveAlert(retry: completeTask, allowsExit: true))
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -153,9 +154,9 @@ struct LearningCheckpointView: View {
             return
         }
 
+        guard let award = onComplete() else { return }
         didApplyCompletion = true
-
-        if let update = onComplete() {
+        if let update = award.streakUpdate {
             canContinueAfterStreak = false
             withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                 streakUpdate = update

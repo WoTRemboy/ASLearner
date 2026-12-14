@@ -16,13 +16,13 @@ struct LearningQuizStepView: View {
     @State private var streakUpdate: DayStreakUpdate?
     @State private var canContinueAfterStreak = false
     @State private var didApplyCompletion = false
+    @State private var submissionID = UUID()
+    @State private var outcome: CourseOutcome?
 
     let node: LearningNode
-    let onComplete: () -> DayStreakUpdate?
 
-    init(node: LearningNode, onComplete: @escaping () -> DayStreakUpdate?) {
+    init(node: LearningNode) {
         self.node = node
-        self.onComplete = onComplete
         self._viewModel = StateObject(wrappedValue: LearningQuizSessionViewModel(node: node))
     }
 
@@ -71,7 +71,10 @@ struct LearningQuizStepView: View {
             if shouldShowSkipButton {
                 ToolbarItem(placement: .topBarTrailing) {
                     SkipGestureToolbarButton {
+                        guard outcome == nil, pendingCameraStopAction == nil else { return }
+                        outcome = .skipped(submissionID)
                         viewModel.completePractice()
+                        requestCameraStop(.advance)
                     }
                 }
             }
@@ -82,6 +85,7 @@ struct LearningQuizStepView: View {
                 }
             }
         }
+        .modifier(ProgressSaveAlert(retry: completeTask, allowsExit: true))
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -145,10 +149,15 @@ struct LearningQuizStepView: View {
                         EmptyView()
                     case .practice:
                         LearningQuizPracticePage(
-                            viewModel: viewModel,
                             node: node,
                             gesture: appViewModel.gesture(for: node.gestureId ?? .hello),
-                            stopRequest: cameraStopRequest
+                            stopRequest: cameraStopRequest,
+                            submissionID: submissionID,
+                            onAccepted: { result in
+                                guard outcome == nil else { return }
+                                outcome = .accepted(result)
+                                viewModel.completePractice()
+                            }
                         ) {
                             performPendingCameraStopAction()
                         }
@@ -177,6 +186,7 @@ struct LearningQuizStepView: View {
     }
 
     private func requestCameraStop(_ action: QuizCameraStopAction) {
+        guard pendingCameraStopAction == nil else { return }
         guard viewModel.currentPage == .practice else {
             perform(action)
             return
@@ -207,10 +217,14 @@ struct LearningQuizStepView: View {
             return
         }
 
+        guard let outcome else { return }
+        let reward = appViewModel.finishQuiz(
+            node, submissionID: submissionID, questions: viewModel.questions,
+            selectedAnswers: viewModel.selectedAnswers, outcome: outcome
+        )
+        guard appViewModel.snapshot.attempts[outcome.id] != nil else { return }
         didApplyCompletion = true
-        appViewModel.recordQuizAttempt(questions: viewModel.questions, selectedAnswers: viewModel.selectedAnswers)
-
-        if let update = onComplete() {
+        if let update = reward?.streakUpdate {
             canContinueAfterStreak = false
             withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                 streakUpdate = update
@@ -234,13 +248,12 @@ private struct LearningQuizScoreView: View {
 
 private struct LearningQuizPracticePage: View {
     @EnvironmentObject private var app: AppViewModel
-    @ObservedObject var viewModel: LearningQuizSessionViewModel
     let node: LearningNode
     let gesture: GestureModel
     let stopRequest: Int
+    let submissionID: UUID
+    let onAccepted: (PracticeResult) -> Void
     let onStopCompleted: () -> Void
-
-    @State private var submissionID = UUID()
 
     var body: some View {
         LiveGestureCameraPanel(
@@ -250,8 +263,8 @@ private struct LearningQuizPracticePage: View {
                 gesture.type, origin: .quiz(QuizSubmissionID(step: StepID(rawValue: node.id), id: submissionID))
             ),
             stopRequest: stopRequest
-        ) { _ in
-            viewModel.completePractice()
+        ) { result in
+            onAccepted(result)
         } onStopCompleted: {
             onStopCompleted()
         }

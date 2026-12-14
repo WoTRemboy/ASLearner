@@ -35,7 +35,8 @@ public struct ProgressService: Sendable {
 
         switch event {
         case let .gesture(gesture, lessonID):
-            gainedXP = 25
+            // Dictionary attempts can improve coverage and maintain the streak (D9).
+            gainedXP = lessonID == nil ? 0 : 25
             progress.recognizedGestures.insert(gesture)
             if let lessonID { progress.completedLessonIDs.insert(lessonID) }
         case let .quiz(correct, total):
@@ -46,14 +47,9 @@ public struct ProgressService: Sendable {
             gainedXP = isReplay ? 0 : xp
             if !isReplay {
                 progress.completedLessonIDs.insert(step.rawValue)
-                // Preserve the A01/A02 baseline until the host supplies the actual outcome.
-                switch kind {
-                case .gesturePractice:
-                    if let gesture { progress.recognizedGestures.insert(gesture) }
-                case .quiz, .checkpoint:
-                    progress.quizScores.append(QuizScore(date: instant, correctAnswers: 1, totalQuestions: 1))
-                case .theoreticalLesson:
-                    break
+                // A course step carries no score. Only the submitted answers do.
+                if kind == .gesturePractice, let gesture {
+                    progress.recognizedGestures.insert(gesture)
                 }
             }
         }
@@ -87,13 +83,18 @@ public struct ProgressService: Sendable {
         return DayStreakUpdate(previousStreak: previous, currentStreak: progress.streak, date: today)
     }
 
+    /// The quiz badge belongs to the submission, independently of the camera outcome.
+    public static func quizBadge(for score: QuizScore) -> String? {
+        score.percentage >= 0.8 ? "quiz-master" : nil
+    }
+
     private func earnedAchievements(_ progress: ProgressState) -> Set<String> {
         var ids: Set<String> = []
         if !progress.completedLessonIDs.isEmpty { ids.insert("first-lesson") }
         if !progress.recognizedGestures.isEmpty { ids.insert("first-recognition") }
         if progress.recognizedGestures.count >= 5 { ids.insert("five-gestures") }
         if progress.level >= 2 { ids.insert("level-two") }
-        if progress.quizScores.contains(where: { $0.percentage >= 0.8 }) { ids.insert("quiz-master") }
+        ids.formUnion(progress.quizScores.compactMap(Self.quizBadge(for:)))
         return ids
     }
 }

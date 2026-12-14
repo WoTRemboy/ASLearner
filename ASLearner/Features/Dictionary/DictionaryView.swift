@@ -242,7 +242,6 @@ struct DictionaryPracticeCredit {
     mutating func apply(_ result: PracticeResult, for target: GestureType, to model: AppViewModel) {
         guard !didAward, result.attempt.origin == .dictionary, result.attempt.target == target,
               case .assessed(.accepted, _) = result.outcome else { return }
-        didAward = true
-        model.applyGestureAward(for: target, lessonID: nil)
+        didAward = model.applyGestureAward(for: target, lessonID: nil, attemptID: result.attempt.id) != nil
     }
 }

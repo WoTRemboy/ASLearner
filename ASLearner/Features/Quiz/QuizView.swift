@@ -7,6 +7,7 @@ struct QuizView: View {
     @State private var selectedAnswers: [UUID: UUID] = [:]
     @State private var isLoading = false
     @State private var didSubmit = false
+    @State private var submissionID = UUID()
     @State private var generationProgress = 0.0
     @State private var currentGenerationStep = 0
 
@@ -188,14 +189,15 @@ struct QuizView: View {
 
     private func submitQuiz() {
         guard !didSubmit else { return }
-        didSubmit = true
-        appViewModel.recordQuizAttempt(questions: questions, selectedAnswerIDs: selectedAnswers)
-        appViewModel.applyQuizAward(correctAnswers: correctCount, totalQuestions: questions.count)
+        didSubmit = appViewModel.submitQuiz(
+            questions: questions, selectedAnswerIDs: selectedAnswers, attemptID: submissionID
+        ) != nil
     }
 
     private func regenerateQuiz() async {
         isLoading = true
         didSubmit = false
+        submissionID = UUID()
         selectedAnswers = [:]
         generationProgress = 0
         currentGenerationStep = 0

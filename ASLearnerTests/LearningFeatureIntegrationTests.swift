@@ -40,7 +40,10 @@ struct LearningFeatureIntegrationTests {
                 camera.onReady?()
             }
         )
-        let app = AppViewModel(container: container, defaults: defaults)
+        let folder = URL.temporaryDirectory.appending(path: suite)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ProgressStore(url: folder.appending(path: "snapshot"))
+        let app = AppViewModel(container: container, defaults: defaults, store: store)
         let flow = app.learningFlow
         let originalIDs = flow.nodes.map(\.id)
         #expect(flow.sections.map(\.totalCount) == [10, 1])
@@ -59,6 +62,7 @@ struct LearningFeatureIntegrationTests {
                 let session = LearningTaskSessionViewModel(pageCount: pages.count + 1)
                 for _ in pages { session.moveForward(canMoveForward: true) }
                 #expect(session.isResultPage)
+                app.applyLearningNodeAward(node)
             case .practice:
                 let target = try #require(node.gestureId)
                 let step = StepID(rawValue: id)
@@ -67,6 +71,7 @@ struct LearningFeatureIntegrationTests {
                 let result = try await accepted(recognition, target: target)
                 #expect(practice.accepts(result, for: step))
                 #expect(!practice.accepts(result, for: StepID(rawValue: next.id)))
+                app.finishPractice(node, outcome: .accepted(result))
             case .quiz:
                 let quiz = LearningQuizSessionViewModel(node: node)
                 await quiz.generateQuestions(
@@ -88,15 +93,16 @@ struct LearningFeatureIntegrationTests {
                 quiz.moveForward()
                 #expect(quiz.isResultPage)
                 #expect(quiz.correctAnswersCount == quiz.questions.count)
-                app.recordQuizAttempt(questions: quiz.questions, selectedAnswers: quiz.selectedAnswers)
+                app.finishQuiz(node, submissionID: submission.id, questions: quiz.questions,
+                               selectedAnswers: quiz.selectedAnswers, outcome: .accepted(result))
             case .checkpoint(var checkpoint):
                 #expect(checkpoint.checks.count == 4)
                 #expect(checkpoint.moduleTitle == flow.module?.title)
                 #expect(!checkpoint.isComplete)
                 for check in checkpoint.checks { checkpoint.confirm(check) }
                 #expect(checkpoint.isComplete)
+                app.applyLearningNodeAward(node)
             }
-            app.applyLearningNodeAward(try #require(flow.complete(node)))
         }
 
         #expect(Set(kinds) == Set(StepKind.allCases))
@@ -115,23 +121,29 @@ struct LearningFeatureIntegrationTests {
         #expect(app.progress.xp == 210)
         credit.apply(result, for: lookup.type, to: app)
         credit.apply(result, for: lookup.type, to: app)
-        #expect(app.progress.xp == 235)
+        #expect(app.progress.xp == 210)
         #expect(app.progress.recognizedGestures.contains(lookup.type))
         #expect(app.completedLearningStepCount == 10)
 
         flow.showSections()
-        try #require(flow.selectModule(module.id))
+        app.selectModule(module.id)
         #expect(flow.currentAvailableNodeID == next.id)
         #expect(app.destination(for: next) == .theory([page]))
-        app.applyLearningNodeAward(try #require(flow.complete(next)))
+        app.applyLearningNodeAward(next)
+        let restored = AppViewModel(container: container, defaults: defaults, store: store)
+        #expect(restored.learningFlow.module?.id == module.id)
+        #expect(restored.learningFlow.moduleProgress == 1)
+        #expect(restored.progress == app.progress)
         app.progress.completedLearningNodeIDs.insert("unknown-legacy-step")
         #expect(app.completedLearningStepCount == 11)
         #expect(flow.sections.map(\.completedCount) == [10, 1])
         #expect(app.quizGenerationContext.studyMaterials.last?.id == next.id)
-        try #require(flow.selectModule("basic-gestures"))
+        app.selectModule("basic-gestures")
         #expect(flow.nodes.map(\.id) == originalIDs)
         #expect(flow.moduleProgress == 1)
-        #expect(AppViewModel(container: container, defaults: defaults).learningFlow.moduleProgress == 0)
+        let resumed = AppViewModel(container: container, defaults: defaults, store: store)
+        #expect(resumed.learningFlow.module?.id == "basic-gestures")
+        #expect(resumed.learningFlow.moduleProgress == 1)
 
         // Exercise the host's SwiftUI composition with the same dependencies, without camera access.
         let host = UIHostingController(rootView: AppTabView().environmentObject(app))

@@ -1,3 +1,5 @@
+import LearningProgress
+import PracticeFeature
 import LearningFeature
 import LearningDomain
 import SwiftUI
@@ -15,9 +17,8 @@ struct LearningGesturePracticeView: View {
     @AccessibilityFocusState private var helpButtonFocused: Bool
 
     let node: LearningNode
-    let onComplete: () -> DayStreakUpdate?
+    @State private var outcome: CourseOutcome?
 
-    @State private var didRecognizeGesture = false
     @State private var cameraStopRequest = 0
     @State private var pendingCameraStopAction: GesturePracticeCameraStopAction?
     @State private var isLeaving = false
@@ -27,11 +28,9 @@ struct LearningGesturePracticeView: View {
 
     init(
         node: LearningNode,
-        recognition: @autoclosure @escaping () -> LiveGestureRecognitionViewModel,
-        onComplete: @escaping () -> DayStreakUpdate?
+        recognition: @autoclosure @escaping () -> LiveGestureRecognitionViewModel
     ) {
         self.node = node
-        self.onComplete = onComplete
         _attempt = StateObject(wrappedValue: PracticeAttempt(recognition: recognition()))
     }
 
@@ -74,6 +73,7 @@ struct LearningGesturePracticeView: View {
                 .disabled(helpID != nil || pendingCameraStopAction != nil || isLeaving)
             }
         }
+        .modifier(ProgressSaveAlert(retry: completeTask, allowsExit: true))
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -86,12 +86,11 @@ struct LearningGesturePracticeView: View {
                     .accessibilityFocused($helpButtonFocused)
                     .disabled(!canInteractWithPractice)
 
-                    if !didRecognizeGesture {
+                    if outcome == nil {
                         SkipGestureToolbarButton {
-                            guard canInteractWithPractice else { return }
-                            withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
-                                didRecognizeGesture = true
-                            }
+                            guard canInteractWithPractice, outcome == nil else { return }
+                            outcome = .skipped(attempt.recognition.practice.activeAttempt?.id ?? attempt.id)
+                            requestCameraStop(.advance)
                         }
                         .disabled(!canInteractWithPractice)
                     }
@@ -127,7 +126,7 @@ struct LearningGesturePracticeView: View {
         case 0:
             true
         case 1:
-            didRecognizeGesture
+            outcome != nil
         default:
             true
         }
@@ -196,7 +195,7 @@ struct LearningGesturePracticeView: View {
                         percent: session.resultPercentCounter,
                         isShowingContent: session.isShowingResultContent,
                         title: "Практика",
-                        value: "\(node.xpReward) XP",
+                        value: "\(rewardXP) XP",
                         timeString: session.timeString,
                         systemImage: "hand.raised.fill"
                     )
@@ -210,6 +209,11 @@ struct LearningGesturePracticeView: View {
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
     }
 
+    private var rewardXP: Int {
+        guard outcome?.skipped == false, !appViewModel.progress.completedLearningNodeIDs.contains(node.id) else { return 0 }
+        return node.xpReward
+    }
+
     private var practicePage: some View {
         LiveGestureCameraPanel(
             gesture: gesture,
@@ -217,8 +221,8 @@ struct LearningGesturePracticeView: View {
             recognition: attempt.recognition,
             stopRequest: cameraStopRequest
         ) { result in
-            guard canInteractWithPractice, attempt.accepts(result, for: StepID(rawValue: node.id)) else { return }
-            didRecognizeGesture = true
+            guard canInteractWithPractice, outcome == nil, attempt.accepts(result, for: StepID(rawValue: node.id)) else { return }
+            outcome = .accepted(result)
         } onStopCompleted: {
             performPendingCameraStopAction()
         }
@@ -268,9 +272,12 @@ struct LearningGesturePracticeView: View {
             return
         }
 
+        guard let outcome else { return }
+        let award = appViewModel.finishPractice(node, outcome: outcome)
+        guard appViewModel.snapshot.attempts[outcome.id] != nil else { return }
         didApplyCompletion = true
 
-        if let update = onComplete() {
+        if let update = award?.streakUpdate {
             canContinueAfterStreak = false
             withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
                 streakUpdate = update

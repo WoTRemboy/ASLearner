@@ -7,30 +7,63 @@ import LearningProgress
 final class AppViewModel: ObservableObject {
     let container: AppContainer
     let learningFlow: LearningFlowViewModel
-    private let course: any LearningFlowServiceProtocol
+    private let course: any RestorableCourse
     let gestures: [GestureModel]
     let lessons: [LessonModel]
-    private let defaults: UserDefaults
+    private let store: ProgressStore
+    @Published private(set) var snapshot: ProgressSnapshot
+    @Published private(set) var storageFailure: Error?
+    @Published private(set) var needsRecovery = false
 
-    @Published var hasCompletedOnboarding: Bool {
-        didSet {
-            defaults.set(hasCompletedOnboarding, forKey: Texts.UserDefaults.skipOnboarding)
+    func clearSaveError() {
+        guard !needsRecovery else { return }
+        storageFailure = nil
+    }
+
+    func retryLoadingProgress() {
+        guard needsRecovery else { return }
+        do {
+            guard let saved = try store.load() else { return }
+            course.restore(saved)
+            snapshot = saved
+            if let id = saved.moduleID ?? learningFlow.module?.id { learningFlow.selectModule(id) }
+            storageFailure = nil
+            needsRecovery = false
+        } catch {
+            storageFailure = error
         }
     }
-    @Published var progress: UserProgressModel
     @Published var latestUpdate: GamificationUpdate?
 
-    init(container: AppContainer = .demo, defaults: UserDefaults = .standard) {
+    var hasCompletedOnboarding: Bool { snapshot.onboarding }
+    var progress: UserProgressModel {
+        get { snapshot.progress }
+        set { snapshot.progress = newValue }
+    }
+
+    init(
+        container: AppContainer = .demo,
+        defaults: UserDefaults = .standard,
+        store: ProgressStore = .local
+    ) {
         self.container = container
-        self.defaults = defaults
+        self.store = store
+        let initial: ProgressSnapshot
+        do {
+            initial = try store.load() ?? .migrate(defaults)
+        } catch {
+            initial = ProgressSnapshot()
+            needsRecovery = true
+            storageFailure = error
+        }
+        self.snapshot = initial
         let course = container.makeCourse()
+        course.restore(initial)
         self.course = course
         self.learningFlow = LearningFlowViewModel(service: course) { "Раздел \($0)" }
         self.gestures = container.gestures
         self.lessons = GestureRepository.lessons
-        self.hasCompletedOnboarding = defaults.bool(forKey: Texts.UserDefaults.skipOnboarding)
-        self.progress = .demo
-        self.progress.quizMistakes = Self.loadPersistedQuizMistakes(from: defaults)
+        if let id = initial.moduleID { learningFlow.selectModule(id) }
     }
 
     var achievements: [AchievementModel] {
@@ -85,7 +118,17 @@ final class AppViewModel: ObservableObject {
     }
 
     func completeOnboarding() {
-        hasCompletedOnboarding = true
+        var next = snapshot
+        next.onboarding = true
+        commit(next)
+    }
+
+    func selectModule(_ id: String) {
+        let previous = learningFlow.module?.id
+        guard learningFlow.selectModule(id) else { return }
+        var next = snapshot
+        next.moduleID = id
+        if !commit(next), let previous { learningFlow.selectModule(previous) }
     }
 
     func gesture(for type: GestureType) -> GestureModel {
@@ -93,24 +136,138 @@ final class AppViewModel: ObservableObject {
     }
 
     @discardableResult
-    func applyGestureAward(for gesture: GestureType, lessonID: String?) -> GamificationUpdate {
-        let update = container.gamificationService.awardCorrectGesture(gesture, progress: progress, lessonID: lessonID)
-        progress = update.updatedProgress
-        latestUpdate = update
-        presentAchievementToasts(from: update)
-        return update
+    func applyGestureAward(for gesture: GestureType, lessonID: String?, attemptID: UUID = UUID()) -> GamificationUpdate? {
+        guard snapshot.attempts[attemptID] == nil else { return nil }
+        var next = snapshot
+        next.attempts[attemptID] = .accepted
+        let award = container.gamificationService.awardCorrectGesture(gesture, progress: progress, lessonID: lessonID)
+        return commitAward(award, to: next)
     }
 
     @discardableResult
-    func applyQuizAward(correctAnswers: Int, totalQuestions: Int) -> GamificationUpdate {
-        let update = container.gamificationService.awardQuiz(correctAnswers: correctAnswers, totalQuestions: totalQuestions, progress: progress)
-        progress = update.updatedProgress
-        latestUpdate = update
-        presentAchievementToasts(from: update)
-        return update
+    func submitQuiz(questions: [QuizQuestion], selectedAnswerIDs: [UUID: UUID], attemptID: UUID) -> GamificationUpdate? {
+        guard !questions.isEmpty, snapshot.attempts[attemptID] == nil else { return nil }
+        var next = snapshot
+        next.attempts[attemptID] = .completed
+        let correct = next.recordAnswers(questions, selectedAnswerIDs: selectedAnswerIDs)
+        let award = container.gamificationService.awardQuiz(
+            correctAnswers: correct, totalQuestions: questions.count, progress: next.progress
+        )
+        return commitAward(award, to: next)
     }
 
-    func recordQuizAttempt(questions: [QuizQuestion], selectedAnswerIDs: [UUID: UUID]) {
+    @discardableResult
+    func applyLearningNodeAward(_ node: LearningNode, attemptID: UUID = UUID()) -> GamificationUpdate? {
+        guard node.type == .theoreticalLesson || node.type == .checkpoint,
+              snapshot.attempts[attemptID] == nil else { return nil }
+        var next = snapshot
+        next.attempts[attemptID] = .completed
+        return finish(node, next: next, skipped: false)
+    }
+
+    @discardableResult
+    func finishPractice(_ node: LearningNode, outcome: CourseOutcome) -> GamificationUpdate? {
+        guard node.type == .gesturePractice,
+              outcome.matches(.course(StepID(rawValue: node.id)), target: node.gestureId),
+              snapshot.attempts[outcome.id] == nil else { return nil }
+        var next = snapshot
+        next.attempts[outcome.id] = outcome.skipped ? .skipped : .accepted
+        return finish(node, next: next, skipped: outcome.skipped)
+    }
+
+    @discardableResult
+    func finishQuiz(
+        _ node: LearningNode, submissionID: UUID, questions: [QuizQuestion],
+        selectedAnswers: [UUID: QuizAnswer], outcome: CourseOutcome
+    ) -> GamificationUpdate? {
+        let origin = ExerciseAttempt.Origin.quiz(QuizSubmissionID(step: StepID(rawValue: node.id), id: submissionID))
+        guard node.type == .quiz, !questions.isEmpty, outcome.matches(origin, target: node.gestureId ?? .hello),
+              snapshot.attempts[outcome.id] == nil,
+              !progress.quizScores.contains(where: { $0.id == submissionID }) else { return nil }
+        var next = snapshot
+        next.attempts[outcome.id] = outcome.skipped ? .skipped : .accepted
+        let correct = next.recordAnswers(questions, selectedAnswerIDs: selectedAnswers.mapValues(\.id))
+        next.progress.quizScores.append(QuizScore(
+            id: submissionID, date: .now, correctAnswers: correct, totalQuestions: questions.count
+        ))
+        return finish(node, next: next, skipped: outcome.skipped)
+    }
+
+    private func finish(_ node: LearningNode, next: ProgressSnapshot, skipped: Bool) -> GamificationUpdate? {
+        guard let step = learningFlow.nodes.first(where: { $0.id == node.id }),
+              step.status.canStart, step.type == node.type, step.gestureId == node.gestureId else { return nil }
+        var next = next
+        next.moduleID = learningFlow.module?.id
+        if skipped {
+            if !progress.completedLearningNodeIDs.contains(step.id) { next.pendingSkips.insert(step.id) }
+            var badge: String?
+            if step.type == .quiz, let score = next.progress.quizScores.last,
+               let id = ProgressService.quizBadge(for: score),
+               next.progress.unlockedAchievementIDs.insert(id).inserted {
+                badge = id
+            }
+            if commit(next), let badge, let earned = achievements.first(where: { $0.id == badge }) {
+                AchievementToastCenter.shared.present(achievement: earned)
+            }
+            return nil
+        }
+        next.pendingSkips.remove(step.id)
+        let award = container.gamificationService.awardLearningNode(step, progress: next.progress)
+        return commitAward(award, to: next)
+    }
+
+    @discardableResult
+    private func commit(_ next: ProgressSnapshot) -> Bool {
+        guard !needsRecovery else { return false }
+        do {
+            let saved = try store.commit(next)
+            course.restore(saved)
+            snapshot = saved
+            storageFailure = nil
+            return true
+        } catch {
+            storageFailure = error
+            return false
+        }
+    }
+
+    private func commitAward(_ update: GamificationUpdate, to next: ProgressSnapshot) -> GamificationUpdate? {
+        var next = next
+        next.progress = update.updatedProgress
+        guard commit(next) else { return nil }
+        latestUpdate = update
+        for achievement in update.unlockedAchievements {
+            AchievementToastCenter.shared.present(achievement: achievement)
+        }
+        return update
+    }
+}
+
+enum CourseOutcome {
+    case skipped(UUID)
+    case accepted(PracticeResult)
+
+    var id: UUID {
+        switch self {
+        case let .skipped(id): id
+        case let .accepted(result): result.attempt.id
+        }
+    }
+
+    var skipped: Bool {
+        if case .skipped = self { return true }
+        return false
+    }
+
+    func matches(_ origin: ExerciseAttempt.Origin, target: GestureType?) -> Bool {
+        guard case let .accepted(result) = self else { return true }
+        guard case .assessed(.accepted, _) = result.outcome else { return false }
+        return result.attempt.origin == origin && result.attempt.target == target
+    }
+}
+
+private extension ProgressSnapshot {
+    mutating func recordAnswers(_ questions: [QuizQuestion], selectedAnswerIDs: [UUID: UUID]) -> Int {
         let mistakes = questions.compactMap { question -> QuizMistakeRecord? in
             let selectedAnswer = selectedAnswerIDs[question.id].flatMap { selectedID in
                 question.answers.first { $0.id == selectedID }
@@ -127,34 +284,6 @@ final class AppViewModel: ObservableObject {
                 sourceNodeID: question.sourceNodeID
             )
         }
-
-        mergeQuizMistakes(mistakes)
-    }
-
-    func recordQuizAttempt(questions: [QuizQuestion], selectedAnswers: [UUID: QuizAnswer]) {
-        let answerIDs = selectedAnswers.mapValues(\.id)
-        recordQuizAttempt(questions: questions, selectedAnswerIDs: answerIDs)
-    }
-
-    @discardableResult
-    func applyLearningNodeAward(_ node: LearningNode) -> GamificationUpdate {
-        let update = container.gamificationService.awardLearningNode(node, progress: progress)
-        progress = update.updatedProgress
-        latestUpdate = update
-        presentAchievementToasts(from: update)
-        return update
-    }
-
-    private func presentAchievementToasts(from update: GamificationUpdate) {
-        guard !update.unlockedAchievements.isEmpty else { return }
-
-        for achievement in update.unlockedAchievements {
-            AchievementToastCenter.shared.present(achievement: achievement)
-        }
-    }
-
-    private func mergeQuizMistakes(_ mistakes: [QuizMistakeRecord]) {
-        guard !mistakes.isEmpty else { return }
 
         for mistake in mistakes {
             if let index = progress.quizMistakes.firstIndex(where: { existing in
@@ -176,20 +305,6 @@ final class AppViewModel: ObservableObject {
                 .sorted { $0.priorityScore > $1.priorityScore }
                 .prefix(24)
         )
-        persistQuizMistakes()
-    }
-
-    private func persistQuizMistakes() {
-        guard let data = try? JSONEncoder().encode(progress.quizMistakes) else { return }
-        defaults.set(data, forKey: Texts.UserDefaults.quizMistakes)
-    }
-
-    private static func loadPersistedQuizMistakes(from defaults: UserDefaults) -> [QuizMistakeRecord] {
-        guard let data = defaults.data(forKey: Texts.UserDefaults.quizMistakes),
-              let mistakes = try? JSONDecoder().decode([QuizMistakeRecord].self, from: data) else {
-            return []
-        }
-
-        return mistakes
+        return questions.count - mistakes.count
     }
 }
