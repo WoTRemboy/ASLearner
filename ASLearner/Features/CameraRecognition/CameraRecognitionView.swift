@@ -173,12 +173,12 @@ struct CameraRecognitionView: View {
     }
 
     private func handleRecognitionResult(_ recognitionResult: GestureRecognitionResult?) {
-        guard let recognitionResult, !didAward else { return }
-        recognitionViewModel.submit(recognitionResult) { _ in
-            appViewModel.applyGestureAward(for: targetGesture, lessonID: lessonID)
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
-                didAward = true
-            }
+        guard recognitionResult?.status == .recognized, !didAward else { return }
+
+        appViewModel.applyGestureAward(for: targetGesture, lessonID: lessonID)
+
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
+            didAward = true
         }
     }
 }
