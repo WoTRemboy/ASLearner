@@ -14,6 +14,10 @@ struct CameraPreviewView: UIViewRepresentable {
     func updateUIView(_ uiView: PreviewContainerView, context: Context) {
         uiView.previewLayer.session = session
     }
+
+    static func dismantleUIView(_ uiView: PreviewContainerView, coordinator: ()) {
+        uiView.previewLayer.session = nil
+    }
 }
 
 final class PreviewContainerView: UIView {

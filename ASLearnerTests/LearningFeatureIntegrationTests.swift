@@ -35,7 +35,10 @@ struct LearningFeatureIntegrationTests {
             localLLMService: llm,
             makeCourse: { LocalLearningFlowService(modules: modules, progressService: rules) },
             lessonContent: content,
-            startCamera: { _ in starts += 1 }
+            startCamera: { camera in
+                starts += 1
+                camera.onReady?()
+            }
         )
         let app = AppViewModel(container: container, defaults: defaults)
         let flow = app.learningFlow

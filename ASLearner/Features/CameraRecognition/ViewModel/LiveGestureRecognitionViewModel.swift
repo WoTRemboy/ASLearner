@@ -3,6 +3,7 @@ import Combine
 import Foundation
 import LearningDomain
 import PracticeFeature
+import SwiftUI
 
 @MainActor
 final class LiveGestureRecognitionViewModel: ObservableObject {
@@ -11,13 +12,12 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
 
     @Published private(set) var result: GestureRecognitionResult?
     @Published private(set) var feedback = Texts.CameraPage.initialFeedback
-    @Published private(set) var isScanning = false
-    @Published private(set) var isPreparing = false
     @Published private(set) var errorMessage: String?
 
     private let targetGesture: GestureType
     private let startCamera: @MainActor (CameraFrameProvider) -> Void
     private var recognitionService: GestureRecognitionServiceProtocol?
+    private var practiceUpdates: AnyCancellable?
     private var isStopping = false
     private var recognitionGeneration = 0
     private var processingFrame: ContinuousClock.Instant?
@@ -40,34 +40,55 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
         )
         self.targetGesture = targetGesture
         self.startCamera = startCamera
+        self.practiceUpdates = practice.objectWillChange.sink { [weak self] in
+            self?.objectWillChange.send()
+        }
     }
 
     var cameraSession: AVCaptureSession {
         cameraProvider.session
     }
 
-    var actionTitle: String {
-        if isPreparing {
-            return Texts.CameraPage.preparingCamera
-        }
+    var isScanning: Bool {
+        if case .scanning = practice.phase { return true }
+        return false
+    }
 
-        return isScanning ? Texts.CameraPage.stopRecognition : Texts.CameraPage.startLiveRecognition
+    var isPreparing: Bool {
+        if case .preparing = practice.phase { return true }
+        return false
+    }
+
+    var actionTitle: String {
+        switch practice.phase {
+        case .idle: Texts.CameraPage.startLiveRecognition
+        case .preparing, .scanning: Texts.CameraPage.stopRecognition
+        case .failed: Texts.CameraPage.retry
+        }
+    }
+
+    var previewTitle: String {
+        switch practice.phase {
+        case .idle: Texts.CameraPage.cameraOff
+        case .preparing: Texts.CameraPage.preparingCamera
+        case .scanning: Texts.CameraPage.cameraRunning
+        case .failed: Texts.CameraPage.cameraUnavailable
+        }
     }
 
     func configure(service: GestureRecognitionServiceProtocol) {
         guard recognitionService == nil else { return }
 
         recognitionService = service
-        cameraProvider.onFailure = { [weak self] error in
-            guard let self, self.isScanning else { return }
-            let failure: CameraObservation.Failure
-            switch self.cameraProvider.authorizationStatus {
-            case .denied: failure = .denied
-            case .restricted: failure = .restricted
-            default: failure = .unavailable
-            }
-            self.fail(error, reason: failure)
-        }
+    }
+
+    func updateActivity(_ phase: ScenePhase) {
+        cameraProvider.setActive(phase == .active)
+        guard phase != .active, practice.activeAttempt != nil else { return }
+        // The permission prompt itself can take focus. No camera can start
+        // underneath it, and entering the background cancels even this request.
+        if phase == .inactive && cameraProvider.isAwaitingPermission { return }
+        fail(CameraFrameProviderError.interrupted)
     }
 
     // Keep capture and the last visible feedback intact. Invalidate both an
@@ -86,33 +107,41 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
 
     func toggleScanning() {
         guard !isRecognitionPaused else { return }
-        isScanning ? stop() : start()
+        practice.activeAttempt == nil ? start() : stop()
     }
 
     func start() {
-        guard let recognitionService, !isRecognitionPaused, !isScanning, !isPreparing, !isStopping else { return }
+        guard let recognitionService, cameraProvider.isActive, !isRecognitionPaused,
+              practice.activeAttempt == nil, !isStopping else { return }
 
         recognitionGeneration += 1
         let generation = recognitionGeneration
-        practice.begin()
-        isPreparing = true
+        let attempt = practice.begin()
+        result = nil
         errorMessage = nil
         feedback = Texts.CameraPage.preparingCamera
 
-        Task {
-            guard recognitionGeneration == generation else { return }
+        Task { [weak self] in
+            guard let self, recognitionGeneration == generation else { return }
             do {
                 try await recognitionService.startSession(target: targetGesture)
                 guard recognitionGeneration == generation else { return }
-                isPreparing = false
-                isScanning = true
-                if generation > 1 { nextFrameAt = .now }
-                feedback = Texts.CameraPage.liveAnalyzing
+                cameraProvider.onReady = { [weak self] in
+                    guard let self, self.recognitionGeneration == generation,
+                          self.isPreparing, self.cameraProvider.isActive else { return }
+                    self.practice.cameraReady(for: attempt)
+                    if generation > 1 { self.nextFrameAt = .now }
+                    self.feedback = Texts.CameraPage.liveAnalyzing
+                }
+                cameraProvider.onFailure = { [weak self] error in
+                    guard let self, self.recognitionGeneration == generation else { return }
+                    self.fail(error)
+                }
                 cameraProvider.frameHandler = makeFrameHandler(generation: generation)
                 startCamera(cameraProvider)
             } catch {
                 guard recognitionGeneration == generation else { return }
-                fail(error, reason: .unavailable)
+                fail(error)
             }
         }
     }
@@ -124,24 +153,38 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
         }
     }
 
-    private func fail(_ error: Error, reason: CameraObservation.Failure) {
-        guard let attempt = practice.activeAttempt else { return }
-        practice.receive(CameraObservation(attemptID: attempt.id, evidence: .unavailable(reason))) { _ in }
-        invalidateRecognition()
+    private func fail(_ error: Error) {
+        guard practice.activeAttempt != nil else { return }
+        let reason: CameraObservation.Failure
+        switch error as? CameraFrameProviderError {
+        case .permissionDenied: reason = .denied
+        case .restricted: reason = .restricted
+        case .interrupted: reason = .interrupted
+        default: reason = .unavailable
+        }
+        invalidateRecognition(failure: reason)
+        cameraProvider.stop()
         errorMessage = error.localizedDescription
         feedback = error.localizedDescription
     }
 
-    private func invalidateRecognition() {
+    private func invalidateRecognition(failure: CameraObservation.Failure? = nil) {
         recognitionGeneration += 1
         processingFrame = nil
+        nextFrameAt = nil
         currentResultID = nil
+        result = nil
         cameraProvider.frameHandler = nil
-        practice.cancel()
-        if isPreparing || isScanning { recognitionService?.stopSession() }
-        isScanning = false
-        isPreparing = false
-        feedback = result == nil ? Texts.CameraPage.initialFeedback : feedback
+        cameraProvider.onReady = nil
+        cameraProvider.onFailure = nil
+        guard let attempt = practice.activeAttempt else { return }
+        if let failure {
+            practice.receive(CameraObservation(attemptID: attempt.id, evidence: .unavailable(failure))) { _ in }
+        } else {
+            practice.cancel()
+        }
+        recognitionService?.stopSession()
+        feedback = Texts.CameraPage.initialFeedback
     }
 
     func stop() {
@@ -169,21 +212,6 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
               let attempt = practice.activeAttempt else { return }
         let event = CameraObservation(attemptID: attempt.id, evidence: result.cameraEvidence)
         practice.receive(event, onAccepted: onAccepted)
-    }
-
-    func runFallbackRecognition() {
-        guard let recognitionService, !isPreparing, !isRecognitionPaused, !isStopping else { return }
-
-        isPreparing = true
-        feedback = Texts.CameraPage.analyzing
-
-        let generation = recognitionGeneration
-        Task {
-            let fallbackResult = await recognitionService.recognize(target: targetGesture)
-            guard recognitionGeneration == generation else { return }
-            isPreparing = false
-            apply(fallbackResult)
-        }
     }
 
     func handle(sampleBuffer: CMSampleBuffer, receivedAt: ContinuousClock.Instant) {
