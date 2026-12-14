@@ -2,7 +2,7 @@ import LearningDomain
 import Testing
 @testable import ASLearner
 
-// These tests reproduce prototype defects. Replace the affected expectations when each defect is fixed.
+// A01–A03 reproduce prototype defects. A04 now guards the answer key fixed in KAN-19.
 @MainActor
 struct BaselineRegressionTests {
     private let awards = GamificationService(progressService: .init())
@@ -104,8 +104,8 @@ struct BaselineRegressionTests {
         #expect(boundary.confidence >= config.exerciseCompletionThreshold)
     }
 
-    @Test("A04 · A synthetic draft replaces the source key and repeats a distractor")
-    func draftReplacesAnswerKey() async throws {
+    @Test("A04 · A synthetic draft cannot replace the source key or repeat a distractor")
+    func draftPreservesAnswerKey() async throws {
         let gesture = GestureRepository.gesture(for: .yes)
         func executionQuestion(using runtime: LlamaCppRuntimeProtocol) async throws -> QuizQuestion {
             let generator = AdaptiveQuizGenerationService(localLLMService: LlamaCppLocalLLMService(runtime: runtime))
@@ -124,13 +124,15 @@ struct BaselineRegressionTests {
              "wrongAnswers":["\(distractor)"], "hint":"Вспомните движение руки."}
             """)
         let generated = try await executionQuestion(using: draft)
-        #expect(generated.correctAnswer?.title == falseKey)
+        #expect(generated.correctAnswer?.title == gesture.executionDescription)
+        #expect(generated.answers.filter(\.isCorrect).count == 1)
+        #expect(Set(generated.answers.map(\.title)) == Set(fallback.answers.map(\.title)))
         #expect(generated.answers.count == 4)
-        #expect(generated.answers.filter { $0.title == distractor }.count == 2)
+        #expect(generated.answers.filter { $0.title == distractor }.count == 1)
     }
 }
 
-private struct FixedDraftRuntime: LlamaCppRuntimeProtocol {
+struct FixedDraftRuntime: LlamaCppRuntimeProtocol {
     let response: String
 
     nonisolated func complete(prompt: String, options: LlamaCppGenerationOptions) async throws -> String {

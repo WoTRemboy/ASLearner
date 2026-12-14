@@ -32,20 +32,22 @@ jobs:
           echo "SIMULATOR_ID=$simulator" >> "$GITHUB_ENV"
           xcrun simctl boot "$simulator"
 
-      - name: Build LearningDomain and LearningProgress and test all package libraries
+      - name: Build non-UI targets and test all package libraries
         working-directory: Packages/ASLearnerKit
         run: |
           xcrun simctl bootstatus "$SIMULATOR_ID" -b
           swift build --target LearningDomain
           swift build --target LearningProgress
+          swift build --target QuizGeneration
           xcodebuild -scheme ASLearnerKit-Package \
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Package.xcresult" test
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Package.xcresult" \
             | jq -e '.passedTests > 0 and .failedTests == 0 and .skippedTests == 0'
+          expected=$(swift package dump-package | jq -ce '[.targets[] | select(.type == "test") | .name] | select(length > 0)')
           xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/Package.xcresult" \
-            | jq -e '[.. | objects | select(.nodeType == "Unit test bundle" and .result == "Passed") | .name]
-              | contains(["LearningDomainTests", "LearningProgressTests", "InformationScreensTests"])'
+            | jq -e --argjson expected "$expected" '[.. | objects | select(.nodeType == "Unit test bundle" and .result == "Passed") | .name]
+              | contains($expected)'
 
       - name: Resolve pinned Swift packages
         run: |

@@ -2,7 +2,7 @@
 
 **Required outcome** — ASLearner has independently compiled modules with explicit dependencies. The application can change how it presents a lesson without changing how it recognises signs or awards experience.
 
-**Current build** — The app links three [ASLearnerKit libraries](../Packages/ASLearnerKit/Package.swift). [InformationScreens](Testing/KAN-13.md) presents instructions. [LearningDomain](Testing/KAN-17.md) defines shared study values and attempt contracts. [LearningProgress](Testing/KAN-18.md) depends on LearningDomain and computes rewards, streaks and step availability. The feature targets and quiz generator remain planned.
+**Current build** — See the [ASLearnerKit manifest](../Packages/ASLearnerKit/Package.swift). [InformationScreens](Testing/KAN-13.md) presents instructions. [LearningDomain](Testing/KAN-17.md) defines shared study values and attempt contracts. [LearningProgress](Testing/KAN-18.md) depends on LearningDomain and computes rewards, streaks and step availability. See the extraction notes below for the other targets. LearningFeature remains planned.
 
 The [requirements baseline](Requirements/README.md) defines the Russian Sign Language training scope. Start with [the migration plan](MigrationPlan.md) for the first change and its acceptance criteria.
 
@@ -27,6 +27,8 @@ This design applies the placement's engineering principles. It uses ASLearner's 
 ## Package dependencies
 
 The app resolves [SwiftUIPager and MediaPipe](../ASLearner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) directly. A second local package, [LlamaRuntime](../Packages/LlamaRuntime/Package.swift), pins the binary archive and exports the `llama` module. Both ML runtimes stay outside ASLearnerKit. Its libraries build without downloading the app dependencies.
+
+[QuizGeneration](Testing/KAN-19.md) uses LearningDomain to assemble and check questions. Only the app links llama.cpp, loads the optional weights and shuffles the choices.
 
 ## Proposed build graph
 

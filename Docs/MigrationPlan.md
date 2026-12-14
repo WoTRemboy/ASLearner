@@ -1,6 +1,6 @@
 # Migrating ASLearner to Swift modules
 
-**Status** — [MOD-00](Testing/KAN-12.md) established the baseline. [MOD-01](Testing/KAN-13.md) covers the first extraction and its verification. [MOD-02](Testing/KAN-17.md) adds the shared domain and verifies data compatibility. [MOD-03A](Testing/KAN-18.md) extracts progression rules. MOD-03B, MOD-03C and the [feature integrations](Architecture.md) remain planned.
+**Status** — [MOD-00](Testing/KAN-12.md) established the baseline. [MOD-01](Testing/KAN-13.md) covers the first extraction and its verification. [MOD-02](Testing/KAN-17.md) adds the shared domain and verifies data compatibility. [MOD-03A](Testing/KAN-18.md) extracts progression rules. The linked verification notes below track the independent extractions. [LearningFeature integration](Architecture.md) remains planned.
 
 The first deliverable is a working instruction screen shared by theory and practice, built in its own target. The first release should preserve existing lesson behaviour. Changes to scoring, recognition and layout each need independent evidence so that a regression can be traced to one change.
 
@@ -57,6 +57,8 @@ Package design and isolated checks can proceed while the host is blocked. Keep a
 | IS-3 | A long explanation can scroll. Actions remain accessible at large text sizes and narrow widths. | Inspect both width variants and navigate with VoiceOver. Check the final line and the last action. |
 | IS-4 | One user choice produces one result. A cancelled dismissal never advances the lesson. | Test action delivery and the host transition. If no modal consumer exists, record modal checks as deferred. |
 | IS-5 | Rendering or dismissing a reference leaves rewards, recognition history and camera state unchanged. | Use a host test with observable callbacks and compare progress before and after. |
+
+[MOD-03B verification](Testing/KAN-19.md) covers injected drafts and the host fallback comparison.
 
 ## Separate behaviour changes
 
