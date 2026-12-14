@@ -31,12 +31,13 @@ def simulator(udid):
 
 
 def check_dependencies():
-    manifest = ROOT / "Pods/Manifest.lock"
-    if not manifest.is_file() or manifest.read_bytes() != (ROOT / "Podfile.lock").read_bytes():
-        raise SystemExit("Pods are missing or stale. Run pod install --deployment.")
-    for path in ("llama.xcframework/Info.plist", "ASLearner/Resources/Models/gesture_recognizer.task"):
+    for path in (
+        "ASLearner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+        "Packages/LlamaRuntime/Package.swift",
+        "ASLearner/Resources/Models/gesture_recognizer.task",
+    ):
         if not (ROOT / path).is_file():
-            raise SystemExit(f"Missing {path}. Follow Docs/Testing/KAN-12.md before building.")
+            raise SystemExit(f"Missing {path}. Follow Docs/ContinuousIntegration.md before building.")
 
 
 def main():
@@ -49,7 +50,7 @@ def main():
     output = Path(tempfile.mkdtemp(prefix="ASLearner-tests-"))
     print(f"Local build logs and test results: {output}", flush=True)
     derived = args.derived_data.resolve() if args.derived_data else output / "DerivedData"
-    common = ["xcodebuild", "-workspace", "ASLearner.xcworkspace", "-scheme", "ASLearner",
+    common = ["xcodebuild", "-project", "ASLearner.xcodeproj", "-scheme", "ASLearner",
               "-derivedDataPath", str(derived)]
 
     bundle = output / "Tests.xcresult"

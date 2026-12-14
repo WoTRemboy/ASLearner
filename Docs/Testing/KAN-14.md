@@ -20,7 +20,7 @@ The initial instruction and the help sheet use [the same reference](../../ASLear
 
 ## KAN-16 · Verification
 
-Checked with Xcode 27.2, iPhone 17 simulator, iOS 26.5. Use the [baseline setup](KAN-12.md) and the [package and workspace commands](KAN-13.md#ac1--build-the-package-and-host).
+Checked with Xcode 27.2, iPhone 17 simulator, iOS 26.5. Use the [current package and app commands](../ContinuousIntegration.md#run-locally).
 
 - **AC1 passed.** The package passed three standalone tests. The workspace built unsigned Release and Debug and passed 22 hosted tests. [PracticeHelpTests](../../ASLearnerTests/PracticeHelpTests.swift) covers the illustrated reference for “Yes” and the explicit fallback for the synthetic “Please” example. The existing bundle tests cover all four mapped diagrams.
 - **AC2 passed in simulation.** The tests check idle and active attempts, repeated opening, stale dismissal IDs, a prediction held across dismissal, a frame queued behind the sheet, a fresh accepted result, the preparation guard and an intentional stop. The recognition spy receives a synthetic buffer. No real video is required.

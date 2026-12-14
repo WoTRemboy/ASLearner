@@ -1,3 +1,5 @@
+import CoreMedia
+import CoreVideo
 import Foundation
 import SwiftUI
 import Testing
@@ -20,10 +22,40 @@ struct AppBundleTests {
         #expect(model != nil)
     }
 
-    @Test func bundledRecognizerStartsWithoutCapturingFrames() async throws {
+    @Test func bundledRecognizerProcessesBlankVideoWithoutCameraAccess() async throws {
         let recognizer = MediaPipeGestureRecognitionService()
         defer { recognizer.stopSession() }
         try await recognizer.startSession(target: .yes)
+
+        // A failed adapter returns nil. A processed empty image returns a result
+        // with no detection. Exercise the real video path at two timestamps.
+        for milliseconds: Int64 in [1_000, 1_033] {
+            let frame = try blankFrame(at: milliseconds)
+            let result = await recognizer.recognize(frame: frame, target: .yes)
+            let observation = try #require(result)
+            #expect(observation.status == .notDetected)
+        }
+    }
+
+    private func blankFrame(at milliseconds: Int64) throws -> GestureRecognitionFrame {
+        var buffer: CVPixelBuffer?
+        let status = CVPixelBufferCreate(nil, 128, 128, kCVPixelFormatType_32BGRA, nil, &buffer)
+        try #require(status == kCVReturnSuccess)
+        let pixels = try #require(buffer)
+        do {
+            let lock = CVPixelBufferLockBaseAddress(pixels, [])
+            try #require(lock == kCVReturnSuccess)
+            defer { CVPixelBufferUnlockBaseAddress(pixels, []) }
+            let bytes = try #require(CVPixelBufferGetBaseAddress(pixels))
+            memset(bytes, 0, CVPixelBufferGetBytesPerRow(pixels) * CVPixelBufferGetHeight(pixels))
+        }
+        let format = try CMVideoFormatDescription(imageBuffer: pixels)
+        let time = CMTime(value: milliseconds, timescale: 1_000)
+        let sample = try CMSampleBuffer(
+            imageBuffer: pixels, formatDescription: format,
+            sampleTiming: CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: time, decodeTimeStamp: .invalid)
+        )
+        return GestureRecognitionFrame(sampleBuffer: sample)
     }
 
     @Test func practiceIllustrationsAndSymbolFallbackAreAvailable() throws {

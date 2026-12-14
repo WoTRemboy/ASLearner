@@ -1,6 +1,15 @@
 {
-  "originHash" : "779b6c0911bd3db6600429be0177d011474810635ec16709da3b47c4cfb7ab02",
+  "originHash" : "b6a072a352f8d28dece7e438840a1d5fdfe8b5d62049342079a030514e8eb049",
   "pins" : [
+    {
+      "identity" : "mediapipe",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/google-ai-edge/mediapipe.git",
+      "state" : {
+        "revision" : "9b967e069fed177599ddf5394df198c59215a155",
+        "version" : "1.4.0"
+      }
+    },
     {
       "identity" : "swiftuipager",
       "kind" : "remoteSourceControl",

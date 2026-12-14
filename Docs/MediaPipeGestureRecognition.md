@@ -4,16 +4,9 @@ ASLearner uses `GestureRecognitionServiceProtocol` as the boundary between Swift
 
 ## Dependency
 
-MediaPipe Gesture Recognizer for iOS is distributed through CocoaPods:
+Open `ASLearner.xcodeproj`. SwiftPM resolves the official Google [MediaPipeTasksVision product](https://github.com/google-ai-edge/mediapipe/blob/v1.4.0/Package.swift) at 1.4.0 using the [project lockfile](../ASLearner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved). The app links this product once. Xcode supplies the common framework and linker settings.
 
-```ruby
-target 'ASLearner' do
-  use_frameworks!
-  pod 'MediaPipeTasksVision'
-end
-```
-
-After installing pods, open `ASLearner.xcworkspace`.
+Run the [hosted tests](ContinuousIntegration.md#run-locally) on an Apple silicon iPhone simulator. [AppBundleTests](../ASLearnerTests/AppBundleTests.swift) starts the bundled recogniser in video mode and requires a no-detection result for two blank frames. A missing result indicates a processing failure.
 
 ## Model
 

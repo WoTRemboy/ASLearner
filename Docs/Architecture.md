@@ -24,9 +24,13 @@ This design applies the placement's engineering principles. It uses ASLearner's 
 | Progress | [LearningFlowView](../ASLearner/Features/LearningFlow/LearningFlowView.swift) awards a completed node through [MockGamificationService](../ASLearner/Services/Gamification/MockGamificationService.swift). | A node ID cannot communicate whether practice was skipped or how many quiz answers were correct. |
 | Model integration | [MediaPipe](../ASLearner/Services/GestureRecognition/MediaPipeGestureRecognitionService.swift) and [llama.cpp](../ASLearner/Services/LocalLLM/LlamaCppRuntime.swift) resolve resources through the main bundle. | Keep binary linkage and model loading in the app during the first extractions. |
 
+## Package dependencies
+
+The app resolves [SwiftUIPager and MediaPipe](../ASLearner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) directly. A second local package, [LlamaRuntime](../Packages/LlamaRuntime/Package.swift), pins the binary archive and exports the `llama` module. Both ML runtimes stay outside ASLearnerKit. Its libraries build without downloading the app dependencies.
+
 ## Proposed build graph
 
-Keep the existing application target as the composition root. Use the [local Swift package](https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages) at `Packages/ASLearnerKit/`, outside the synchronised `ASLearner/` source directory. Define each module as a [Swift Package Manager target](https://docs.swift.org/package-manager/PackageDescription/PackageDescription.html) and expose library products for app clients. One manifest keeps the dependency graph reviewable in one place. Add targets as their first consumers migrate.
+Keep the existing application target as the composition root. Use the [local Swift package](https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages) at `Packages/ASLearnerKit/`, outside the synchronised `ASLearner/` source directory. Define each module as a [Swift Package Manager target](https://docs.swift.org/package-manager/PackageDescription/PackageDescription.html) and expose library products for app clients. One manifest keeps the first-party feature graph in one place. Add targets as their first consumers migrate.
 
 Arrows point from each consumer to its direct dependency. The graph shows first-party production targets after migration. Tests and third-party libraries are omitted.
 

@@ -2,7 +2,7 @@
 
 [MOD-00](../Backlog/Items.md#mod-00) · [NFR-13](../Requirements/NonFunctional.md) · [Audit A01–A04 and A09](../Audits/01-Prototype.md) · [CI](../ContinuousIntegration.md)
 
-This is the reference for the first screen extraction. The defect tests deliberately describe the prototype. A green run can reproduce a wrong award or a wrong answer key. Pair each product fix with a new expectation for the approved behaviour.
+This is the historical reference for the first screen extraction. For current build commands, use [the SwiftPM setup](../ContinuousIntegration.md#run-locally). The defect tests deliberately describe the prototype. A green run can reproduce a wrong award or a wrong answer key. Pair each product fix with a new expectation for the approved behaviour.
 
 ## AC1 · Toolchain and inputs
 
@@ -10,8 +10,8 @@ Recorded on 14 December 2026 against the app at [daec728](https://github.com/WoT
 
 - Apple Silicon, macOS 27.2.1, Xcode 27.2 (27B52), iOS SDK 27.2, deployment target 26.0. Tests ran on iPhone 17, iOS **26.5**. There was also a 27.0 runtime. Selecting the latest OS would change the test.
 - Open `ASLearner.xcworkspace`. The shared `ASLearner` scheme builds the app and hosts `ASLearnerTests` (Swift Testing). The other schemes were `MediaPipeTasksCommon`, `MediaPipeTasksVision`, `Pods-ASLearner` and `SwiftUIPager`. Link the MediaPipe graph in the host only.
-- [Podfile.lock](../../Podfile.lock) pins CocoaPods 1.16.2 and MediaPipeTasksVision / MediaPipeTasksCommon 0.10.35. The [workspace lock](../../ASLearner.xcworkspace/xcshareddata/swiftpm/Package.resolved) pins SwiftUIPager 2.5.0 at `4ddc04c801aac143090bb14cf26603a3bf9c74cb`.
-- **Required at link time** — `llama.xcframework` from [llama.cpp b6000](https://github.com/ggml-org/llama.cpp/releases/tag/b6000). The archive digest below matches [iOS CI](../../.github/workflows/ios.yml).
+- [Podfile.lock](https://github.com/WoTRemboy/ASLearner/blob/009a7fadbebb0423644818e98024686f6334421b/Podfile.lock) pins CocoaPods 1.16.2 and MediaPipeTasksVision / MediaPipeTasksCommon 0.10.35. The [workspace lock](https://github.com/WoTRemboy/ASLearner/blob/009a7fadbebb0423644818e98024686f6334421b/ASLearner.xcworkspace/xcshareddata/swiftpm/Package.resolved) pins SwiftUIPager 2.5.0 at `4ddc04c801aac143090bb14cf26603a3bf9c74cb`.
+- **Required at link time** — `llama.xcframework` from [llama.cpp b6000](https://github.com/ggml-org/llama.cpp/releases/tag/b6000). The archive digest below matches [the original CI workflow](https://github.com/WoTRemboy/ASLearner/blob/009a7fadbebb0423644818e98024686f6334421b/.github/workflows/ios.yml).
 - **Required for recognition** — the tracked `ASLearner/Resources/Models/gesture_recognizer.task`, introduced in [3952615](https://github.com/WoTRemboy/ASLearner/commit/3952615e73c97c1ab4c3692b33d17d0f0d8fa6ad). Its 8,373,440 bytes matched the [Google MediaPipe float16 v1 artifact](https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task) byte for byte. [Model limitations](../MediaPipeGestureRecognition.md#model) apply.
 - **Optional for generation** — `Qwen3-0.6B-Q8_0.gguf` in the app bundle. [AppContainer](../../ASLearner/Core/AppContainer.swift) uses the unavailable runtime when loading fails. The local service falls back to templates. Never commit weights or infer real inference from the loading screen.
 
