@@ -7,11 +7,14 @@ let package = Package(
     // Native SwiftPM builds of LearningDomain need Swift concurrency.
     platforms: [.iOS(.v26), .macOS(.v10_15)],
     products: [
+        .library(name: "QuizGeneration", targets: ["QuizGeneration"]),
         .library(name: "LearningDomain", targets: ["LearningDomain"]),
         .library(name: "LearningProgress", targets: ["LearningProgress"]),
         .library(name: "InformationScreens", targets: ["InformationScreens"])
     ],
     targets: [
+        .target(name: "QuizGeneration", dependencies: ["LearningDomain"]),
+        .testTarget(name: "QuizGenerationTests", dependencies: ["QuizGeneration", "LearningDomain"]),
         .target(name: "LearningDomain"),
         .testTarget(name: "LearningDomainTests", dependencies: ["LearningDomain"]),
         .target(name: "LearningProgress", dependencies: ["LearningDomain"]),

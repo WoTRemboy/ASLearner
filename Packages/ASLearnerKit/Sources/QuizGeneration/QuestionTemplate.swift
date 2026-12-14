@@ -1,0 +1,188 @@
+import Foundation
+import LearningDomain
+
+struct QuestionTemplate {
+    let question: QuizQuestion
+    let material: QuizStudyMaterial?
+
+    static func select(
+        gestures: [QuizGesture], materials: [QuizStudyMaterial], mistakes: [QuizMistakeRecord], now: Date
+    ) -> [QuestionTemplate] {
+        let target = min(5, max(3, gestures.count + materials.count + min(2, mistakes.count)))
+        var selected: [QuestionTemplate] = []
+
+        func append(_ candidate: QuestionTemplate) {
+            let question = candidate.question
+            let titles = Set(question.answers.map { key($0.title) })
+            guard selected.count < target, !titles.contains(""), titles.count == question.answers.count,
+                  let correct = question.correctAnswer, !selected.contains(where: { item in
+                      key(item.question.prompt) == key(question.prompt) ||
+                      key(item.question.correctAnswer?.title ?? "") == key(correct.title) ||
+                      Set(item.question.answers.map { key($0.title) }) == titles
+                  }) else { return }
+            selected.append(candidate)
+        }
+
+        func priority(_ mistake: QuizMistakeRecord) -> Double {
+            Double(mistake.attempts) + max(0, 1 - now.timeIntervalSince(mistake.lastMistakeDate) / 86_400)
+        }
+
+        for mistake in mistakes.sorted(by: { priority($0) > priority($1) }) {
+            guard selected.count < 2 else { break }
+            if let type = mistake.gesture {
+                guard let gesture = gestures.first(where: { $0.type == type }) else { continue }
+                append(gestureTemplate(gesture, area: mistake.knowledgeArea, review: mistake))
+            } else if let material = materials.first(where: {
+                $0.area == mistake.knowledgeArea && (mistake.sourceNodeID == nil || mistake.sourceNodeID == $0.id)
+            }) {
+                append(theoryTemplate(material, review: true))
+            }
+        }
+        for material in materials where selected.count < target {
+            append(theoryTemplate(material, review: false))
+        }
+        for area in [QuizKnowledgeArea.gestureExecution, .gestureMeaning, .cameraFraming] {
+            for gesture in gestures where selected.count < target {
+                append(gestureTemplate(gesture, area: area))
+            }
+        }
+        return selected
+    }
+
+    private init(
+        type: QuizType,
+        prompt: String,
+        correct: String,
+        distractors: [String],
+        hint: String,
+        gesture: GestureType?,
+        material: QuizStudyMaterial? = nil,
+        area: QuizKnowledgeArea,
+        sourceNodeID: String?
+    ) {
+        self.material = material
+        question = QuizQuestion(
+            type: type, prompt: prompt, gesture: gesture,
+            answers: [QuizAnswer(title: correct, isCorrect: true)] +
+                distractors.map { QuizAnswer(title: $0, isCorrect: false) },
+            hint: hint, knowledgeArea: area, sourceNodeID: sourceNodeID
+        )
+    }
+
+    private static func theoryTemplate(_ material: QuizStudyMaterial, review: Bool) -> QuestionTemplate {
+        QuestionTemplate(
+            type: .theory,
+            prompt: review ? "Как исправить ошибку по теме «\(material.title)»?"
+                : "Какое утверждение верно по теме «\(material.title)»?",
+            correct: material.keyFacts.first ?? material.summary,
+            distractors: theoryDistractors(for: material),
+            hint: material.summary,
+            gesture: nil, material: material, area: material.area, sourceNodeID: material.id
+        )
+    }
+
+    private static let meanings: [(type: GestureType, text: String)] = [
+        (.yes, "Чтобы подтвердить согласие или ответить утвердительно."),
+        (.no, "Чтобы вежливо показать отрицательный ответ или отказ."),
+        (.hello, "Чтобы начать общение и поприветствовать собеседника."),
+        (.thankYou, "Чтобы выразить благодарность после помощи или ответа.")
+    ]
+
+    private static func gestureTemplate(
+        _ gesture: QuizGesture, area: QuizKnowledgeArea, review: QuizMistakeRecord? = nil
+    ) -> QuestionTemplate {
+        let prefix = review == nil ? "" : "В прошлый раз здесь была ошибка. "
+        switch area {
+        case .gestureExecution, .signLanguageBasics:
+            return QuestionTemplate(
+                type: .chooseGesture,
+                prompt: prefix + "Что лучше всего описывает механику жеста «\(gesture.name)»?",
+                correct: gesture.executionDescription,
+                distractors: executionDistractors(for: gesture),
+                hint: "Вспомните форму ладони и направление движения.",
+                gesture: gesture.type, area: .gestureExecution, sourceNodeID: review?.sourceNodeID
+            )
+        case .gestureMeaning:
+            return QuestionTemplate(
+                type: .chooseTranslation,
+                prompt: prefix + "В какой ситуации уместно использовать жест «\(gesture.name)»?",
+                correct: meanings.first { $0.type == gesture.type }?.text
+                    ?? "Чтобы передать значение «\(gesture.name)» в коротком сообщении.",
+                distractors: meanings.filter { $0.type != gesture.type }.prefix(3).map { $0.text },
+                hint: "Подумайте о коммуникативной задаче жеста.",
+                gesture: gesture.type, area: .gestureMeaning, sourceNodeID: review?.sourceNodeID
+            )
+        case .cameraFraming:
+            return QuestionTemplate(
+                type: .theory,
+                prompt: prefix + "Что важно для распознавания жеста «\(gesture.name)» камерой?",
+                correct: "Держать руку в кадре и выполнять движение плавно.",
+                distractors: [
+                    "Убрать руку из кадра во время движения.",
+                    "Делать жест рывками как можно быстрее.",
+                    "Закрыть ладонь второй рукой."
+                ],
+                hint: "Камере нужны видимая ладонь, спокойный темп и ровное освещение.",
+                gesture: gesture.type, area: .cameraFraming, sourceNodeID: review?.sourceNodeID
+            )
+        }
+    }
+
+    private static func executionDistractors(for gesture: QuizGesture) -> [String] {
+        switch gesture.type {
+        case .yes:
+            [
+                "Раскрыть ладонь и отвести её от лба наружу.",
+                "Свести два пальца с большим пальцем несколько раз.",
+                "Коснуться подбородка пальцами и отвести руку вперёд."
+            ]
+        case .no:
+            [
+                "Сжать кулак и качнуть им вверх-вниз.",
+                "Положить ладонь на грудь и сделать круг.",
+                "Поднять большой, указательный и мизинец."
+            ]
+        case .hello:
+            [
+                "Сжать кулак и качнуть им как кивок.",
+                "Коснуться подбородка и отвести руку вперёд.",
+                "Провести ладонью от губ вниз к другой ладони."
+            ]
+        case .thankYou:
+            [
+                "Открыть ладонь у лба и отвести её наружу.",
+                "Дважды свести указательный и средний пальцы с большим.",
+                "Как будто перенести информацию с ладони ко лбу."
+            ]
+        default:
+            [
+                "Спрятать ладонь за корпусом во время движения.",
+                "Выполнить жест другой формой руки без нужного движения.",
+                "Сделать случайный взмах без фиксированной формы ладони."
+            ]
+        }
+    }
+
+    private static func theoryDistractors(for material: QuizStudyMaterial) -> [String] {
+        switch material.area {
+        case .cameraFraming:
+            [
+                "Руки можно держать за пределами кадра.",
+                "Контровой свет всегда повышает точность.",
+                "Резкие движения помогают камере лучше распознавать жест."
+            ]
+        case .signLanguageBasics:
+            [
+                "Жестовый язык передаёт смысл только пальцами.",
+                "Контекст не влияет на запоминание жеста.",
+                "Практику лучше откладывать до конца всего курса."
+            ]
+        case .gestureMeaning, .gestureExecution:
+            [
+                "Движение жеста не связано со смыслом.",
+                "Описание выполнения можно игнорировать.",
+                "Все жесты выполняются одинаковой формой ладони."
+            ]
+        }
+    }
+}

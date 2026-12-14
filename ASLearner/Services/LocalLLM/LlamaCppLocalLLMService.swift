@@ -97,8 +97,8 @@ struct LlamaCppLocalLLMService: LocalLLMServiceProtocol {
         Question type: \(request.quizType.rawValue)
         Target gesture: \(targetGesture?.englishName ?? "none")
         Russian meaning: \(targetGesture?.russianName ?? "none")
-        Source correct answer idea: \(request.correctAnswer)
-        Source wrong answer ideas: \(wrongAnswers)
+        Source correct answer: \(request.correctAnswer)
+        Source wrong answers: \(wrongAnswers)
         Gesture execution: \(targetGesture?.executionDescription ?? "none")
         Theory material: \(material?.title ?? "none") — \(material?.summary ?? "none")
         Key facts: \(material?.keyFacts.joined(separator: "; ") ?? "none")
@@ -114,10 +114,9 @@ struct LlamaCppLocalLLMService: LocalLLMServiceProtocol {
         - Generate a meaningful learning question about gesture mechanics, hand position, camera framing, theory, or a previous mistake.
         - Do not ask to choose a gesture name from a list of gesture names.
         - Do not make the correct answer a single word like "Да", "Нет", "Привет", or "Спасибо".
-        - The correct answer must be based on the source correct answer idea.
-        - Wrong answers must be plausible but clearly incorrect according to the lesson material.
+        - Copy the source correct answer and all three source wrong answers exactly.
+        - Only rephrase the prompt and hint. Keep both consistent with the source answers.
         - The hint must help recall the principle or movement, not reveal the exact answer.
-        - Keep each answer under 90 characters.
         - No markdown.
         """
     }

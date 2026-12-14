@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		18A431232FE35121000AA101 /* QuizGeneration in Frameworks */ = {isa = PBXBuildFile; productRef = 18A431222FE35121000AA101 /* QuizGeneration */; };
 		18A4311D2FE35121000AA101 /* InformationScreens in Frameworks */ = {isa = PBXBuildFile; productRef = 18A4311C2FE35121000AA101 /* InformationScreens */; };
 		18A4311F2FE35121000AA101 /* LearningDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 18A4311E2FE35121000AA101 /* LearningDomain */; };
 		18A431212FE35121000AA101 /* LearningProgress in Frameworks */ = {isa = PBXBuildFile; productRef = 18A431202FE35121000AA101 /* LearningProgress */; };
@@ -55,6 +56,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				18A431232FE35121000AA101 /* QuizGeneration in Frameworks */,
 				18A4311D2FE35121000AA101 /* InformationScreens in Frameworks */,
 				18A4311F2FE35121000AA101 /* LearningDomain in Frameworks */,
 				18A431212FE35121000AA101 /* LearningProgress in Frameworks */,
@@ -135,6 +137,7 @@
 			);
 			name = ASLearner;
 			packageProductDependencies = (
+				18A431222FE35121000AA101 /* QuizGeneration */,
 				18A4311C2FE35121000AA101 /* InformationScreens */,
 				18A4311E2FE35121000AA101 /* LearningDomain */,
 				18A431202FE35121000AA101 /* LearningProgress */,
@@ -539,6 +542,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		18A431222FE35121000AA101 /* QuizGeneration */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */;
+			productName = QuizGeneration;
+		};
 		18A4311C2FE35121000AA101 /* InformationScreens */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */;
