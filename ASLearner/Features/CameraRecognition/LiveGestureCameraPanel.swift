@@ -15,6 +15,7 @@ struct LiveGestureCameraPanel: View {
 
     init(
         gesture: GestureModel,
+        recognitionViewModel: LiveGestureRecognitionViewModel? = nil,
         stopRequest: Int = 0,
         onRecognized: @escaping () -> Void,
         onStopCompleted: @escaping () -> Void = {}
@@ -23,7 +24,9 @@ struct LiveGestureCameraPanel: View {
         self.stopRequest = stopRequest
         self.onRecognized = onRecognized
         self.onStopCompleted = onStopCompleted
-        _recognitionViewModel = StateObject(wrappedValue: LiveGestureRecognitionViewModel(targetGesture: gesture.type))
+        _recognitionViewModel = StateObject(
+            wrappedValue: recognitionViewModel ?? LiveGestureRecognitionViewModel(targetGesture: gesture.type)
+        )
     }
 
     var body: some View {
@@ -168,6 +171,7 @@ struct LiveGestureCameraPanel: View {
 
     private func handleRecognitionResult(_ result: GestureRecognitionResult?) {
         guard let result,
+              recognitionViewModel.currentResultID == result.id,
               result.status == .recognized,
               result.confidence >= completionConfidenceThreshold,
               !didNotifyRecognized else {

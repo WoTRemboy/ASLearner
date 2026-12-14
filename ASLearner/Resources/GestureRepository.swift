@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 enum GestureRepository {
     static let gestures: [GestureModel] = [

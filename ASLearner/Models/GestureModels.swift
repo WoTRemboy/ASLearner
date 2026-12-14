@@ -1,19 +1,5 @@
 import Foundation
-
-enum GestureType: String, CaseIterable, Identifiable, Hashable, Codable {
-    case yes
-    case no
-    case hello
-    case thankYou
-    case please
-    case help
-    case good
-    case bad
-    case iLoveYou
-    case learn
-
-    var id: String { rawValue }
-}
+import LearningDomain
 
 enum GestureDifficulty: String, CaseIterable {
     case beginner = "Начальный"

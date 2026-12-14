@@ -1,26 +1,30 @@
 import Foundation
 import Combine
+import LearningDomain
+import LearningProgress
 
 final class AppViewModel: ObservableObject {
     let container: AppContainer
     let gestures: [GestureModel]
     let lessons: [LessonModel]
+    private let defaults: UserDefaults
 
     @Published var hasCompletedOnboarding: Bool {
         didSet {
-            UserDefaults.standard.set(hasCompletedOnboarding, forKey: Texts.UserDefaults.skipOnboarding)
+            defaults.set(hasCompletedOnboarding, forKey: Texts.UserDefaults.skipOnboarding)
         }
     }
     @Published var progress: UserProgressModel
     @Published var latestUpdate: GamificationUpdate?
 
-    init(container: AppContainer = .demo) {
+    init(container: AppContainer = .demo, defaults: UserDefaults = .standard) {
         self.container = container
+        self.defaults = defaults
         self.gestures = GestureRepository.gestures
         self.lessons = GestureRepository.lessons
-        self.hasCompletedOnboarding = UserDefaults.standard.bool(forKey: Texts.UserDefaults.skipOnboarding)
+        self.hasCompletedOnboarding = defaults.bool(forKey: Texts.UserDefaults.skipOnboarding)
         self.progress = .demo
-        self.progress.quizMistakes = Self.loadPersistedQuizMistakes()
+        self.progress.quizMistakes = Self.loadPersistedQuizMistakes(from: defaults)
     }
 
     var achievements: [AchievementModel] {
@@ -155,11 +159,11 @@ final class AppViewModel: ObservableObject {
 
     private func persistQuizMistakes() {
         guard let data = try? JSONEncoder().encode(progress.quizMistakes) else { return }
-        UserDefaults.standard.set(data, forKey: Texts.UserDefaults.quizMistakes)
+        defaults.set(data, forKey: Texts.UserDefaults.quizMistakes)
     }
 
-    private static func loadPersistedQuizMistakes() -> [QuizMistakeRecord] {
-        guard let data = UserDefaults.standard.data(forKey: Texts.UserDefaults.quizMistakes),
+    private static func loadPersistedQuizMistakes(from defaults: UserDefaults) -> [QuizMistakeRecord] {
+        guard let data = defaults.data(forKey: Texts.UserDefaults.quizMistakes),
               let mistakes = try? JSONDecoder().decode([QuizMistakeRecord].self, from: data) else {
             return []
         }

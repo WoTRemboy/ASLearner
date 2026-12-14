@@ -1,6 +1,6 @@
 # Migrating ASLearner to Swift modules
 
-**Status** — Proposed implementation sequence. All stages are pending. The [architecture](Architecture.md) defines the desired dependencies. This plan applies to the first-party code at `ca964cf`.
+**Status** — [MOD-00](Testing/KAN-12.md) established the baseline. [MOD-01](Testing/KAN-13.md) covers the first extraction and its verification. [MOD-02](Testing/KAN-17.md) adds the shared domain and verifies data compatibility. [MOD-03A](Testing/KAN-18.md) extracts progression rules. MOD-03B, MOD-03C and the [feature integrations](Architecture.md) remain planned.
 
 The first deliverable is a working instruction screen shared by theory and practice, built in its own target. The first release should preserve existing lesson behaviour. Changes to scoring, recognition and layout each need independent evidence so that a regression can be traced to one change.
 
@@ -35,10 +35,10 @@ For MOD-01, run requirements analysis, architecture review and test design in pa
 
 ## MOD-00 · Establish a baseline
 
-1. Use [ASLearner.xcworkspace](../ASLearner.xcworkspace/contents.xcworkspacedata) and the pinned [Podfile.lock](../Podfile.lock). Record the toolchain, destination, schemes and the exact commands that succeed. The application references `llama.xcframework` directly. A missing framework blocks linking even when the model runtime has a fallback.
-2. Inventory the app's `gesture_recognizer.task` and optional GGUF weights. Record their provenance and versions where available. The [Git exclusions](../.gitignore) cover Pods, the llama framework and GGUF files. A new worktree needs its own dependency setup. Keep private paths, recordings and weights out of project documentation and Git.
+1. Open [ASLearner.xcodeproj](../ASLearner.xcodeproj/project.pbxproj). Resolve the [pinned packages](../ASLearner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved). SwiftPM verifies the [llama.cpp binary](../Packages/LlamaRuntime/Package.swift) as part of dependency resolution. Record the toolchain, destination, schemes and commands used.
+2. Inventory the app's `gesture_recognizer.task` and optional GGUF weights. Record their provenance and versions where available. Keep private paths, recordings and weights out of project documentation and Git.
 3. Check the first theory page, a practice reference with an image, a reference without an image, quiz entry and the checkpoint. Record reachable states, light and dark appearance where supported, large text and cancellation. Mark unreachable code paths separately.
-4. Capture two known risks in separate test cases. In the [practice view](../ASLearner/Features/LearningFlow/Destinations/LearningGesturePracticeView.swift), skip and camera acceptance set the same flag. In [the award service](../ASLearner/Services/Gamification/MockGamificationService.swift), first completion of a quiz or checkpoint appends a score of one out of one. Confirm each path before interpreting progress as a research result.
+4. Capture two known risks in separate test cases. In the [practice view](../ASLearner/Features/LearningFlow/Destinations/LearningGesturePracticeView.swift), skip and camera acceptance set the same flag. In [the award service](../Packages/ASLearnerKit/Sources/LearningProgress/ProgressService.swift), first completion of a quiz or checkpoint appends a score of one out of one. Confirm each path before interpreting progress as a research result.
 
 Package design and isolated checks can proceed while the host is blocked. Keep app integration pending until the baseline can be built.
 
@@ -85,6 +85,6 @@ Compare each participant's results across the two versions and separate cancelle
 
 ## Integration and recovery
 
-For each stage, save the accepted interface, touched targets, test results, unresolved findings and rollback point in the change description. Verify the package graph, run the affected tests and build the app from the workspace. A package test alone cannot establish that the app links its binary dependencies.
+For each stage, save the accepted interface, touched targets, test results, unresolved findings and rollback point in the change description. Verify the package graph, run the affected tests and build the app from ASLearner.xcodeproj. A package test alone cannot establish that the app links its binary dependencies.
 
 Keep each extraction small enough to reverse independently. If the new module breaks a caller, restore its previous adapter or revert the isolated integration change together with its manifest and target references. Preserve stored progress and unrelated work. Remove the old implementation only once the migrated callers pass their checks.

@@ -1,3 +1,4 @@
+import LearningDomain
 import SwiftUI
 
 extension Image {

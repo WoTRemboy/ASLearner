@@ -1,11 +1,10 @@
 import Foundation
+import LearningDomain
+import LearningProgress
 
-enum LearningNodeType: String, CaseIterable, Hashable {
-    case theoreticalLesson
-    case gesturePractice
-    case quiz
-    case checkpoint
+typealias LearningNodeStatus = StepStatus
 
+extension StepKind {
     var title: String {
         switch self {
         case .theoreticalLesson:
@@ -33,17 +32,11 @@ enum LearningNodeType: String, CaseIterable, Hashable {
     }
 }
 
-enum LearningNodeStatus: String, Hashable {
-    case locked
-    case available
-    case completed
-}
-
-struct LearningNode: Identifiable, Hashable {
+nonisolated struct LearningNode: CourseStep, Hashable {
     let id: String
     let title: String
     let subtitle: String
-    let type: LearningNodeType
+    let type: StepKind
     var status: LearningNodeStatus
     let order: Int
     let xpReward: Int

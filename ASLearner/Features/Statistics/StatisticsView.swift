@@ -1,4 +1,5 @@
 import SwiftUI
+import LearningProgress
 
 struct StatisticsView: View {
     @EnvironmentObject private var appViewModel: AppViewModel

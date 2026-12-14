@@ -1,9 +1,16 @@
 import Foundation
+import LearningDomain
+import LearningProgress
 
 final class LocalLearningFlowService: LearningFlowServiceProtocol {
     private var storedModules: [LearningModule]
+    private let progressService: ProgressService
 
-    init(modules: [LearningModule] = LocalLearningFlowService.defaultModules) {
+    init(
+        modules: [LearningModule] = LocalLearningFlowService.defaultModules,
+        progressService: ProgressService = ProgressService()
+    ) {
+        self.progressService = progressService
         self.storedModules = modules
     }
 
@@ -22,41 +29,16 @@ final class LocalLearningFlowService: LearningFlowServiceProtocol {
 
     @discardableResult
     func markNodeCompleted(_ nodeID: String, in moduleID: String) -> LearningNode? {
-        guard let moduleIndex = storedModules.firstIndex(where: { $0.id == moduleID }),
-              let nodeIndex = storedModules[moduleIndex].nodes.firstIndex(where: { $0.id == nodeID }) else {
-            return nil
-        }
-
-        guard storedModules[moduleIndex].nodes[nodeIndex].status != .locked else {
-            return nil
-        }
-
-        storedModules[moduleIndex].nodes[nodeIndex].status = .completed
-        unlockNextNode(after: nodeIndex, in: moduleIndex)
-
-        return storedModules[moduleIndex].nodes[nodeIndex]
+        guard let index = storedModules.firstIndex(where: { $0.id == moduleID }) else { return nil }
+        return progressService.complete(StepID(rawValue: nodeID), in: &storedModules[index].nodes)
     }
 
     func progress(for moduleID: String) -> Double {
-        let moduleNodes = nodes(in: moduleID)
-        guard !moduleNodes.isEmpty else { return 0 }
-
-        let completedCount = moduleNodes.filter { $0.status == .completed }.count
-        return Double(completedCount) / Double(moduleNodes.count)
+        progressService.completionRatio(for: nodes(in: moduleID))
     }
 
     private func module(for moduleID: String) -> LearningModule? {
         storedModules.first { $0.id == moduleID }
-    }
-
-    private func unlockNextNode(after nodeIndex: Int, in moduleIndex: Int) {
-        let nextIndex = nodeIndex + 1
-        guard storedModules[moduleIndex].nodes.indices.contains(nextIndex),
-              storedModules[moduleIndex].nodes[nextIndex].status == .locked else {
-            return
-        }
-
-        storedModules[moduleIndex].nodes[nextIndex].status = .available
     }
 }
 

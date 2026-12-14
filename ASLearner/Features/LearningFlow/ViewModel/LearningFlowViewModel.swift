@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import SwiftUI
+import LearningProgress
 
 @MainActor
 final class LearningFlowViewModel: ObservableObject {
@@ -102,13 +103,13 @@ final class LearningFlowViewModel: ObservableObject {
     }
 
     func startSelectedNode() {
-        guard let selectedNode, selectedNode.status != .locked else { return }
+        guard let selectedNode, selectedNode.status.canStart else { return }
         activeNode = selectedNode
         dismissSelectedNode()
     }
 
     func startSelectedNodeAfterDetailDismissal() {
-        guard let node = selectedNode, node.status != .locked else { return }
+        guard let node = selectedNode, node.status.canStart else { return }
 
         withAnimation(.spring(response: 0.34, dampingFraction: 0.9)) {
             selectedNode = nil

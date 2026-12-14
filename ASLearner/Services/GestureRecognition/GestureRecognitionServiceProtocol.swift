@@ -1,5 +1,6 @@
 import Foundation
 import CoreMedia
+import LearningDomain
 
 enum GestureRecognitionRuntime: String {
     case mock

@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 import MediaPipeTasksVision
 
 enum MediaPipeGestureRecognitionError: LocalizedError {
@@ -98,7 +99,7 @@ final class MediaPipeGestureRecognitionService: GestureRecognitionServiceProtoco
             )
         }
 
-        let options = GestureRecognizerOptions()
+        var options = GestureRecognizerOptions()
         options.baseOptions.modelAssetPath = modelPath
         options.runningMode = .video
         options.numHands = configuration.numHands

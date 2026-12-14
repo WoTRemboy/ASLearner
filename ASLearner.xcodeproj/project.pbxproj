@@ -7,10 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		44823E858371946ECBE7C6BC /* Pods_ASLearner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A4A7BDF02AE1B6056DEFCED5 /* Pods_ASLearner.framework */; };
+		18A4311D2FE35121000AA101 /* InformationScreens in Frameworks */ = {isa = PBXBuildFile; productRef = 18A4311C2FE35121000AA101 /* InformationScreens */; };
+		18A4311F2FE35121000AA101 /* LearningDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 18A4311E2FE35121000AA101 /* LearningDomain */; };
+		18A431212FE35121000AA101 /* LearningProgress in Frameworks */ = {isa = PBXBuildFile; productRef = 18A431202FE35121000AA101 /* LearningProgress */; };
 		637818202FDC2F5500533CA5 /* SwiftUIPager in Frameworks */ = {isa = PBXBuildFile; productRef = 6378181F2FDC2F5500533CA5 /* SwiftUIPager */; };
-		639863332FE1CEF8006A58C0 /* llama.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 639863312FE1CE74006A58C0 /* llama.xcframework */; };
-		639863342FE1CEF8006A58C0 /* llama.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 639863312FE1CE74006A58C0 /* llama.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		E93451502FE35121000AA102 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = E93451402FE35121000AA102 /* MediaPipeTasksVision */; };
+		E93451512FE35121000AA102 /* llama in Frameworks */ = {isa = PBXBuildFile; productRef = E93451412FE35121000AA102 /* llama */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -23,27 +25,9 @@
 		};
 /* End PBXContainerItemProxy section */
 
-/* Begin PBXCopyFilesBuildPhase section */
-		639863352FE1CEF8006A58C0 /* Embed Frameworks */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 10;
-			files = (
-				639863342FE1CEF8006A58C0 /* llama.xcframework in Embed Frameworks */,
-			);
-			name = "Embed Frameworks";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
-
 /* Begin PBXFileReference section */
 		18A431122FE35121000AA101 /* ASLearnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ASLearnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		63483F4E2EF1A43A00E7CEDD /* ASLearner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ASLearner.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		639863312FE1CE74006A58C0 /* llama.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = llama.xcframework; sourceTree = "<group>"; };
-		7484D4A14935796176558371 /* Pods-ASLearner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ASLearner.release.xcconfig"; path = "Target Support Files/Pods-ASLearner/Pods-ASLearner.release.xcconfig"; sourceTree = "<group>"; };
-		787B6C4CFB75210419325BFC /* Pods-ASLearner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ASLearner.debug.xcconfig"; path = "Target Support Files/Pods-ASLearner/Pods-ASLearner.debug.xcconfig"; sourceTree = "<group>"; };
-		A4A7BDF02AE1B6056DEFCED5 /* Pods_ASLearner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ASLearner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -71,9 +55,12 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				18A4311D2FE35121000AA101 /* InformationScreens in Frameworks */,
+				18A4311F2FE35121000AA101 /* LearningDomain in Frameworks */,
+				18A431212FE35121000AA101 /* LearningProgress in Frameworks */,
+				E93451502FE35121000AA102 /* MediaPipeTasksVision in Frameworks */,
+				E93451512FE35121000AA102 /* llama in Frameworks */,
 				637818202FDC2F5500533CA5 /* SwiftUIPager in Frameworks */,
-				44823E858371946ECBE7C6BC /* Pods_ASLearner.framework in Frameworks */,
-				639863332FE1CEF8006A58C0 /* llama.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -83,19 +70,8 @@
 		46C1FFBBC23AE29987B9B611 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				A4A7BDF02AE1B6056DEFCED5 /* Pods_ASLearner.framework */,
-				639863312FE1CE74006A58C0 /* llama.xcframework */,
 			);
 			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		5618D594A1A3ACACF160D826 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				787B6C4CFB75210419325BFC /* Pods-ASLearner.debug.xcconfig */,
-				7484D4A14935796176558371 /* Pods-ASLearner.release.xcconfig */,
-			);
-			path = Pods;
 			sourceTree = "<group>";
 		};
 		63483F452EF1A43A00E7CEDD = {
@@ -104,7 +80,6 @@
 				63483F502EF1A43A00E7CEDD /* ASLearner */,
 				18A431132FE35121000AA101 /* ASLearnerTests */,
 				63483F4F2EF1A43A00E7CEDD /* Products */,
-				5618D594A1A3ACACF160D826 /* Pods */,
 				46C1FFBBC23AE29987B9B611 /* Frameworks */,
 			);
 			sourceTree = "<group>";
@@ -146,12 +121,10 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 63483F592EF1A43B00E7CEDD /* Build configuration list for PBXNativeTarget "ASLearner" */;
 			buildPhases = (
-				E5B618FAA05C177C9866E16C /* [CP] Check Pods Manifest.lock */,
 				4739072B31954BF9993F4A43 /* Resolve app version */,
 				63483F4A2EF1A43A00E7CEDD /* Sources */,
 				63483F4B2EF1A43A00E7CEDD /* Frameworks */,
 				63483F4C2EF1A43A00E7CEDD /* Resources */,
-				639863352FE1CEF8006A58C0 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -162,6 +135,11 @@
 			);
 			name = ASLearner;
 			packageProductDependencies = (
+				18A4311C2FE35121000AA101 /* InformationScreens */,
+				18A4311E2FE35121000AA101 /* LearningDomain */,
+				18A431202FE35121000AA101 /* LearningProgress */,
+				E93451402FE35121000AA102 /* MediaPipeTasksVision */,
+				E93451412FE35121000AA102 /* llama */,
 				6378181F2FDC2F5500533CA5 /* SwiftUIPager */,
 			);
 			productName = ASLearner;
@@ -197,6 +175,9 @@
 			mainGroup = 63483F452EF1A43A00E7CEDD;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */,
+				E93451302FE35121000AA102 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				E93451312FE35121000AA102 /* XCLocalSwiftPackageReference "Packages/LlamaRuntime" */,
 				6378181E2FDC2F5500533CA5 /* XCRemoteSwiftPackageReference "SwiftUIPager" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -248,28 +229,6 @@
 			shellScript = "exec /usr/bin/python3 -B \"$SCRIPT_INPUT_FILE_0\"\n";
 			showEnvVarsInLog = 0;
 		};
-		E5B618FAA05C177C9866E16C /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-ASLearner-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -302,11 +261,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(BUILT_PRODUCTS_DIR)/XCFrameworkIntermediates/MediaPipeTasksCommon",
-					"$(BUILT_PRODUCTS_DIR)/XCFrameworkIntermediates/MediaPipeTasksVision",
-				);
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wotremb.ASLearnerTests;
@@ -321,11 +275,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(BUILT_PRODUCTS_DIR)/XCFrameworkIntermediates/MediaPipeTasksCommon",
-					"$(BUILT_PRODUCTS_DIR)/XCFrameworkIntermediates/MediaPipeTasksVision",
-				);
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wotremb.ASLearnerTests;
@@ -459,7 +408,6 @@
 		};
 		63483F5A2EF1A43B00E7CEDD /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 787B6C4CFB75210419325BFC /* Pods-ASLearner.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -489,12 +437,12 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+				USE_RECURSIVE_SCRIPT_INPUTS_IN_SCRIPT_PHASES = YES;
 			};
 			name = Debug;
 		};
 		63483F5B2EF1A43B00E7CEDD /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 7484D4A14935796176558371 /* Pods-ASLearner.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -524,6 +472,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+				USE_RECURSIVE_SCRIPT_INPUTS_IN_SCRIPT_PHASES = YES;
 			};
 			name = Release;
 		};
@@ -559,6 +508,17 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/ASLearnerKit;
+		};
+		E93451312FE35121000AA102 /* XCLocalSwiftPackageReference "Packages/LlamaRuntime" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/LlamaRuntime;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		6378181E2FDC2F5500533CA5 /* XCRemoteSwiftPackageReference "SwiftUIPager" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -568,13 +528,46 @@
 				minimumVersion = 2.5.0;
 			};
 		};
+		E93451302FE35121000AA102 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google-ai-edge/mediapipe.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.4.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		18A4311C2FE35121000AA101 /* InformationScreens */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */;
+			productName = InformationScreens;
+		};
+		18A4311E2FE35121000AA101 /* LearningDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */;
+			productName = LearningDomain;
+		};
+		18A431202FE35121000AA101 /* LearningProgress */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */;
+			productName = LearningProgress;
+		};
 		6378181F2FDC2F5500533CA5 /* SwiftUIPager */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 6378181E2FDC2F5500533CA5 /* XCRemoteSwiftPackageReference "SwiftUIPager" */;
 			productName = SwiftUIPager;
+		};
+		E93451402FE35121000AA102 /* MediaPipeTasksVision */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E93451302FE35121000AA102 /* XCRemoteSwiftPackageReference "mediapipe" */;
+			productName = MediaPipeTasksVision;
+		};
+		E93451412FE35121000AA102 /* llama */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E93451312FE35121000AA102 /* XCLocalSwiftPackageReference "Packages/LlamaRuntime" */;
+			productName = llama;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
