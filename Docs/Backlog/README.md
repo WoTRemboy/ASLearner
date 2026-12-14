@@ -63,7 +63,7 @@ Read each row as work that becomes possible once its own blockers clear. Items i
 
 - **Module sequence.** MOD-00 → MOD-01 → MOD-02 opens three parallel tracks for progress, questions and practice. MOD-04 joins those tracks. One iOS integrator owns the manifest, Xcode settings and app wiring. Use [the target graph](../Architecture.md) when reviewing imports.
 - **Content and evidence.** US01 requires a qualified RSL reviewer. CV-01 and US08 validate each graded exercise. The ten-node path, ten candidate entries and four illustrations are fixtures. Synthetic outcomes can test US09 before a device method is ready. QA-03 still requires a real supported exercise.
-- **Product decisions.** D1–D4 are confirmed. POL-01 must settle D5, D6, retakes, badge and checkpoint rules and dictionary incentives before behaviour is final. D2 already guarantees zero XP and no recognition on skip. See [the proposed cases](../Team/PRACTICE-01.md).
+- **Product decisions.** The owner confirmed [D1–D9](../Requirements/README.md#product-decisions). POL-01 covers progression, scoring and rewards. Verify the [retry scenarios](../Team/PRACTICE-01.md) and [worked cases](../Requirements/Functional.md#quiz-history-and-rewards) in the implementing stories.
 - **Independent review.** QA-02 and QA-03 can run in parallel. QA-04 requires both, including all mandatory evidence. FR-22 and the studies have no outgoing dependency on a Must.
 
 ## How to work a card
@@ -98,7 +98,7 @@ The table maps each requirement to the planning items that directly address it. 
 | [FR-16](../Requirements/Functional.md) | [MOD-02](Items.md#mod-02), [POL-01](Items.md#pol-01), [US13](Items.md#us13), [LEARN-01](Items.md#learn-01) |
 | [FR-17](../Requirements/Functional.md) | [POL-01](Items.md#pol-01), [US15](Items.md#us15) |
 | [FR-18](../Requirements/Functional.md) | [MOD-03A](Items.md#mod-03a), [POL-01](Items.md#pol-01), [US09](Items.md#us09), [US16](Items.md#us16) |
-| [FR-19](../Requirements/Functional.md) | [MOD-03A](Items.md#mod-03a), [US16](Items.md#us16) |
+| [FR-19](../Requirements/Functional.md) | [MOD-03A](Items.md#mod-03a), [POL-01](Items.md#pol-01), [US16](Items.md#us16) |
 | [FR-20](../Requirements/Functional.md) | [POL-01](Items.md#pol-01), [US15](Items.md#us15), [US17](Items.md#us17) |
 | [FR-21](../Requirements/Functional.md) | [US18](Items.md#us18) |
 | [FR-22](../Requirements/Functional.md) | [US19](Items.md#us19) |
