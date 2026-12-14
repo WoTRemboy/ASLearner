@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 struct UserProgressModel: Equatable {
     var xp: Int

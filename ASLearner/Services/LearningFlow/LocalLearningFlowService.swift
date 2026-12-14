@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 final class LocalLearningFlowService: LearningFlowServiceProtocol {
     private var storedModules: [LearningModule]

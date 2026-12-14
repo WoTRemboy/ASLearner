@@ -34,15 +34,19 @@ jobs:
           echo "SIMULATOR_ID=$simulator" >> "$GITHUB_ENV"
           xcrun simctl boot "$simulator"
 
-      - name: Test InformationScreens before installing app dependencies
+      - name: Build LearningDomain and test both package libraries
         working-directory: Packages/ASLearnerKit
         run: |
           xcrun simctl bootstatus "$SIMULATOR_ID" -b
-          xcodebuild -scheme ASLearnerKit \
+          swift build --target LearningDomain
+          xcodebuild -scheme ASLearnerKit-Package \
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
             -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Package.xcresult" test
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Package.xcresult" \
-            | jq -e '.passedTests > 0 and .failedTests == 0'
+            | jq -e '.passedTests > 0 and .failedTests == 0 and .skippedTests == 0'
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/Package.xcresult" \
+            | jq -e '[.. | objects | select(.nodeType == "Unit test bundle" and .result == "Passed") | .name]
+              | contains(["LearningDomainTests", "InformationScreensTests"])'
 
       - name: Restore the verified llama.cpp framework
         run: |

@@ -1,3 +1,4 @@
+import LearningDomain
 import SwiftUI
 
 private enum GesturePracticeCameraStopAction {

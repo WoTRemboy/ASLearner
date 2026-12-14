@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 struct AdaptiveQuizGenerationService: QuizGenerationServiceProtocol {
     private struct QuestionBlueprint {
@@ -283,7 +284,7 @@ struct AdaptiveQuizGenerationService: QuizGenerationServiceProtocol {
     }
 
     private func semanticAnswers(
-        from draft: LocalLLMQuizDraft?,
+        from draft: QuestionDraft?,
         fallbackCorrect: String,
         fallbackWrong: [String]
     ) -> [QuizAnswer] {

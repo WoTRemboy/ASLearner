@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		18A4311D2FE35121000AA101 /* InformationScreens in Frameworks */ = {isa = PBXBuildFile; productRef = 18A4311C2FE35121000AA101 /* InformationScreens */; };
+		18A4311F2FE35121000AA101 /* LearningDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 18A4311E2FE35121000AA101 /* LearningDomain */; };
 		44823E858371946ECBE7C6BC /* Pods_ASLearner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A4A7BDF02AE1B6056DEFCED5 /* Pods_ASLearner.framework */; };
 		637818202FDC2F5500533CA5 /* SwiftUIPager in Frameworks */ = {isa = PBXBuildFile; productRef = 6378181F2FDC2F5500533CA5 /* SwiftUIPager */; };
 		639863332FE1CEF8006A58C0 /* llama.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 639863312FE1CE74006A58C0 /* llama.xcframework */; };
@@ -73,6 +74,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				18A4311D2FE35121000AA101 /* InformationScreens in Frameworks */,
+				18A4311F2FE35121000AA101 /* LearningDomain in Frameworks */,
 				637818202FDC2F5500533CA5 /* SwiftUIPager in Frameworks */,
 				44823E858371946ECBE7C6BC /* Pods_ASLearner.framework in Frameworks */,
 				639863332FE1CEF8006A58C0 /* llama.xcframework in Frameworks */,
@@ -165,6 +167,7 @@
 			name = ASLearner;
 			packageProductDependencies = (
 				18A4311C2FE35121000AA101 /* InformationScreens */,
+				18A4311E2FE35121000AA101 /* LearningDomain */,
 				6378181F2FDC2F5500533CA5 /* SwiftUIPager */,
 			);
 			productName = ASLearner;
@@ -586,6 +589,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */;
 			productName = InformationScreens;
+		};
+		18A4311E2FE35121000AA101 /* LearningDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 18A4311B2FE35121000AA101 /* XCLocalSwiftPackageReference "Packages/ASLearnerKit" */;
+			productName = LearningDomain;
 		};
 		6378181F2FDC2F5500533CA5 /* SwiftUIPager */ = {
 			isa = XCSwiftPackageProductDependency;

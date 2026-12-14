@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 struct MockGamificationService: GamificationServiceProtocol {
     private let achievementTemplates: [AchievementModel] = [

@@ -2,7 +2,7 @@
 
 **Required outcome** — ASLearner has independently compiled modules with explicit dependencies. The application can change how it presents a lesson without changing how it recognises signs or awards experience.
 
-**Status** — The app now links [InformationScreens](../Packages/ASLearnerKit/Package.swift) directly. [KAN-13](Testing/KAN-13.md) covers the embedded screen, tests and rollback. The rest of the graph remains a proposal.
+**Current build** — The app links two independent libraries in [ASLearnerKit](../Packages/ASLearnerKit/Package.swift). [InformationScreens](Testing/KAN-13.md) presents instructions. [LearningDomain](Testing/KAN-17.md) supplies shared study values and the attempt, result and provider contracts. The feature targets, progress service and quiz generator shown below remain planned.
 
 The [requirements baseline](Requirements/README.md) defines the Russian Sign Language training scope. Start with [the migration plan](MigrationPlan.md) for the first change and its acceptance criteria.
 
@@ -26,7 +26,7 @@ This design applies the placement's engineering principles. It uses ASLearner's 
 
 ## Proposed build graph
 
-Keep the existing application target as the composition root. Introduce one [local Swift package](https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages) at `Packages/ASLearnerKit/`, outside the synchronised `ASLearner/` source directory. Define each module as a [Swift Package Manager target](https://docs.swift.org/package-manager/PackageDescription/PackageDescription.html) and expose library products for app clients. One manifest keeps the dependency graph reviewable in one place. Add targets as their first consumers migrate.
+Keep the existing application target as the composition root. Use the [local Swift package](https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages) at `Packages/ASLearnerKit/`, outside the synchronised `ASLearner/` source directory. Define each module as a [Swift Package Manager target](https://docs.swift.org/package-manager/PackageDescription/PackageDescription.html) and expose library products for app clients. One manifest keeps the dependency graph reviewable in one place. Add targets as their first consumers migrate.
 
 Arrows point from each consumer to its direct dependency. The graph shows first-party production targets after migration. Tests and third-party libraries are omitted.
 
@@ -46,7 +46,7 @@ flowchart TD
     QuizGeneration --> LearningDomain
 ```
 
-During the first extraction the app imports `InformationScreens` directly. Remove that temporary edge once both feature targets own their instruction screens.
+The app still imports `InformationScreens` directly. Remove that temporary edge once both feature targets own their instruction screens.
 
 | Target | Responsibility | Boundary |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ During the first extraction the app imports `InformationScreens` directly. Remov
 | PracticeFeature | Coordinate one attempt, render the supplied preview and reference, display evidence-based hints and emit an outcome. | Accept a session interface and preview provider. It cannot award XP or advance the course. |
 | LearningFeature | Own the roadmap, theory, quizzes, checkpoints, lesson navigation and the decision to begin practice. | Request questions and submit outcomes through domain protocols. Receive content and progress through narrow inputs. |
 | LearningProgress | Apply course progression, score, XP, streak and achievement rules to completed attempts. | Return a state change to the host. UI presentation and persistence stay with the host. |
-| QuizGeneration | Choose question topics from lesson material and mistakes, validate drafts and use templates when necessary. | Expose the domain quiz service. Own a narrow draft-provider protocol implemented by the app's local model adapter. |
+| QuizGeneration | Choose question topics from lesson material and mistakes, validate drafts and use templates when necessary. | Expose the domain quiz service. Consume the domain draft provider through the app's local model adapter. |
 
 ### Dependency rules
 

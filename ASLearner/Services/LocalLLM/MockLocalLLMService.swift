@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 struct MockLocalLLMService: LocalLLMServiceProtocol {
     func generateHint(for gesture: GestureType) async -> String {
@@ -10,8 +11,8 @@ struct MockLocalLLMService: LocalLLMServiceProtocol {
         "Локально сгенерирован короткий тест по теме «\(topic)»: перевод, распознавание и практика с камерой."
     }
 
-    func generateQuizQuestionDraft(for request: LocalLLMQuizRequest) async -> LocalLLMQuizDraft? {
-        LocalLLMQuizDraft(
+    func generateQuizQuestionDraft(for request: LocalLLMQuizRequest) async -> QuestionDraft? {
+        QuestionDraft(
             prompt: fallbackPrompt(for: request),
             correctAnswer: request.correctAnswer,
             wrongAnswers: Array(request.wrongAnswers.prefix(3)),

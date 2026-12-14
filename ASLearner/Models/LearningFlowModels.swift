@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 enum LearningNodeType: String, CaseIterable, Hashable {
     case theoreticalLesson

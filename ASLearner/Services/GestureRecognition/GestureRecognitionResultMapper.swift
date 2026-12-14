@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 enum GestureRecognitionResultMapper {
     nonisolated static func result(

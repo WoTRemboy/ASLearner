@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 protocol QuizGenerationServiceProtocol {
     func generateQuiz(topic: String, gestures: [GestureModel], context: QuizGenerationContext) async -> [QuizQuestion]
