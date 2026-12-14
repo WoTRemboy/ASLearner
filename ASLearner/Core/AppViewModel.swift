@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import LearningDomain
 
 final class AppViewModel: ObservableObject {
     let container: AppContainer

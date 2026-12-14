@@ -4,7 +4,9 @@
 
 ## AC1 · Build the package and host
 
-[ASLearnerKit](../../Packages/ASLearnerKit/Package.swift) targets iOS 26 and exposes one library, `InformationScreens`. The production target imports SwiftUI only. It accepts text, ordered notes, colours and an illustration builder. The app supplies a diagram or fallback symbol and keeps its existing scroll view, navigation, timer and safe-area controls. Each embedded reference has one action dispatcher. A disabled forward action leaves it available. The first enabled choice consumes it before the callback. Changing the page ID creates a new dispatcher. Camera, checklist and question pages keep their existing actions.
+At KAN-13, [ASLearnerKit](../../Packages/ASLearnerKit/Package.swift) targeted iOS 26 and exposed one library, `InformationScreens`. The production target imports SwiftUI only. It accepts text, ordered notes, colours and an illustration builder. The app supplies a diagram or fallback symbol and keeps its existing scroll view, navigation, timer and safe-area controls. Each embedded reference has one action dispatcher. A disabled forward action leaves it available. The first enabled choice consumes it before the callback. Changing the page ID creates a new dispatcher. Camera, checklist and question pages keep their existing actions.
+
+At the original KAN-13 revision the package scheme was `ASLearnerKit`. With [KAN-17](KAN-17.md) the aggregate scheme is `ASLearnerKit-Package`.
 
 From the repository root with the iPhone 17 simulator and iOS 26.5 installed, run the following commands. Only the workspace check needs the [app prerequisites](KAN-12.md#ac1--toolchain-and-inputs).
 
@@ -12,7 +14,7 @@ From the repository root with the iPhone 17 simulator and iOS 26.5 installed, ru
 xcrun simctl list devices available
 # Set SIMULATOR_ID to the UDID of the iPhone 17 under iOS 26.5.
 (cd Packages/ASLearnerKit && swift package show-dependencies && \
-  xcodebuild -scheme ASLearnerKit -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+  xcodebuild -scheme ASLearnerKit-Package -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
   -parallel-testing-enabled NO test)
 python3 -B Tools/Baseline/check.py --simulator "$SIMULATOR_ID"
 ```

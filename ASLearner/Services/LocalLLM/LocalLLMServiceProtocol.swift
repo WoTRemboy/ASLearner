@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 struct LocalLLMQuizRequest {
     let topic: String
@@ -11,15 +12,8 @@ struct LocalLLMQuizRequest {
     let wrongAnswers: [String]
 }
 
-struct LocalLLMQuizDraft: Codable, Equatable {
-    let prompt: String
-    let correctAnswer: String?
-    let wrongAnswers: [String]?
-    let hint: String
-}
-
 protocol LocalLLMServiceProtocol {
     func generateHint(for gesture: GestureType) async -> String
     func generateQuiz(topic: String) async -> String
-    func generateQuizQuestionDraft(for request: LocalLLMQuizRequest) async -> LocalLLMQuizDraft?
+    func generateQuizQuestionDraft(for request: LocalLLMQuizRequest) async -> QuestionDraft?
 }

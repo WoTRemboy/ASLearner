@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 struct MockQuizGenerationService: QuizGenerationServiceProtocol {
     func generateQuiz(topic: String, gestures: [GestureModel], context: QuizGenerationContext) async -> [QuizQuestion] {

@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 struct MockGestureRecognitionService: GestureRecognitionServiceProtocol {
     func recognize(target: GestureType?) async -> GestureRecognitionResult {

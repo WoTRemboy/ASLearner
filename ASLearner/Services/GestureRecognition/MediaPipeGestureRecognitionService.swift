@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 import MediaPipeTasksVision
 
 enum MediaPipeGestureRecognitionError: LocalizedError {

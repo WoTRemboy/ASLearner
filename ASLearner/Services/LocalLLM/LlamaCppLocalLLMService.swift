@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 struct LlamaCppLocalLLMService: LocalLLMServiceProtocol {
     private let runtime: LlamaCppRuntimeProtocol
@@ -60,7 +61,7 @@ struct LlamaCppLocalLLMService: LocalLLMServiceProtocol {
         return cleaned.isEmpty ? await fallbackService.generateQuiz(topic: topic) : cleaned
     }
 
-    func generateQuizQuestionDraft(for request: LocalLLMQuizRequest) async -> LocalLLMQuizDraft? {
+    func generateQuizQuestionDraft(for request: LocalLLMQuizRequest) async -> QuestionDraft? {
         let prompt = quizPrompt(for: request)
 
         guard let response = try? await runtime.complete(
@@ -121,15 +122,15 @@ struct LlamaCppLocalLLMService: LocalLLMServiceProtocol {
         """
     }
 
-    private func decodeDraft(from response: String) -> LocalLLMQuizDraft? {
+    private func decodeDraft(from response: String) -> QuestionDraft? {
         let json = extractJSONObject(from: response)
         guard let data = json.data(using: .utf8),
-              let draft = try? JSONDecoder().decode(LocalLLMQuizDraft.self, from: data),
+              let draft = try? JSONDecoder().decode(QuestionDraft.self, from: data),
               isValid(draft) else {
             return nil
         }
 
-        return LocalLLMQuizDraft(
+        return QuestionDraft(
             prompt: clean(draft.prompt),
             correctAnswer: clean(draft.correctAnswer ?? ""),
             wrongAnswers: draft.wrongAnswers?.map(clean).filter { !$0.isEmpty },
@@ -147,7 +148,7 @@ struct LlamaCppLocalLLMService: LocalLLMServiceProtocol {
         return String(response[start...end])
     }
 
-    private func isValid(_ draft: LocalLLMQuizDraft) -> Bool {
+    private func isValid(_ draft: QuestionDraft) -> Bool {
         !clean(draft.prompt).isEmpty && !clean(draft.hint).isEmpty
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import LearningDomain
 
 protocol GamificationServiceProtocol {
     func allAchievements(progress: UserProgressModel) -> [AchievementModel]
