@@ -1,4 +1,5 @@
 import SwiftUI
+import LearningProgress
 
 struct LearningNodeDestinationView: View {
     let node: LearningNode

@@ -1,5 +1,6 @@
 import InformationScreens
 import SwiftUI
+import LearningProgress
 
 struct LearningTaskProgressBar: View {
     let progress: Double

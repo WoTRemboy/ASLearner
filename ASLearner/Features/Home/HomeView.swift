@@ -1,5 +1,6 @@
 import LearningDomain
 import SwiftUI
+import LearningProgress
 
 struct HomeView: View {
     @EnvironmentObject private var appViewModel: AppViewModel

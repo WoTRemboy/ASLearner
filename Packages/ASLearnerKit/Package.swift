@@ -8,11 +8,14 @@ let package = Package(
     platforms: [.iOS(.v26), .macOS(.v10_15)],
     products: [
         .library(name: "LearningDomain", targets: ["LearningDomain"]),
+        .library(name: "LearningProgress", targets: ["LearningProgress"]),
         .library(name: "InformationScreens", targets: ["InformationScreens"])
     ],
     targets: [
         .target(name: "LearningDomain"),
         .testTarget(name: "LearningDomainTests", dependencies: ["LearningDomain"]),
+        .target(name: "LearningProgress", dependencies: ["LearningDomain"]),
+        .testTarget(name: "LearningProgressTests", dependencies: ["LearningProgress", "LearningDomain"]),
         .target(name: "InformationScreens"),
         .testTarget(name: "InformationScreensTests", dependencies: ["InformationScreens"])
     ]
