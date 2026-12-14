@@ -46,6 +46,7 @@ struct LearningTheoryView: View {
                 )
             } else {
                 LearningTaskBottomControls(
+                    referencePageID: session.currentPageID,
                     timeString: session.timeString,
                     elapsedSeconds: session.elapsedSeconds,
                     canMoveForward: true,

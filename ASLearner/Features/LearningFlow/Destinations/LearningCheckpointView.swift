@@ -45,6 +45,7 @@ struct LearningCheckpointView: View {
                 )
             } else {
                 LearningTaskBottomControls(
+                    referencePageID: session.currentPageIndex == 0 ? session.currentPageID : nil,
                     timeString: session.timeString,
                     elapsedSeconds: session.elapsedSeconds,
                     canMoveForward: canMoveForward,

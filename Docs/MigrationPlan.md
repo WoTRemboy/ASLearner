@@ -1,6 +1,6 @@
 # Migrating ASLearner to Swift modules
 
-**Status** — Proposed implementation sequence. All stages are pending. The [architecture](Architecture.md) defines the desired dependencies. This plan applies to the first-party code at `ca964cf`.
+**Status** — [MOD-00](Testing/KAN-12.md) established the baseline. [MOD-01](Testing/KAN-13.md) covers the first extraction and its verification. The later stages in the [architecture](Architecture.md) remain proposals.
 
 The first deliverable is a working instruction screen shared by theory and practice, built in its own target. The first release should preserve existing lesson behaviour. Changes to scoring, recognition and layout each need independent evidence so that a regression can be traced to one change.
 

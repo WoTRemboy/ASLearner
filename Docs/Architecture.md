@@ -2,7 +2,7 @@
 
 **Required outcome** — ASLearner has independently compiled modules with explicit dependencies. The application can change how it presents a lesson without changing how it recognises signs or awards experience.
 
-**Status** — The multi-module requirement is confirmed. The module names, package layout and extraction order below are proposed. The baseline is commit `ca964cf`. This document introduces no build targets.
+**Status** — The app now links [InformationScreens](../Packages/ASLearnerKit/Package.swift) directly. [KAN-13](Testing/KAN-13.md) covers the embedded screen, tests and rollback. The rest of the graph remains a proposal.
 
 The [requirements baseline](Requirements/README.md) defines the Russian Sign Language training scope. Start with [the migration plan](MigrationPlan.md) for the first change and its acceptance criteria.
 
@@ -10,11 +10,11 @@ The [requirements baseline](Requirements/README.md) defines the Russian Sign Lan
 
 The industrial placement report, *Adaptive Interface and Information Screens for Yandex Disk on iOS*, describes a reusable screen that receives content from its host and returns a user choice. The host decides when to present the screen and what the choice means. Sections 4.1–4.5 and Figure 6 describe that boundary. Section 7 and Figure 15 apply the idea to the first sign practice exercise.
 
-ASLearner already shares [LearningTaskReferencePage](../ASLearner/Features/LearningFlow/Components/LearningTaskChrome.swift) across theory, practice, quiz and checkpoint code. The view reads a `LearningNode` to select a gesture image and uses app-specific presentation helpers. A module that needs the entire lesson model to draw an illustration would retain that coupling. The first extraction moves image selection to the caller and makes the presentation reusable with plain content and actions.
+ASLearner shares [LearningTaskReferencePage](../ASLearner/Features/LearningFlow/Components/LearningTaskChrome.swift) across theory, practice, quiz and checkpoint code. This adapter reads a `LearningNode` and supplies colours and a resolved illustration. [InformationScreen](../Packages/ASLearnerKit/Sources/InformationScreens/InformationScreen.swift) lays out the title, explanation and notes. The existing host owns the scroll view, navigation and controls. [InformationScreenActions](../Packages/ASLearnerKit/Sources/InformationScreens/InformationScreenActions.swift) delivers the first enabled choice for each reference page to the host adapter.
 
 This design applies the placement's engineering principles. It uses ASLearner's own screens and assets. The proposed practice layouts and their effect on learners still require evaluation.
 
-## Current boundaries
+## Baseline boundaries at `ca964cf`
 
 | Area | Evidence at the baseline | Consequence |
 | --- | --- | --- |
