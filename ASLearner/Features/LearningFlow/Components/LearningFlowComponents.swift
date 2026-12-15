@@ -172,7 +172,7 @@ struct LearningNodeCircle: View {
                 if isCurrent {
                     Text(Texts.LearningFlowPage.nextStep)
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(LiquidGlassTheme.accent)
+                        .foregroundStyle(Color.LabelColors.blue)
                 }
             }
             .multilineTextAlignment(.center)
@@ -394,11 +394,11 @@ struct LearningNodeDetailCard: View {
     private var detailTint: Color {
         switch node.status {
         case .completed:
-            LiquidGlassTheme.success
+            Color(red: 0.149, green: 0.439, blue: 0.263)
         case .available, .skipped:
-            LiquidGlassTheme.accent
+            Color.LabelColors.blue
         case .locked:
-            LiquidGlassTheme.mutedForeground
+            LiquidGlassTheme.foreground
         }
     }
 }
