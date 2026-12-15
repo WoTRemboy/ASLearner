@@ -5,6 +5,7 @@ extension ProgressService {
         guard let index = steps.firstIndex(where: { $0.id == id.rawValue }),
               steps[index].status.canStart else { return nil }
 
+        guard steps[index].status != .completed else { return steps[index] }
         steps[index].status = .completed
         let next = index + 1
         if steps.indices.contains(next), steps[next].status == .locked {

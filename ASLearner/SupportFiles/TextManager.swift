@@ -76,6 +76,11 @@ final class Texts {
     enum LearningFlowPage {
         static let title = "Обучение"
         static let progress = "Прогресс модуля"
+        static let nextStep = "Следующий шаг"
+        static let skipped = "Пропущено"
+        static let retry = "Повторить"
+        static let canRetry = "можно повторить"
+        static func skippedCount(_ count: Int) -> String { "\(skipped): \(count)" }
         static let completed = "Пройдено"
         static let available = "Доступно"
         static let locked = "Закрыто"

@@ -8,6 +8,7 @@ public enum StepKind: String, CaseIterable, Sendable {
 public enum StepStatus: String, Sendable {
     case locked
     case available
+    case skipped
     case completed
 
     public var canStart: Bool { self != .locked }

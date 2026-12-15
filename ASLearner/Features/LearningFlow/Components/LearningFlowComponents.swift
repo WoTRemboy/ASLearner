@@ -69,6 +69,7 @@ struct ModuleHeaderCard: View {
 
 struct ModuleProgressDock: View {
     let progress: Double
+    let skippedCount: Int
 
     var body: some View {
         LiquidGlassCard(cornerRadius: 24, padding: 14) {
@@ -82,6 +83,12 @@ struct ModuleProgressDock: View {
                 .foregroundStyle(LiquidGlassTheme.mutedForeground)
 
                 ModuleProgressBar(value: progress)
+
+                if skippedCount > 0 {
+                    Label(Texts.LearningFlowPage.skippedCount(skippedCount), systemImage: "arrow.clockwise")
+                        .font(Font.caption(.semibold))
+                        .foregroundStyle(LiquidGlassTheme.foreground)
+                }
             }
         }
         .padding(.horizontal, 20)
@@ -147,55 +154,85 @@ struct LearningNodeCircle: View {
     let namespace: Namespace.ID
     let action: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
 
     var body: some View {
         Button(action: action) {
-            ZStack {
-                Circle()
-                    .fill(fillStyle)
-                    .frame(width: 74, height: 74)
-                    .glassEffect(glassEffect, in: .circle)
-                    .overlay {
-                        Circle()
-                            .stroke(strokeColor, lineWidth: node.status == .available ? 2 : 1)
-                    }
-                    .shadow(color: shadowColor, radius: isCurrent ? 24 : 10, x: 0, y: 10)
-
+            VStack(spacing: 4) {
+                marker
+                Text("\(node.order) · \(node.type.title)")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(LiquidGlassTheme.foreground)
+                if node.status == .skipped {
+                    Text(Texts.LearningFlowPage.skipped)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(LiquidGlassTheme.foreground)
+                }
                 if isCurrent {
-                    Circle()
-                        .stroke(LiquidGlassTheme.accent.opacity(0.36), lineWidth: 8)
-                        .frame(width: 86, height: 86)
-                        .scaleEffect(pulse ? 1.12 : 0.92)
-                        .opacity(pulse ? 0.12 : 0.55)
+                    Text(Texts.LearningFlowPage.nextStep)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(LiquidGlassTheme.accent)
                 }
-
-                if isSelected {
-                    Circle()
-                        .stroke(Color.white.opacity(0.88), lineWidth: 4)
-                        .frame(width: 84, height: 84)
-                        .shadow(color: LiquidGlassTheme.accent.opacity(0.45), radius: 16, x: 0, y: 8)
-                }
-
-                Image(systemName: symbolName)
-                    .font(Font.title2(.bold))
-                    .foregroundStyle(iconColor)
             }
-            .frame(width: 96, height: 96)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.plain)
         .opacity(node.status == .locked ? 0.72 : 1)
-        .onAppear {
-            guard isCurrent else { return }
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
-                pulse = true
-            }
+        .onChange(of: isCurrent && !reduceMotion, initial: true) { _, shouldPulse in
+            let animation = Animation.easeInOut(duration: 1.2).repeatForever(autoreverses: true)
+            withAnimation(shouldPulse ? animation : nil) { pulse = shouldPulse }
         }
+        .accessibilityLabel(accessibilityDescription)
+    }
+
+    private var accessibilityDescription: String {
+        let state: String = switch node.status {
+        case .completed: Texts.LearningFlowPage.completed
+        case .locked: Texts.LearningFlowPage.locked
+        case .available: Texts.LearningFlowPage.available
+        case .skipped: "\(Texts.LearningFlowPage.skipped), \(Texts.LearningFlowPage.canRetry)"
+        }
+        let step = "\(Texts.LearningFlowPage.unit) \(node.order), \(node.type.title), \(node.title), \(state)"
+        return isCurrent ? "\(step), \(Texts.LearningFlowPage.nextStep)" : step
+    }
+
+    private var marker: some View {
+        ZStack {
+            Circle()
+                .fill(fillStyle)
+                .frame(width: 74, height: 74)
+                .glassEffect(glassEffect, in: .circle)
+                .overlay {
+                    Circle()
+                        .stroke(strokeColor, lineWidth: node.status.canStart ? 2 : 1)
+                }
+                .shadow(color: shadowColor, radius: isCurrent ? 24 : 10, x: 0, y: 10)
+
+            if isCurrent {
+                Circle()
+                    .stroke(LiquidGlassTheme.accent.opacity(0.36), lineWidth: 8)
+                    .frame(width: 86, height: 86)
+                    .scaleEffect(pulse ? 1.12 : 0.92)
+                    .opacity(pulse ? 0.12 : 0.55)
+            }
+
+            if isSelected {
+                Circle()
+                    .stroke(Color.white.opacity(0.88), lineWidth: 4)
+                    .frame(width: 84, height: 84)
+                    .shadow(color: LiquidGlassTheme.accent.opacity(0.45), radius: 16, x: 0, y: 8)
+            }
+
+            Image(systemName: symbolName)
+                .font(Font.title2(.bold))
+                .foregroundStyle(iconColor)
+        }
+        .frame(width: 96, height: 96)
         .overlay {
             ZoomTransitionSourceOverlay(id: node.id, namespace: namespace, cornerRadius: 48)
-                .frame(width: 96, height: 96)
         }
-        .accessibilityLabel(node.title)
     }
 
     private var symbolName: String {
@@ -203,7 +240,9 @@ struct LearningNodeCircle: View {
         case .completed:
             "checkmark"
         case .locked:
-            node.type.symbolName
+            "lock.fill"
+        case .skipped:
+            "arrow.clockwise"
         case .available:
             node.type.symbolName
         }
@@ -214,7 +253,7 @@ struct LearningNodeCircle: View {
         switch node.status {
         case .completed:
             colors = [LiquidGlassTheme.success, LiquidGlassTheme.success.opacity(0.58)]
-        case .available:
+        case .available, .skipped:
             colors = [LiquidGlassTheme.accent, LiquidGlassTheme.secondaryAccent.opacity(0.78)]
         case .locked:
             colors = [
@@ -228,7 +267,7 @@ struct LearningNodeCircle: View {
 
     private var glassEffect: Glass {
         switch node.status {
-        case .available:
+        case .available, .skipped:
             .regular.tint(LiquidGlassTheme.accent.opacity(0.28))
         case .completed:
             .regular.tint(LiquidGlassTheme.success.opacity(0.24))
@@ -241,7 +280,7 @@ struct LearningNodeCircle: View {
         switch node.status {
         case .completed:
             LiquidGlassTheme.success.opacity(0.65)
-        case .available:
+        case .available, .skipped:
             Color.white.opacity(0.72)
         case .locked:
             LiquidGlassTheme.accent.opacity(0.38)
@@ -256,7 +295,7 @@ struct LearningNodeCircle: View {
         switch node.status {
         case .completed:
             LiquidGlassTheme.success.opacity(0.20)
-        case .available:
+        case .available, .skipped:
             LiquidGlassTheme.accent.opacity(0.30)
         case .locked:
             LiquidGlassTheme.accent.opacity(0.10)
@@ -268,13 +307,18 @@ struct LearningNodeDetailCard: View {
     let node: LearningNode
     let onStart: () -> Void
 
-    private var canStart: Bool {
-        node.status.canStart
+    private var symbolName: String {
+        switch node.status {
+        case .completed: "checkmark.circle.fill"
+        case .locked: "lock.fill"
+        case .skipped: "arrow.clockwise"
+        case .available: node.type.symbolName
+        }
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            Image(systemName: node.status == .completed ? "checkmark.circle.fill" : node.type.symbolName)
+            Image(systemName: symbolName)
                 .font(.system(size: 34, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 72, height: 72)
@@ -300,6 +344,12 @@ struct LearningNodeDetailCard: View {
                                 .foregroundStyle(LiquidGlassTheme.mutedForeground)
                         }
 
+                        if node.status == .skipped {
+                            Text(Texts.LearningFlowPage.skipped)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(LiquidGlassTheme.foreground)
+                        }
+
                         Text(node.title)
                             .font(Font.title2(.bold))
                             .foregroundStyle(LiquidGlassTheme.foreground)
@@ -310,24 +360,27 @@ struct LearningNodeDetailCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Button(action: onStart) {
-                        HStack(spacing: 6) {
-                            Text(Texts.LearningFlowPage.start)
-                            Text("+\(displayedXPReward) \(Texts.LearningFlowPage.xp)")
+                    if node.status.canStart {
+                        Button(action: onStart) {
+                            HStack(spacing: 6) {
+                                Text(node.status == .available ? Texts.LearningFlowPage.start : Texts.LearningFlowPage.retry)
+                                if node.status != .completed && node.xpReward > 0 {
+                                    Text("+\(node.xpReward) \(Texts.LearningFlowPage.xp)")
+                                }
+                            }
+                            .font(.headline)
+                            .textCase(.uppercase)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 15)
+                            .foregroundStyle(detailTint)
+                            .background(detailTint.opacity(0.16), in: RoundedRectangle(cornerRadius: 18))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 18)
+                                    .stroke(detailTint.opacity(0.28), lineWidth: 1)
+                            }
                         }
-                        .font(.headline)
-                        .textCase(.uppercase)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
-                        .foregroundStyle(canStart ? detailTint : LiquidGlassTheme.mutedForeground)
-                        .background(buttonBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .stroke(detailTint.opacity(canStart ? 0.28 : 0.12), lineWidth: 1)
-                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!canStart)
                 }
                 .contentTransition(.numericText())
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -342,19 +395,11 @@ struct LearningNodeDetailCard: View {
         switch node.status {
         case .completed:
             LiquidGlassTheme.success
-        case .available:
+        case .available, .skipped:
             LiquidGlassTheme.accent
         case .locked:
             LiquidGlassTheme.mutedForeground
         }
-    }
-
-    private var displayedXPReward: Int {
-        node.status == .completed ? 0 : node.xpReward
-    }
-
-    private var buttonBackground: Color {
-        canStart ? detailTint.opacity(0.16) : LiquidGlassTheme.mutedForeground.opacity(0.10)
     }
 }
 

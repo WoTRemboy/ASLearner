@@ -33,6 +33,30 @@ struct LearningFeatureTests {
         #expect(flow.moduleProgress == 0)
     }
 
+    @Test func directStartsAndDelayedSelectionRecheckTheCurrentModule() async throws {
+        let fixture = Fixture()
+        let flow = LearningFlowViewModel(service: fixture) { "Section \($0)" }
+        let first = try #require(flow.nodes.first)
+        #expect(!flow.startNode(id: "unknown"))
+        #expect(!flow.startNode(id: "new"))
+        #expect(flow.startNode(id: first.id))
+        #expect(flow.activeNode == first)
+        #expect(!flow.selectModule("last"))
+        #expect(!flow.startNode(id: first.id))
+        flow.dismissActiveNode()
+
+        flow.select(first)
+        flow.startSelectedNodeAfterDetailDismissal()
+        fixture.lockFirstStep()
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(flow.activeNode == nil)
+        #expect(!flow.startNode(id: first.id))
+        flow.select(first)
+        #expect(flow.detailNode?.status == .locked)
+        #expect(flow.selectedNode == nil)
+        #expect(flow.complete(first) == nil)
+    }
+
     @Test func injectedLessonsUseStableKeysAndDistinctChecks() throws {
         let content = LessonContent(theory: [:], checkpoints: ["opaque": ["Start", " Start ", "", "Finish"]], materials: [:])
         let topic = LearningNode(id: "camera", title: "Title", subtitle: "Body", type: .theoreticalLesson,
@@ -76,6 +100,7 @@ private final class Fixture: LearningFlowServiceProtocol {
         return LearningModule(id: id, title: id, description: "", nodes: step.isEmpty ? [] : [node])
     }
 
+    func lockFirstStep() { content[0].nodes[0].status = .locked }
     func modules() -> [LearningModule] { content }
     func nodes(in id: String) -> [LearningNode] { content.first { $0.id == id }?.nodes ?? [] }
     func currentAvailableNode(in id: String) -> LearningNode? { nodes(in: id).first { $0.status == .available } }

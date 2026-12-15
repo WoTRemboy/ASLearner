@@ -4,6 +4,7 @@ import SwiftUI
 
 struct LearningFlowView: View {
     @EnvironmentObject private var appViewModel: AppViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var viewModel: LearningFlowViewModel
     @Namespace private var namespace
     @State private var shouldShowCurrentLessonButton = false
@@ -71,8 +72,8 @@ struct LearningFlowView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
-                    if let selectedNode = viewModel.selectedNode {
-                        LearningNodeDetailCard(node: selectedNode) {
+                    if let detail = viewModel.detailNode {
+                        LearningNodeDetailCard(node: detail) {
                             viewModel.startSelectedNodeAfterDetailDismissal()
                         }
                         .background(.clear)
@@ -86,7 +87,7 @@ struct LearningFlowView: View {
                     }
 
                     if viewModel.module != nil {
-                        ModuleProgressDock(progress: viewModel.moduleProgress)
+                        ModuleProgressDock(progress: viewModel.moduleProgress, skippedCount: viewModel.skippedCount)
                     }
                 }
                 .padding(.bottom, 8)
@@ -101,7 +102,10 @@ struct LearningFlowView: View {
             .onChange(of: viewModel.currentAvailableNodeID) {
                 scrollToCurrentNode(using: proxy, delay: 260_000_000)
             }
-            .fullScreenCover(item: $viewModel.activeNode, onDismiss: {
+            .fullScreenCover(item: Binding(
+                get: { viewModel.activeNode },
+                set: { if $0 == nil { viewModel.dismissActiveNode() } }
+            ), onDismiss: {
                 if let id = viewModel.module?.id { viewModel.selectModule(id) }
                 scrollToCurrentNode(using: proxy, delay: 220_000_000)
             }) { node in
@@ -134,7 +138,7 @@ struct LearningFlowView: View {
             }
 
             guard currentNodeID == viewModel.currentAvailableNodeID else { return }
-            if animated {
+            if animated && !reduceMotion {
                 withAnimation(.spring(response: 0.52, dampingFraction: 0.86)) {
                     proxy.scrollTo(currentNodeID, anchor: .center)
                 }

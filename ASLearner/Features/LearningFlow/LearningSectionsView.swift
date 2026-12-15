@@ -119,10 +119,16 @@ private struct LearningSectionCard: View {
                     VStack(spacing: 8) {
                         SectionProgressBar(value: section.progress)
 
-                        Text("\(section.completedCount)/\(section.totalCount)")
+                        Text("\(Texts.LearningFlowPage.completed) \(section.completedCount)/\(section.totalCount)")
                             .font(Font.caption(.bold))
                             .foregroundStyle(LiquidGlassTheme.foreground)
                             .frame(maxWidth: .infinity, alignment: .center)
+
+                        if section.skippedCount > 0 {
+                            Label(Texts.LearningFlowPage.skippedCount(section.skippedCount), systemImage: "arrow.clockwise")
+                                .font(Font.caption(.semibold))
+                                .foregroundStyle(LiquidGlassTheme.foreground)
+                        }
                     }
                 }
             }
