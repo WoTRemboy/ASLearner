@@ -9,7 +9,7 @@ protocol RestorableCourse: LearningFlowServiceProtocol {
 }
 
 final class LocalLearningFlowService: RestorableCourse {
-    private var pendingSkips: Set<String> = []
+    private let catalogue: [LearningModule]
     private var storedModules: [LearningModule]
     private let progressService: ProgressService
 
@@ -18,19 +18,29 @@ final class LocalLearningFlowService: RestorableCourse {
         progressService: ProgressService = ProgressService()
     ) {
         self.progressService = progressService
-        self.storedModules = modules
+        // Projection and completion must use the same sequence as the roadmap.
+        self.catalogue = modules.map { module in
+            var ordered = module
+            ordered.nodes.sort { $0.order < $1.order }
+            return ordered
+        }
+        self.storedModules = catalogue
     }
 
     /// Project stable IDs onto today's catalogue. A skip unlocks the successor
     /// but stays available for retry and never enters the completed count.
     func restore(_ snapshot: ProgressSnapshot) {
-        pendingSkips = snapshot.pendingSkips
+        storedModules = catalogue
         for index in storedModules.indices {
             var nodes = storedModules[index].nodes
             for i in nodes.indices {
-                let completed = snapshot.progress.completedLearningNodeIDs.contains(nodes[i].id)
-                guard completed || pendingSkips.contains(nodes[i].id) else { continue }
-                nodes[i].status = completed ? .completed : .available
+                if snapshot.progress.completedLearningNodeIDs.contains(nodes[i].id) {
+                    nodes[i].status = .completed
+                } else if snapshot.pendingSkips.contains(nodes[i].id) {
+                    nodes[i].status = .skipped
+                } else {
+                    continue
+                }
                 if nodes.indices.contains(i + 1), nodes[i + 1].status == .locked {
                     nodes[i + 1].status = .available
                 }
@@ -44,12 +54,12 @@ final class LocalLearningFlowService: RestorableCourse {
     }
 
     func nodes(in moduleID: String) -> [LearningNode] {
-        module(for: moduleID)?.nodes.sorted { $0.order < $1.order } ?? []
+        module(for: moduleID)?.nodes ?? []
     }
 
     func currentAvailableNode(in moduleID: String) -> LearningNode? {
-        let available = nodes(in: moduleID).filter { $0.status == .available }
-        return available.first { !pendingSkips.contains($0.id) } ?? available.first
+        let steps = nodes(in: moduleID)
+        return steps.first { $0.status == .available } ?? steps.first { $0.status == .skipped }
     }
 
     @discardableResult

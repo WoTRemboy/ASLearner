@@ -143,7 +143,7 @@ struct LearningProgressTests {
             let id: String
             var status: StepStatus
         }
-        var path = [Step(id: "a", status: .completed), Step(id: "b", status: .locked),
+        var path = [Step(id: "a", status: .available), Step(id: "b", status: .locked),
                     Step(id: "c", status: .locked)]
         #expect(service.complete(StepID(rawValue: "missing"), in: &path) == nil)
         #expect(service.complete(StepID(rawValue: "b"), in: &path) == nil)
@@ -152,5 +152,15 @@ struct LearningProgressTests {
         #expect(path.map(\.status) == [.completed, .available, .locked])
         #expect(service.completionRatio(for: path) == 1.0 / 3)
         #expect(service.completionRatio(for: [Step]()) == 0)
+
+        // A replay cannot unlock new content added after the first completion.
+        path[1].status = .locked
+        #expect(service.complete(StepID(rawValue: "a"), in: &path)?.status == .completed)
+        #expect(path.map(\.status) == [.completed, .locked, .locked])
+
+        path[1].status = .skipped
+        #expect(service.completionRatio(for: path) == 1.0 / 3)
+        #expect(service.complete(StepID(rawValue: "b"), in: &path)?.status == .completed)
+        #expect(path.map(\.status) == [.completed, .completed, .available])
     }
 }

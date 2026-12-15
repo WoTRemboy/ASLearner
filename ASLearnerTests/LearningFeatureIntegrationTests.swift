@@ -51,12 +51,13 @@ struct LearningFeatureIntegrationTests {
         #expect(app.learningSections.filter { $0.id == module.id }.count == 1)
         #expect(app.learningSections[1].totalCount == 1)
         #expect(flow.complete(next) == nil)
+        #expect(app.destination(for: next) == nil)
         var kinds: [StepKind] = []
         for id in originalIDs {
             #expect(flow.currentAvailableNodeID == id)
             let node = try #require(flow.nodes.first { $0.id == id })
             kinds.append(node.type)
-            switch app.destination(for: node) {
+            switch try #require(app.destination(for: node)) {
             case .theory(let pages):
                 #expect(pages.count == 3)
                 let session = LearningTaskSessionViewModel(pageCount: pages.count + 1)

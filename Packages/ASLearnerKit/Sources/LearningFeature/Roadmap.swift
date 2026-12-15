@@ -43,7 +43,7 @@ public struct LearningRoadmap<Line: View, Marker: View>: View {
     }
 
     private func row(_ node: LearningNode, isLeft: Bool, isCurrent: Bool) -> some View {
-        let button = marker(node, isCurrent, model.selectedNode?.id == node.id) {
+        let button = marker(node, isCurrent, model.detailNode?.id == node.id) {
             withAnimation(.spring(response: 0.42, dampingFraction: 0.84)) {
                 model.select(node)
             }

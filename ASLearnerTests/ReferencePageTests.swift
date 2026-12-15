@@ -54,18 +54,24 @@ struct ReferencePageTests {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let recognition = RecognitionSpy()
         let llm = LlamaCppLocalLLMService(runtime: UnavailableLlamaCppRuntime())
+        // Render two replayable references and the unlocked checkpoint on an isolated profile.
+        let fixture = ProgressFixture()
+        defer { fixture.cleanUp() }
+        let course = LocalLearningFlowService().nodes(in: "basic-gestures")
+        var saved = ProgressSnapshot()
+        saved.progress.completedLearningNodeIDs = Set(course.dropLast().map(\.id))
+        saved.progress.xp = 33
+        saved.progress.recognizedGestures = [.hello]
+        _ = try fixture.store.commit(saved)
         let model = AppViewModel(container: AppContainer(
             gestureRecognitionService: recognition,
             quizGenerationService: AdaptiveQuizGenerationService(localLLMService: llm),
             gamificationService: GamificationService(progressService: .init()),
             localLLMService: llm
-        ))
-        model.progress = .demo
-        model.progress.xp = 33
-        model.progress.recognizedGestures = [.hello]
+        ), defaults: fixture.defaults, store: fixture.store)
         let initial = model.progress
         var completions = 0
-        let nodes = LocalLearningFlowService().nodes(in: "basic-gestures")
+        let nodes = model.learningFlow.nodes
         let window = UIWindow(windowScene: scene)
         defer {
             window.isHidden = true
@@ -74,6 +80,7 @@ struct ReferencePageTests {
 
         for id in ["basic-01-theory-sign-language", "basic-02-practice-yes", "basic-10-checkpoint"] {
             let node = try #require(nodes.first { $0.id == id })
+            try #require(model.destination(for: node) != nil)
             let destination = NavigationStack {
                 LearningNodeDestinationView(node: node) {
                     completions += 1

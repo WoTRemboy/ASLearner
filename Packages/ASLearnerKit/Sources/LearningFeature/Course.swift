@@ -16,18 +16,20 @@ public struct LearningSection: Identifiable {
     public let title: String
     public let subtitle: String
     public let completedCount: Int
+    public let skippedCount: Int
     public let totalCount: Int
     public let isLocked: Bool
     public let isComingSoon: Bool
 
     public init(
         id: String, title: String, subtitle: String, completedCount: Int,
-        totalCount: Int, isLocked: Bool, isComingSoon: Bool
+        skippedCount: Int = 0, totalCount: Int, isLocked: Bool, isComingSoon: Bool
     ) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
         self.completedCount = completedCount
+        self.skippedCount = skippedCount
         self.totalCount = totalCount
         self.isLocked = isLocked
         self.isComingSoon = isComingSoon
@@ -41,8 +43,8 @@ public struct LearningSection: Identifiable {
 @MainActor
 public final class LearningFlowViewModel: ObservableObject {
     @Published public private(set) var module: LearningModule?
-    @Published public private(set) var selectedNode: LearningNode?
-    @Published public var activeNode: LearningNode?
+    @Published private var detailNodeID: String?
+    @Published public private(set) var activeNode: LearningNode?
     @Published public var isShowingSections = false
 
     private let service: any LearningFlowServiceProtocol
@@ -68,11 +70,16 @@ public final class LearningFlowViewModel: ObservableObject {
         module.map { service.progress(for: $0.id) } ?? 0
     }
 
+    public var skippedCount: Int {
+        nodes.filter { $0.status == .skipped }.count
+    }
+
     public var sections: [LearningSection] {
         service.modules().enumerated().map { index, item in
             LearningSection(
                 id: item.id, title: sectionTitle(index + 1), subtitle: item.title,
                 completedCount: item.nodes.filter { $0.status == .completed }.count,
+                skippedCount: item.nodes.filter { $0.status == .skipped }.count,
                 totalCount: item.nodes.count,
                 isLocked: !item.nodes.isEmpty && !item.nodes.contains { $0.status.canStart },
                 isComingSoon: item.nodes.isEmpty
@@ -80,17 +87,47 @@ public final class LearningFlowViewModel: ObservableObject {
         }
     }
 
+    /// A locked marker can explain its prerequisite, but it cannot be selected for study.
+    public var detailNode: LearningNode? {
+        guard let detailNodeID else { return nil }
+        return nodes.first { $0.id == detailNodeID }
+    }
+
+    public var selectedNode: LearningNode? {
+        guard let node = detailNode, node.status.canStart else { return nil }
+        return node
+    }
+
+    public func eligibleNode(id: String) -> LearningNode? {
+        nodes.first { $0.id == id && $0.status.canStart }
+    }
+
     public func select(_ node: LearningNode) {
+        guard activeNode == nil, !isShowingSections else { return }
         pendingStart?.cancel()
-        selectedNode = nodes.first { $0.id == node.id }
+        detailNodeID = node.id
     }
 
     public func dismissSelectedNode() {
         pendingStart?.cancel()
-        selectedNode = nil
+        detailNodeID = nil
+    }
+
+    /// Resolve both direct and delayed starts against the current module, never caller-supplied state.
+    @discardableResult
+    public func startNode(id: String) -> Bool {
+        guard activeNode == nil, !isShowingSections, let node = eligibleNode(id: id) else { return false }
+        dismissSelectedNode()
+        activeNode = node
+        return true
+    }
+
+    public func dismissActiveNode() {
+        activeNode = nil
     }
 
     public func showSections() {
+        guard activeNode == nil else { return }
         dismissSelectedNode()
         isShowingSections = true
     }
@@ -106,20 +143,21 @@ public final class LearningFlowViewModel: ObservableObject {
     }
 
     public func startSelectedNodeAfterDetailDismissal() {
-        guard let node = selectedNode, node.status.canStart else { return }
+        guard let node = selectedNode else { return }
         withAnimation(.spring(response: 0.34, dampingFraction: 0.9)) {
             dismissSelectedNode()
         }
         pendingStart = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(180))
-            guard !Task.isCancelled, let self, !self.isShowingSections else { return }
-            self.activeNode = self.nodes.first { $0.id == node.id && $0.status.canStart }
+            guard !Task.isCancelled else { return }
+            self?.startNode(id: node.id)
         }
     }
 
     @discardableResult
     public func complete(_ node: LearningNode) -> LearningNode? {
-        guard let id = module?.id, let completed = service.markNodeCompleted(node.id, in: id) else {
+        guard let id = module?.id, eligibleNode(id: node.id) != nil,
+              let completed = service.markNodeCompleted(node.id, in: id) else {
             return nil
         }
         withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {

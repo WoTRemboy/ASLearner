@@ -92,9 +92,10 @@ final class AppViewModel: ObservableObject {
         return progress.completedLearningNodeIDs.intersection(knownIDs).count
     }
 
-    func destination(for node: LearningNode) -> LessonDestination {
-        let module = course.modules().first { $0.nodes.contains { $0.id == node.id } }
-        return container.lessonContent.destination(for: node, moduleTitle: module?.title ?? node.title)
+    func destination(for node: LearningNode) -> LessonDestination? {
+        guard let module = learningFlow.module, let step = learningFlow.eligibleNode(id: node.id),
+              step.type == node.type, step.gestureId == node.gestureId else { return nil }
+        return container.lessonContent.destination(for: step, moduleTitle: module.title)
     }
 
     var quizGenerationContext: QuizGenerationContext {
