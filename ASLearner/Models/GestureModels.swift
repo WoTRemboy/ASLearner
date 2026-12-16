@@ -1,13 +1,13 @@
 import Foundation
 import LearningDomain
 
-enum GestureDifficulty: String, CaseIterable {
+nonisolated enum GestureDifficulty: String, CaseIterable, Sendable {
     case beginner = "Начальный"
     case medium = "Средний"
     case advanced = "Сложный"
 }
 
-struct GestureModel: Identifiable, Hashable {
+nonisolated struct GestureModel: Identifiable, Hashable, Sendable {
     let id: String
     let type: GestureType
     let englishName: String
@@ -16,7 +16,7 @@ struct GestureModel: Identifiable, Hashable {
     let difficulty: GestureDifficulty
     let category: String
     let symbolName: String
-    let mediaPlaceholderName: String?
+    let clip: String?
 }
 
 enum RecognitionStatus: String {

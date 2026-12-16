@@ -86,6 +86,8 @@ enum GestureRecognitionResultMapper {
             return "Я люблю тебя"
         case .learn:
             return "Учиться"
+        default:
+            return GestureRepository.gesture(for: gesture).russianName
         }
     }
 

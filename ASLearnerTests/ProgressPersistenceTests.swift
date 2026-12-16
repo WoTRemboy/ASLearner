@@ -17,7 +17,10 @@ struct ProgressFixture {
             gestureRecognitionService: MockGestureRecognitionService(),
             quizGenerationService: MockQuizGenerationService(),
             gamificationService: GamificationService(progressService: .init()),
-            localLLMService: MockLocalLLMService()
+            localLLMService: MockLocalLLMService(),
+            makeCourse: { LocalLearningFlowService(modules: PrototypeCourse.modules) },
+            lessonContent: PrototypeCourse.content,
+            gestures: PrototypeGestures.gestures
         )
         return AppViewModel(container: container, defaults: defaults, store: store)
     }

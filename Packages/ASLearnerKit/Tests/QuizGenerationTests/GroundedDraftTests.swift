@@ -52,6 +52,66 @@ struct GroundedDraftTests {
         }
     }
 
+    @Test func rawSlovoRowsCannotBorrowLegacyOrTheoryFallbacks() async throws {
+        let pending = GestureType.allCases.filter(\.isSlovo)
+        #expect(pending.count == 50)
+        let raw = pending.map { QuizGesture(type: $0, name: $0.id, executionDescription: "Draft \($0.id)") }
+        let stale = (1...3).map {
+            QuizStudyMaterial(id: "old-\($0)", title: "Topic \($0)", summary: "Summary",
+                              keyFacts: ["Fact \($0)"], area: .signLanguageBasics)
+        }
+        let generator = QuizGenerator(references: raw + [reference], drafts: Fixture.variant)
+        let batch = try await generator.prepare(gestures: pending + [.yes], materials: stale, mistakes: [])
+        #expect(batch.isEmpty)
+    }
+
+    @Test func reviewedSlovoQuestionsStayWithinOneLessonAndOneFactPerSign() async throws {
+        func item(
+            _ type: GestureType, lesson: String = "lesson", variant: String = "Example", duplicates: Bool = false
+        ) throws -> QuizGesture {
+            let reference = try #require(SignReview.Reference(
+                sign: type, source: "Fixture", revision: "r1", meaning: type.id, movement: "Key \(type.id)",
+                acceptedVariants: [variant], approval: "Test only", requiredEvidence: nil
+            ))
+            return QuizGesture(reference: reference, lessonID: lesson, hint: "Hint \(type.id)",
+                               distractors: ["A", "B", duplicates ? " b " : "C"])
+        }
+        func prepare(_ rows: [QuizGesture], using provider: Fixture = .empty) async throws -> [PreparedQuestion] {
+            try await QuizGenerator(references: rows, drafts: provider).prepare(
+                gestures: [.rslI, .rslYou, .rslBye, .rslName], materials: [], mistakes: []
+            )
+        }
+        let two = try [item(.rslI), item(.rslYou)]
+        #expect(try await prepare(two).isEmpty)
+        #expect(try await prepare(two + [item(.rslBye, lesson: "different")]).isEmpty)
+        #expect(try await prepare(two + [item(.rslBye, duplicates: true)]).isEmpty)
+        #expect(try await prepare(two + [item(.rslBye, variant: " a! ")]).isEmpty)
+        let rows = try two + [item(.rslBye)]
+        let partial = try await prepare(rows + [item(.rslName, variant: " a! ")])
+        #expect(partial.map(\.question.gesture) == [.rslI, .rslYou, .rslBye])
+        #expect(try await prepare(rows + [item(.rslName, lesson: "different")]).isEmpty)
+        let mixed = try await QuizGenerator(references: rows + [reference], drafts: Fixture.empty)
+            .prepare(gestures: [.rslI, .rslYou, .rslBye, .yes], materials: [], mistakes: [])
+        #expect(mixed.isEmpty)
+        let items = try await prepare(rows)
+        let drafts = try await prepare(rows, using: .variant)
+        #expect(drafts.count == 3 && drafts.allSatisfy { $0.source == .draft })
+        #expect(items.map(\.question.correctAnswer?.title) == drafts.map(\.question.correctAnswer?.title))
+        #expect(items.map(\.question.hint) == drafts.map(\.question.hint))
+        let fabricated = try await prepare(rows, using: .changedKey)
+        #expect(fabricated.count == 3 && fabricated.allSatisfy { $0.source == .template(.answerKey) })
+        #expect(fabricated.map(\.question.prompt) == items.map(\.question.prompt))
+        #expect(items.count == 3)
+        #expect(items.map(\.question.gesture) == [.rslI, .rslYou, .rslBye])
+        for item in items {
+            let sign = try #require(item.question.gesture)
+            #expect(item.question.knowledgeArea == .gestureExecution)
+            #expect(item.question.correctAnswer?.title == "Key \(sign.id)")
+            #expect(item.question.hint == "Hint \(sign.id)")
+            #expect(item.question.sourceNodeID == "lesson")
+        }
+    }
+
     @Test func timeoutRefillsAndStopsRequestingDrafts() async throws {
         let slow = SlowProvider()
         let generator = QuizGenerator(references: [reference], drafts: slow, draftBudgetNanoseconds: 30_000_000)
@@ -80,7 +140,8 @@ struct GroundedDraftTests {
         case variant, empty, changedKey, extraCorrect, wrongHint, negated, repeatedOptions
 
         func draft(for template: QuizQuestion, material: QuizStudyMaterial?) async throws -> QuestionDraft? {
-            var prompt = QuizGenerator.alternativePrompt(for: template, subject: "Да")
+            let subject = template.gesture.flatMap { $0.isSlovo ? $0.id : nil } ?? "Да"
+            var prompt = QuizGenerator.alternativePrompt(for: template, subject: subject)
             var wrong = template.answers.filter { !$0.isCorrect }.map(\.title)
             var answer = template.correctAnswer?.title
             var hint = template.hint

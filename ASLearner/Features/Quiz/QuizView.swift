@@ -215,17 +215,29 @@ struct QuizView: View {
         await updateGenerationProgress(step: 2, progress: 0.58)
 
         guard !Task.isCancelled else { return }
+        let context = appViewModel.quizGenerationContext
+        guard let lesson = GestureRepository.lessons.last(where: {
+            context.completedLearningNodeIDs.contains($0.id)
+        }) else {
+            questions = []
+            isLoading = false
+            return
+        }
         let prepared = await appViewModel.container.quizGenerationService.generateQuiz(
-            topic: "Базовые жесты",
-            gestures: appViewModel.gestures,
-            context: appViewModel.quizGenerationContext
+            topic: lesson.id, gestures: appViewModel.gestures, context: context
         )
 
         guard !Task.isCancelled else { return }
         await updateGenerationProgress(step: 3, progress: 0.92)
+        guard !Task.isCancelled else { return }
+        guard LearningQuizSessionViewModel.canPlay(prepared) else {
+            questions = []
+            isLoading = false
+            return
+        }
         await updateGenerationProgress(step: 3, progress: 1.0)
         guard !Task.isCancelled else { return }
-        questions = LearningQuizSessionViewModel.canPlay(prepared) ? prepared : []
+        questions = prepared
         isLoading = false
     }
 

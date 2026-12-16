@@ -23,7 +23,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>AS Learner uses the camera to recognize practice gestures.</string>
+	<string>Камера нужна, чтобы вы видели себя во время самостоятельной практики жестов.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

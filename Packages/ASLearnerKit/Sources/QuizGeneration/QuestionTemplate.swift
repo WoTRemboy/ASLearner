@@ -24,7 +24,8 @@ struct QuestionTemplate {
         let target = min(5, max(3, gestures.count + materials.count + min(2, mistakes.count)))
         var selected: [QuestionTemplate] = []
 
-        func append(_ candidate: QuestionTemplate) {
+        func append(_ candidate: QuestionTemplate?) {
+            guard let candidate else { return }
             let question = candidate.question
             let titles = Set(question.answers.map { key($0.title) })
             guard selected.count < target, !titles.contains(""), titles.count == question.answers.count,
@@ -105,7 +106,20 @@ struct QuestionTemplate {
 
     private static func gestureTemplate(
         _ gesture: QuizGesture, area: QuizKnowledgeArea, review: QuizMistakeRecord? = nil
-    ) -> QuestionTemplate {
+    ) -> QuestionTemplate? {
+        if gesture.type.isSlovo {
+            // Never reuse the legacy meanings, one-handed camera guidance or generic distractors.
+            guard let item = gesture.reviewedExecution, area == .gestureExecution,
+                  !key(item.lessonID).isEmpty, !key(item.hint).isEmpty, item.distractors.count == 3,
+                  review == nil || review?.sourceNodeID == item.lessonID else { return nil }
+            return QuestionTemplate(
+                subject: gesture.name, type: .chooseGesture,
+                prompt: "Какое движение показано в примере «\(gesture.name)»?",
+                correct: gesture.executionDescription, distractors: item.distractors, hint: item.hint,
+                gesture: gesture.type, area: .gestureExecution, sourceNodeID: item.lessonID
+            )
+        }
+
         let prefix = review == nil ? "" : "В прошлый раз здесь была ошибка. "
         switch area {
         case .gestureExecution, .signLanguageBasics:

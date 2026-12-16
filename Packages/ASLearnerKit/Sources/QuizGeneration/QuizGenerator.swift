@@ -7,10 +7,32 @@ public struct QuizGesture: Sendable {
     let name: String
     let executionDescription: String
 
+    struct Execution {
+        let lessonID: String
+        let hint: String
+        let distractors: [String]
+    }
+    let reviewedExecution: Execution?
+
+    /// Historical fixtures only. A raw label or an observation cue cannot authorise a Slovo question.
     public init(type: GestureType, name: String, executionDescription: String) {
         self.type = type
         self.name = name
         self.executionDescription = executionDescription
+        self.reviewedExecution = nil
+    }
+
+    /// The host matches the reviewed item to its current recording and lesson before construction.
+    public init(reference: SignReview.Reference, lessonID: String, hint: String, distractors: [String]) {
+        self.type = reference.sign
+        self.name = reference.meaning
+        self.executionDescription = reference.movement
+        let accepted = Set(reference.acceptedVariants.map(key))
+        guard reference.sign.isSlovo, accepted.isDisjoint(with: distractors.map(key)) else {
+            self.reviewedExecution = nil
+            return
+        }
+        self.reviewedExecution = Execution(lessonID: lessonID, hint: hint, distractors: distractors)
     }
 }
 
@@ -74,11 +96,17 @@ public struct QuizGenerator: QuestionProviding {
         try Task.checkCancellation()
         let byType = Dictionary(grouping: references, by: \.type)
         let learned = gestures.compactMap { type -> QuizGesture? in
-            guard let matches = byType[type], matches.count == 1 else { return nil }
-            return matches.first
+            guard let matches = byType[type], matches.count == 1, let match = matches.first,
+                  !type.isSlovo || match.reviewedExecution != nil else { return nil }
+            return match
+        }
+        let isSlovo = gestures.contains(where: \.isSlovo)
+        if isSlovo {
+            guard gestures.allSatisfy(\.isSlovo),
+                  Set(learned.compactMap { $0.reviewedExecution?.lessonID }).count == 1 else { return [] }
         }
         let templates = QuestionTemplate.select(
-            gestures: learned, materials: materials, mistakes: mistakes, now: now()
+            gestures: learned, materials: isSlovo ? [] : materials, mistakes: mistakes, now: now()
         )
         guard templates.count >= 3 else { return [] }
 

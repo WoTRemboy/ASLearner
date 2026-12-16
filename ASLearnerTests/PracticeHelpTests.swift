@@ -8,9 +8,9 @@ import Testing
 struct PracticeHelpTests {
     @Test("The same practice reference supplies a diagram or an explicit text fallback")
     func diagramAndFallback() throws {
-        let nodes = LocalLearningFlowService().nodes(in: "basic-gestures")
+        let nodes = LocalLearningFlowService(modules: PrototypeCourse.modules).nodes(in: "basic-gestures")
         let node = try #require(nodes.first { $0.id == "basic-02-practice-yes" })
-        let yes = GestureRepository.gesture(for: .yes)
+        let yes = PrototypeGestures.gesture(for: .yes)
         let reference = LearningTaskReferencePage.practice(node: node, gesture: yes)
         #expect(reference.text == yes.executionDescription)
         #expect(reference.title.contains(yes.englishName))
@@ -20,7 +20,7 @@ struct PracticeHelpTests {
             id: "missing-diagram", title: "", subtitle: "", type: .gesturePractice,
             status: .available, order: 1, xpReward: 0, gestureId: .please, quizId: nil
         )
-        let please = GestureRepository.gesture(for: .please)
+        let please = PrototypeGestures.gesture(for: .please)
         let fallback = LearningTaskReferencePage.practice(node: example, gesture: please)
         #expect(fallback.symbolName == please.symbolName)
         #expect(fallback.text.hasPrefix(Texts.LearningFlowPage.missingGestureDiagram))
