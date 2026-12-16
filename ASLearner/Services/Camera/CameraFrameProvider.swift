@@ -40,7 +40,8 @@ nonisolated private final class CaptureRequest: Sendable {
 }
 
 final class CameraFrameProvider: NSObject, ObservableObject {
-    let session = AVCaptureSession()
+    let session: AVCaptureSession
+    let previewLayer: AVCaptureVideoPreviewLayer
 
     @Published private(set) var authorizationStatus: AVAuthorizationStatus
     @Published private(set) var isRunning = false
@@ -58,18 +59,27 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     private var request: CaptureRequest?
     private var pendingPermission: Bool?
     private var interruptions: AnyCancellable?
-    private let sessionQueue = DispatchQueue(label: "com.signa.camera.session", qos: .userInitiated)
+    private let sessionQueue: DispatchQueue
     // Retain the delegate only for the lifetime of its capture, on sessionQueue.
     private var receiver: CameraFrameReceiver?
     private let videoOutput = AVCaptureVideoDataOutput()
     private var isConfigured = false
 
     init(
+        sessionQueue: DispatchQueue = DispatchQueue(label: "com.signa.camera.session", qos: .userInitiated),
         authorization: @escaping () -> AVAuthorizationStatus = { AVCaptureDevice.authorizationStatus(for: .video) },
         requestPermission: @escaping (@escaping @Sendable (Bool) -> Void) -> Void = {
             AVCaptureDevice.requestAccess(for: .video, completionHandler: $0)
         }
     ) {
+        // Bind once, while the session is empty. No input, permission request
+        // or capture is created until the learner explicitly starts.
+        let session = AVCaptureSession()
+        self.session = session
+        self.previewLayer = AVCaptureVideoPreviewLayer(session: session)
+        self.previewLayer.videoGravity = .resizeAspectFill
+        self.previewLayer.isHidden = true
+        self.sessionQueue = sessionQueue
         self.authorization = authorization
         self.requestPermission = requestPermission
         self.authorizationStatus = authorization()
@@ -128,6 +138,7 @@ final class CameraFrameProvider: NSObject, ObservableObject {
         isAwaitingPermission = false
         pendingPermission = nil
         interruptions = nil
+        previewLayer.isHidden = true
         isRunning = false
         sessionQueue.async {
             if self.session.isRunning {
@@ -145,6 +156,8 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     private func start(request id: CaptureRequest) {
         let receiver = CameraFrameReceiver { [weak self, frameHandler] sample, time in
             guard let self, self.request === id, self.isRunning else { return }
+            // Keep the previous attempt hidden until the new receiver gets a frame.
+            if self.previewLayer.isHidden { self.previewLayer.isHidden = false }
             frameHandler?(sample, time)
         }
         sessionQueue.async { [weak self] in
@@ -165,15 +178,28 @@ final class CameraFrameProvider: NSObject, ObservableObject {
                 DispatchQueue.main.async {
                     guard self.request === id else { return }
                     self.observeInterruptions(request: id)
-                    guard self.session.isRunning, !self.session.isInterrupted else {
-                        self.fail(CameraFrameProviderError.noCamera, request: id)
-                        return
-                    }
-                    self.isRunning = true
-                    self.onReady?()
+                    self.checkReadiness(request: id)
                 }
             } catch {
                 DispatchQueue.main.async { self.fail(error, request: id) }
+            }
+        }
+    }
+
+    // Install interruption observers first, then read hardware state on the
+    // session queue. A Stop or retry can invalidate either hop.
+    private func checkReadiness(request id: CaptureRequest) {
+        sessionQueue.async {
+            guard !id.isCancelled else { return }
+            let ready = self.session.isRunning && !self.session.isInterrupted
+            DispatchQueue.main.async {
+                guard self.request === id else { return }
+                guard ready else {
+                    self.fail(CameraFrameProviderError.noCamera, request: id)
+                    return
+                }
+                self.isRunning = true
+                self.onReady?()
             }
         }
     }
@@ -235,6 +261,7 @@ final class CameraFrameProvider: NSObject, ObservableObject {
             }
 
             if connection.isVideoMirroringSupported, camera.position == .front {
+                connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = true
             }
         }
