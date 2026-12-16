@@ -4,33 +4,27 @@ import LearningProgress
 
 struct DictionaryView: View {
     @EnvironmentObject private var appViewModel: AppViewModel
+    @Environment(\.locale) private var locale
     @State private var searchText = ""
 
-    private var filteredGestures: [GestureModel] {
-        guard !searchText.isEmpty else { return appViewModel.gestures }
-        return appViewModel.gestures.filter {
-            $0.englishName.localizedCaseInsensitiveContains(searchText) ||
-            $0.russianName.localizedCaseInsensitiveContains(searchText) ||
-            $0.category.localizedCaseInsensitiveContains(searchText)
-        }
-    }
-
     var body: some View {
+        let dictionary = appViewModel.offlineDictionary
+        let results = dictionary.results(for: searchText, locale: locale)
         ZStack {
             LiquidGlassBackground()
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
-                    if filteredGestures.isEmpty {
-                        emptyState
+                    if results.isEmpty {
+                        emptyState(hasEntries: !dictionary.entries.isEmpty)
                             .padding(.top, 60)
                             .transition(.blurReplace.combined(with: .opacity))
                     } else {
-                        ForEach(filteredGestures) { gesture in
+                        ForEach(results) { entry in
                             NavigationLink {
-                                DictionaryDetailView(gesture: gesture)
+                                DictionaryDetailView(id: entry.id)
                             } label: {
-                                dictionaryRow(gesture)
+                                dictionaryRow(entry.gesture)
                                     .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                             }
                             .buttonStyle(.plain)
@@ -46,7 +40,7 @@ struct DictionaryView: View {
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 28)
-                .animation(.spring(response: 0.36, dampingFraction: 0.86), value: filteredGestures.map(\.id))
+                .animation(.spring(response: 0.36, dampingFraction: 0.86), value: results.map(\.id))
             }
         }
         .navigationTitle(Texts.DictionaryPage.title)
@@ -57,20 +51,23 @@ struct DictionaryView: View {
             placement: .toolbarPrincipal,
             prompt: Texts.DictionaryPage.search
         )
-        .onChange(of: searchText) { _, _ in
-            withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {}
-        }
     }
 
-    private var emptyState: some View {
+    private func emptyState(hasEntries: Bool) -> some View {
         VStack(spacing: 14) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 48, weight: .semibold))
                 .foregroundStyle(LiquidGlassTheme.mutedForeground)
 
-            Text(Texts.DictionaryPage.emptySearch)
+            Text(hasEntries ? Texts.DictionaryPage.emptySearch : Texts.DictionaryPage.emptyCatalogue)
                 .font(Font.largeTitle3(.semibold))
-                .foregroundStyle(LiquidGlassTheme.mutedForeground)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(LiquidGlassTheme.foreground)
+            if hasEntries {
+                Button(Texts.DictionaryPage.resetSearch) { searchText = "" }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 20)
@@ -91,7 +88,8 @@ struct DictionaryView: View {
                     Text(gesture.englishName)
                         .font(.headline)
                         .foregroundStyle(LiquidGlassTheme.foreground)
-                    Text(Texts.DictionaryPage.rowSubtitle(name: gesture.russianName, category: gesture.category))
+                    Text(gesture.englishName == gesture.russianName ? gesture.category :
+                        Texts.DictionaryPage.rowSubtitle(name: gesture.russianName, category: gesture.category))
                         .font(.caption)
                         .foregroundStyle(LiquidGlassTheme.mutedForeground)
                 }
@@ -116,38 +114,60 @@ struct DictionaryView: View {
 }
 
 struct DictionaryDetailView: View {
+    @EnvironmentObject private var appViewModel: AppViewModel
+    @Environment(\.dismiss) private var dismiss
     @State private var isShowingPractice = false
-
-    let gesture: GestureModel
+    let id: GestureType
 
     var body: some View {
-        ZStack {
+        if let entry = appViewModel.offlineDictionary.entry(for: id) {
+            detail(entry)
+        } else {
+            ContentUnavailableView {
+                Label(Texts.DictionaryPage.unavailable, systemImage: "book.closed")
+            } actions: {
+                Button(Texts.DictionaryPage.returnToDictionary) { dismiss() }
+            }
+        }
+    }
+
+    private func detail(_ entry: OfflineDictionary.Entry) -> some View {
+        let gesture = entry.gesture
+        return ZStack {
             LiquidGlassBackground()
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 18) {
                     LiquidGlassCard {
                         VStack(alignment: .leading, spacing: 18) {
-                            if Image.GestureScheme.assetName(for: gesture.type) != nil {
-                                GestureSchemeImageView(gesture: gesture.type, widthRatio: 0.72, maxSide: 320)
+                            if entry.hasDiagram {
+                                GestureSchemeImageView(gesture: gesture.type, widthRatio: 0.46, maxSide: 190)
                                     .padding(.vertical, 8)
+                            } else {
+                                Label(Texts.DictionaryPage.noDiagram, systemImage: "photo")
+                                    .foregroundStyle(LiquidGlassTheme.mutedForeground)
                             }
+
+                            detailRow(title: Texts.DictionaryPage.meaning, value: gesture.russianName)
 
                             detailRow(title: Texts.DictionaryPage.category, value: gesture.category)
                             detailRow(title: Texts.DictionaryPage.difficulty, value: gesture.difficulty.rawValue)
                             detailRow(title: Texts.DictionaryPage.howToPerform, value: gesture.executionDescription)
+                            detailRow(title: Texts.DictionaryPage.assessment, value: entry.assessment.title)
                         }
                     }
                     .padding(.horizontal, 20)
 
-                    LiquidGlassButton(
-                        title: Texts.DictionaryPage.practiceGesture,
-                        systemImage: "camera.viewfinder",
-                        tint: LiquidGlassTheme.accent
-                    ) {
-                        isShowingPractice = true
+                    if entry.assessment != .rehearsal {
+                        LiquidGlassButton(
+                            title: Texts.DictionaryPage.practiceGesture,
+                            systemImage: "camera.viewfinder",
+                            tint: Color.SupportColors.blue
+                        ) {
+                            isShowingPractice = true
+                        }
+                        .padding(.horizontal, 20)
                     }
-                    .padding(.horizontal, 20)
                 }
                 .padding(.bottom, 28)
             }
@@ -155,7 +175,9 @@ struct DictionaryDetailView: View {
         .navigationTitle(gesture.englishName)
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $isShowingPractice) {
-            DictionaryGesturePracticeSheet(gesture: gesture)
+            if entry.assessment != .rehearsal {
+                DictionaryGesturePracticeSheet(gesture: gesture)
+            }
         }
     }
 
@@ -163,10 +185,10 @@ struct DictionaryDetailView: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
                 .font(.caption.bold())
-                .foregroundStyle(LiquidGlassTheme.accent)
+                .foregroundStyle(Color.LabelColors.blue)
             Text(value)
                 .font(.body)
-                .foregroundStyle(LiquidGlassTheme.foreground.opacity(0.88))
+                .foregroundStyle(LiquidGlassTheme.foreground)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
