@@ -5,6 +5,7 @@ import SwiftUI
 
 public enum LearningQuizPage: Identifiable, Equatable {
     case generating
+    case unavailable
     case question(QuizQuestion)
     case practice
     case result
@@ -12,6 +13,7 @@ public enum LearningQuizPage: Identifiable, Equatable {
     public var id: String {
         switch self {
         case .generating: "generating"
+        case .unavailable: "unavailable"
         case .question(let question): "question-\(question.id.uuidString)"
         case .practice: "practice"
         case .result: "result"
@@ -48,6 +50,7 @@ public final class LearningQuizSessionViewModel: ObservableObject {
 
     public var currentPage: LearningQuizPage {
         if isGeneratingQuestions { return .generating }
+        if questions.isEmpty { return .unavailable }
         if questions.indices.contains(currentPageIndex) {
             return .question(questions[currentPageIndex])
         }
@@ -80,7 +83,26 @@ public final class LearningQuizSessionViewModel: ObservableObject {
         switch currentPage {
         case .practice: return didPractice
         case .question(let question): return selectedAnswers[question.id] != nil
-        case .generating, .result: return false
+        case .generating, .unavailable, .result: return false
+        }
+    }
+
+    /// Reject partial batches and ambiguous identifiers from any injected provider.
+    public static func canPlay(_ questions: [QuizQuestion]) -> Bool {
+        func normalized(_ text: String) -> String {
+            text.lowercased().replacingOccurrences(of: "ё", with: "е")
+                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                .trimmingCharacters(in: .punctuationCharacters.union(.whitespacesAndNewlines))
+        }
+
+        let prompts = Set(questions.map { normalized($0.prompt) })
+        guard questions.count >= 3, prompts.count == questions.count, !prompts.contains(""),
+              Set(questions.map(\.id)).count == questions.count else { return false }
+        return questions.allSatisfy { question in
+            let options = Set(question.answers.map { normalized($0.title) })
+            return options.count >= 2 && !options.contains("") && options.count == question.answers.count &&
+                Set(question.answers.map(\.id)).count == options.count &&
+                question.answers.filter(\.isCorrect).count == 1 && !normalized(question.hint).isEmpty
         }
     }
 
@@ -89,7 +111,8 @@ public final class LearningQuizSessionViewModel: ObservableObject {
         stepDelay: Duration = .zero,
         using provider: @MainActor (LearningNode) async -> [QuizQuestion]
     ) async {
-        guard isGeneratingQuestions else { return }
+        guard questions.isEmpty, !Task.isCancelled else { return }
+        isGeneratingQuestions = true
         for (index, progress) in [0.16, 0.34, 0.58].enumerated() {
             guard !Task.isCancelled else { return }
             await updateGenerationProgress(step: index, progress: progress, delay: stepDelay)
@@ -101,14 +124,14 @@ public final class LearningQuizSessionViewModel: ObservableObject {
         await updateGenerationProgress(step: 3, progress: 0.92, delay: stepDelay)
         guard !Task.isCancelled, isGeneratingQuestions else { return }
         withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-            questions = generatedQuestions
-            generationProgress = 1
+            questions = Self.canPlay(generatedQuestions) ? generatedQuestions : []
+            generationProgress = questions.isEmpty ? 0 : 1
             isGeneratingQuestions = false
         }
     }
 
     public func startTimer() {
-        guard elapsedTask == nil else { return }
+        guard !questions.isEmpty, !isResultPage, elapsedTask == nil else { return }
         elapsedTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)

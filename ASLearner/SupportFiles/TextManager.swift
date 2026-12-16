@@ -158,7 +158,7 @@ final class Texts {
         static let title = "Тест"
         static let loading = "Генерируем задания..."
         static let generationTitle = "Подготовка теста"
-        static let generationSubtitle = "Анализируем пройденный материал и ошибки, затем формируем задания локальной моделью."
+        static let generationSubtitle = "Подбираем вопросы по пройденному материалу и учитываем прошлые ошибки. Всё работает без интернета."
         static let generationCompleted = "Тест готов"
         static let tasks = "заданий"
         static let submitted = "Тест завершён. XP добавлены в общий прогресс."

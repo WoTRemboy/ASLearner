@@ -9,6 +9,23 @@ extension LearningQuizSessionViewModel {
         context: QuizGenerationContext
     ) async {
         await generateQuestions(stepDelay: .milliseconds(240)) { node in
+            // Practice follows the questions. Do not silently restore a missing
+            // camera target from the prototype repository.
+            guard gestures.contains(where: { $0.type == (node.gestureId ?? .hello) }) else { return [] }
+            if node.quizId == "quiz-first-gestures" {
+                guard let lesson = GestureRepository.lessons.first(where: { $0.id == "answers-core" }) else { return [] }
+                let scope = gestures.filter { lesson.gestureTypes.contains($0.type) }
+                let mistakes = context.mistakes.filter { mistake in
+                    scope.contains { $0.type == mistake.gesture }
+                }
+                return await service.generateQuiz(
+                    topic: node.title, gestures: scope,
+                    context: QuizGenerationContext(
+                        learnedGestures: scope, studyMaterials: [], mistakes: mistakes,
+                        completedLearningNodeIDs: context.completedLearningNodeIDs
+                    )
+                )
+            }
             let target = gestures.first { $0.type == node.gestureId }
             return await service.generateQuiz(
                 topic: node.title,
@@ -29,21 +46,9 @@ extension LearningQuizSessionViewModel {
     private func quizContext(from baseContext: QuizGenerationContext, target: GestureModel?) -> QuizGenerationContext {
         if let gesture = target {
             let relatedMistakes = baseContext.mistakes.filter { $0.gesture == gesture.type }
-            let gestureMaterial = QuizStudyMaterial(
-                id: "\(node.id)-gesture-material",
-                title: "Жест «\(gesture.russianName)»",
-                summary: "Жест «\(gesture.russianName)» нужно выполнять спокойно и держать руку в кадре, чтобы камера уверенно считала движение.",
-                keyFacts: [
-                    gesture.executionDescription,
-                    "Жест «\(gesture.russianName)» используется для значения «\(gesture.russianName)».",
-                    "Во время проверки рука должна оставаться в зоне камеры."
-                ],
-                area: .gestureExecution
-            )
-
             return QuizGenerationContext(
                 learnedGestures: [gesture],
-                studyMaterials: [gestureMaterial],
+                studyMaterials: [],
                 mistakes: relatedMistakes,
                 completedLearningNodeIDs: baseContext.completedLearningNodeIDs.union([node.id])
             )
