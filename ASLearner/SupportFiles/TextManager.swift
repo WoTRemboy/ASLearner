@@ -29,12 +29,12 @@ final class Texts {
 
         enum FirstPage {
             static let title = "Signa"
-            static let description = "Изучайте жестовый язык через короткие уроки и практику с камерой."
+            static let description = "Изучайте русский жестовый язык в коротких уроках."
         }
 
         enum SecondPage {
-            static let title = "Локальный интеллект"
-            static let description = "Получайте подсказки и тесты, подготовленные для будущей локальной LLM."
+            static let title = "Учитесь с Майей"
+            static let description = "В каждом из 10 уроков вас ждут пять жестов. Все 50 примеров доступны в словаре."
         }
 
         enum ThirdPage {
@@ -44,12 +44,12 @@ final class Texts {
 
         enum FourthPage {
             static let title = "Доступ к камере"
-            static let description = "Разрешите камеру, чтобы тренировать жесты с распознаванием."
+            static let description = "Сравнивайте свои движения с примером Майи. Камера необязательна и не оценивает жесты."
         }
 
         enum CameraAlert {
             static let title = "Камера отключена"
-            static let content = "Откройте настройки и разрешите доступ к камере для распознавания жестов."
+            static let content = "Для самопроверки разрешите доступ к камере в настройках. Уроки доступны и без неё."
             static let settings = "Настройки"
             static let cancel = "Отмена"
         }
@@ -238,16 +238,14 @@ final class Texts {
     enum SettingsPage {
         static let title = "Настройки"
         static let learning = "Обучение"
-        static let recognition = "Распознавание"
+        static let recognition = "Практика"
         static let about = "О приложении"
         static let dailyGoal = "Цель на день"
         static let dailyGoalValue = "10 минут"
         static let reminders = "Напоминания"
         static let remindersValue = "Включены"
         static let cameraMode = "Режим камеры"
-        static let cameraModeValue = "Готово к MediaPipe"
-        static let localLLM = "Локальная LLM"
-        static let localLLMValue = "Тестовые подсказки"
+        static let cameraModeValue = "Самопроверка без оценки"
         static let appVersion = "Версия"
         static let appVersionValue: String = {
             guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,

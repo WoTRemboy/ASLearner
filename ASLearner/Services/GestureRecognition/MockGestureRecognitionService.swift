@@ -10,7 +10,9 @@ struct MockGestureRecognitionService: GestureRecognitionServiceProtocol {
         let gesture = GestureRepository.gesture(for: resolvedGesture)
         let status: RecognitionStatus
 
-        if confidence > 0.78 {
+        if resolvedGesture.isSlovo {
+            status = .notDetected
+        } else if confidence > 0.78 {
             status = .recognized
         } else if confidence > 0.62 {
             status = .lowConfidence
@@ -27,4 +29,3 @@ struct MockGestureRecognitionService: GestureRecognitionServiceProtocol {
         )
     }
 }
-

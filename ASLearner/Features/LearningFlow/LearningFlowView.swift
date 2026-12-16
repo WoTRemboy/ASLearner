@@ -59,12 +59,14 @@ struct LearningFlowView: View {
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .top) {
                 if let module = viewModel.module {
-                    ModuleHeaderCard(
-                        module: module,
-                        transitionID: sectionsTransitionID,
-                        namespace: namespace
-                    ) {
-                        viewModel.showSections()
+                    Group {
+                        if appViewModel.learningSections.count > 1 {
+                            ModuleHeaderCard(module: module, transitionID: sectionsTransitionID, namespace: namespace) {
+                                viewModel.showSections()
+                            }
+                        } else {
+                            ModuleHeaderCard(module: module)
+                        }
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)

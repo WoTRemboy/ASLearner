@@ -84,7 +84,7 @@ struct CourseEligibilityTests {
 
     @Test("NFR-07 · Shuffled storage keeps stable step order across modules and snapshot changes")
     func shuffledCourse() throws {
-        var original = try #require(LocalLearningFlowService.defaultModules.first)
+        var original = try #require(PrototypeCourse.modules.first)
         let ordered = original.nodes
         original.nodes.reverse()
         let extra = LearningNode(id: "extra", title: "New", subtitle: "", type: .theoreticalLesson,

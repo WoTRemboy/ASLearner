@@ -16,7 +16,7 @@ struct ProfileView: View {
                     overviewGrid
                         .padding(.horizontal, 20)
 
-                    recognitionAnalysis
+                    dictionaryLink
                         .padding(.horizontal, 20)
 
                     achievementGallery
@@ -64,14 +64,14 @@ struct ProfileView: View {
         }
     }
 
-    private var recognitionAnalysis: some View {
+    private var dictionaryLink: some View {
         NavigationLink {
             DictionaryView()
         } label: {
             LiquidGlassCard {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        Text(Texts.StatisticsPage.recognitionCoverage)
+                        Text(Texts.DictionaryPage.title)
                             .font(Font.largeTitle3(.semibold))
                             .foregroundStyle(LiquidGlassTheme.foreground)
                         Spacer()
@@ -80,23 +80,15 @@ struct ProfileView: View {
                             .foregroundStyle(LiquidGlassTheme.mutedForeground)
                     }
 
-                    LiquidGlassProgressView(
-                        value: Double(appViewModel.progress.recognizedGestures.count) / Double(max(appViewModel.gestures.count, 1)),
-                        tint: LiquidGlassTheme.success
-                    )
-
-                    LazyVGrid(columns: recognitionGalleryColumns, spacing: 12) {
-                        ForEach(Array(recognitionPreviewGestures.enumerated()), id: \.element.id) { index, gesture in
-                            GestureGalleryIcon(
-                                gesture: gesture,
-                                isUnlocked: appViewModel.progress.recognizedGestures.contains(gesture.type),
-                                tint: LiquidGlassGalleryPalette.tint(for: index),
-                                showsLockOverlay: true
-                            )
-                            .frame(maxWidth: .infinity)
-                        }
+                    if case .prototype = appViewModel.container.dictionarySource {
+                        Label("\(appViewModel.gestures.count) жестов с Майей", systemImage: "book.closed.fill")
+                            .foregroundStyle(LiquidGlassTheme.accent)
+                        Text("Повторяйте жесты из любого урока в удобном темпе.")
+                            .foregroundStyle(LiquidGlassTheme.mutedForeground)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Label("Доступно жестов: \(appViewModel.gestures.count)", systemImage: "book.closed.fill")
                     }
-                    .padding(.top, 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -145,13 +137,6 @@ struct ProfileView: View {
         appViewModel.completedLearningStepCount
     }
 
-    private var recognitionGalleryColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 8), count: 5)
-    }
-
-    private var recognitionPreviewGestures: [GestureModel] {
-        Array(appViewModel.gestures.prefix(5))
-    }
 }
 
 private struct ProfileStatTile: View {

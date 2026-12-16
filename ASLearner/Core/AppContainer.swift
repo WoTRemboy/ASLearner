@@ -14,7 +14,7 @@ struct AppContainer {
     var lessonContent: LessonContent = IntroductoryCourse.content
     var gestures: [GestureModel] = GestureRepository.gestures
     var dictionarySource: OfflineDictionary.Source = .prototype
-    var upcomingSections: @MainActor (Int) -> [LearningSection] = { IntroductoryCourse.previews(after: $0) }
+    var upcomingSections: @MainActor (Int) -> [LearningSection] = { _ in [] }
 
     var startCamera: @MainActor (CameraFrameProvider) -> Void = { $0.requestAccessAndStart() }
 
@@ -34,8 +34,7 @@ struct AppContainer {
             gestureRecognitionService: MediaPipeGestureRecognitionService(),
             quizGenerationService: AdaptiveQuizGenerationService(localLLMService: localLLMService),
             gamificationService: GamificationService(progressService: .init()),
-            localLLMService: localLLMService,
-            dictionarySource: .prototype
+            localLLMService: localLLMService
         )
     }()
 }

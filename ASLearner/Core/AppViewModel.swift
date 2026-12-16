@@ -65,8 +65,7 @@ final class AppViewModel: ObservableObject {
             storageFailure = error
         }
         self.snapshot = initial
-        // The current course includes the experimental camera and unreviewed
-        // copy throughout. Publication fixtures contain only the reviewed dictionary.
+        // The provisional course is independent of the reviewed dictionary fixture.
         let course: any RestorableCourse
         switch container.dictionarySource {
         case .prototype: course = container.makeCourse()
@@ -88,12 +87,15 @@ final class AppViewModel: ObservableObject {
     }
 
     var achievements: [AchievementModel] {
-        container.gamificationService.allAchievements(progress: progress)
+        let all = container.gamificationService.allAchievements(progress: progress)
+        guard learningFlow.module?.id == IntroductoryCourse.module.id else { return all }
+        return all.filter { $0.isUnlocked || $0.id == "first-lesson" || $0.id == "level-two" }
     }
 
     var completedLessonRatio: Double {
         guard !lessons.isEmpty else { return 0 }
-        return Double(progress.completedLessonIDs.count) / Double(lessons.count)
+        let current = Set(lessons.map(\.id))
+        return Double(progress.completedLessonIDs.intersection(current).count) / Double(lessons.count)
     }
 
     var averageQuizScore: Double {
@@ -127,7 +129,7 @@ final class AppViewModel: ObservableObject {
         let learnedGestureTypes = Set(
             completedNodes.compactMap(\.gestureId) + Array(progress.recognizedGestures)
         )
-        let learnedGestures = gestures.filter { learnedGestureTypes.contains($0.type) }
+        let learnedGestures = gestures.filter { !$0.type.isSlovo && learnedGestureTypes.contains($0.type) }
         let studyMaterials = completedNodes
             .filter { $0.type == .theoreticalLesson }
             .compactMap { container.lessonContent.materials[$0.id] }
@@ -155,12 +157,13 @@ final class AppViewModel: ObservableObject {
     }
 
     func gesture(for type: GestureType) -> GestureModel {
-        gestures.first { $0.type == type } ?? GestureRepository.gesture(for: type)
+        offlineDictionary.entry(for: type)?.gesture ?? GestureRepository.unavailable(type)
     }
 
     @discardableResult
     func applyGestureAward(for gesture: GestureType, lessonID: String?, attemptID: UUID = UUID()) -> GamificationUpdate? {
-        guard case .prototype = container.dictionarySource, snapshot.attempts[attemptID] == nil else { return nil }
+        guard case .prototype = container.dictionarySource, !gesture.isSlovo,
+              snapshot.attempts[attemptID] == nil else { return nil }
         var next = snapshot
         next.attempts[attemptID] = .accepted
         let award = container.gamificationService.awardCorrectGesture(gesture, progress: progress, lessonID: lessonID)
