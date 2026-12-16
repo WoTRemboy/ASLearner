@@ -36,6 +36,22 @@ Run [hosted tests](../ContinuousIntegration.md#run-locally) including [Assessmen
 
 A synthetic motion attempt for `slovo-548` rejects repeated pose observations even with the right class. A test-only trajectory probe expects a rise and return over five samples at nominal 200 ms intervals. Its controls include a stationary hand, jitter, drift, reversed movement and incomplete input. A fast movement between ticks is missed. The probe measures control flow only and must stay outside grading.
 
+## Course split audit · 17 December 2026
+
+The [offline audit](../../Tools/Vision/audit_slovo.py) joins the 50 credited Maya takes and bundled GIF names at `e915a16` to the private `RSL-Dictionary` draft 1 export. It checks the exact class, source label, archive member and original split. The script pins the SHA-256 digests for `Entries.csv`, `Clips.csv` and the optional original tab-separated `annotations.csv`. Keep those files outside the checkout. Python 3.9 or later and the standard library suffice. Set `RECORDS` to the private export's `Records` folder. Run the final command only when the original annotations are available.
+
+```sh
+python3 -B -m unittest discover -s Tools/Vision -v
+python3 -B Tools/Vision/audit_slovo.py "$RECORDS"
+python3 -B Tools/Vision/audit_slovo.py "$RECORDS" --annotations "$ANNOTATIONS"
+```
+
+**Observed with Python 3.9.6 on macOS.** All 50 selected takes belonged to the source training partition. The index contained 750 training and 250 test clips across these classes, with 4–20 distinct signers per class. The aggregate rows identify a shared training and test signer within class `slovo-933` (помочь). No other course class reported overlap *within that class*. A signer could still appear under different labels across partitions. Treat the original split as unsuitable for measuring performance on unseen signers.
+
+**Cross-class screening with the pinned Slovo annotation table.** Across the 50 course classes and the `no_event` controls, 57 test signers also occurred somewhere in the full training split. Removing their clips leaves 141 of 250 course test clips and 42 no-event controls. Nine classes lose every positive candidate (`602`, `766`, `776`, `818`, `840`, `856`, `900`, `901`, `933`). This filtered subset cannot measure performance on all 50 classes. Without the original table the tool reports `null` for this check. It retains only aggregate results and makes no assessment decision.
+
+Before evaluation, group recordings by signer and duplicate content across all labels. Reserve any signers used in reference selection for development. Set aside a separate tuning group and independently verify the frozen holdout. For each approved target, compare held-out positives with reviewer-selected confusable signs, no-sign clips and stationary or interrupted motion. Multiple candidate labels can be valid variants, so another label alone cannot establish a negative example. No classifier ran on these clips and no device metrics were collected.
+
 ## Release evidence still needed
 
 - **AC1 open.** For each [source take](../../ASLearner/Resources/Maya/MayaCredits.txt), record the class ID and reference revision, reviewer decision, accepted variants, required hands, orientation, location, motion and facial or body signals. Link the exact assessor version and configuration, decision window, thresholds, gap rules and approved positive and negative clips. Keep private recordings and signer identities outside Git.
