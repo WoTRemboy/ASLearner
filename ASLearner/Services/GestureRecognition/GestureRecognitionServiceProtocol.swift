@@ -28,6 +28,10 @@ struct GestureRecognitionFrame {
 protocol GestureRecognitionServiceProtocol {
     var runtime: GestureRecognitionRuntime { get }
 
+    /// Deployed evidence capability for this particular sign. Publication
+    /// also requires SignReview to match the reference and validation report.
+    func assessor(for sign: GestureType) -> SignReview.Assessor?
+
     func startSession(target: GestureType?) async throws
     func recognize(frame: GestureRecognitionFrame, target: GestureType?) async -> GestureRecognitionResult?
     func stopSession()
@@ -36,6 +40,10 @@ protocol GestureRecognitionServiceProtocol {
 
 extension GestureRecognitionServiceProtocol {
     var runtime: GestureRecognitionRuntime { .mock }
+
+    // Neither simulated results nor the shipped one-frame pose aliases
+    // establish an RSL assessment method. Future providers must opt in.
+    func assessor(for sign: GestureType) -> SignReview.Assessor? { nil }
 
     func startSession(target: GestureType?) async throws {}
 
