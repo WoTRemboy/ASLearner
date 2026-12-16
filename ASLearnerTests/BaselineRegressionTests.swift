@@ -11,7 +11,7 @@ struct BaselineRegressionTests {
 
     // Unlock prerequisites in the real path, keeping each award probe on an isolated profile.
     private func completeThrough(_ id: String) throws -> LearningNode {
-        let path = LocalLearningFlowService()
+        let path = LocalLearningFlowService(modules: PrototypeCourse.modules)
         let module = "basic-gestures"
         for node in path.nodes(in: module).prefix(while: { $0.id != id }) {
             _ = try #require(path.markNodeCompleted(node.id, in: module))
@@ -53,7 +53,7 @@ struct BaselineRegressionTests {
 
         func attempt(correct: Bool) async throws -> LearningQuizSessionViewModel {
             let session = LearningQuizSessionViewModel(node: node)
-            await session.generateQuestions(service: service, gestures: GestureRepository.gestures, context: .empty)
+            await session.generateQuestions(service: service, gestures: PrototypeGestures.gestures, context: .empty)
             try #require(session.questions.count == 3)
             for question in session.questions {
                 #expect(!session.canMoveForward)
@@ -115,7 +115,7 @@ struct BaselineRegressionTests {
             )
         }
 
-        #expect(GestureRepository.gesture(for: .yes).executionDescription.contains("вверх-вниз"))
+        #expect(PrototypeGestures.gesture(for: .yes).executionDescription.contains("вверх-вниз"))
         #expect(fist(0.98, target: .no).status == .lowConfidence)
         let below = fist(0.899)
         #expect(below.status == .recognized)
@@ -127,7 +127,7 @@ struct BaselineRegressionTests {
 
     @Test("A04 · A synthetic draft cannot replace the source key or repeat a distractor")
     func draftPreservesAnswerKey() async throws {
-        let gesture = GestureRepository.gesture(for: .yes)
+        let gesture = PrototypeGestures.gesture(for: .yes)
         func executionQuestion(using runtime: LlamaCppRuntimeProtocol) async throws -> QuizQuestion {
             let generator = AdaptiveQuizGenerationService(localLLMService: LlamaCppLocalLLMService(runtime: runtime))
             let questions = await generator.generateQuiz(topic: "Да", gestures: [gesture], context: .empty)

@@ -6,6 +6,11 @@ import Testing
 
 @MainActor
 struct AssessmentEvidenceTests {
+    private let modelLabels: [(String, GestureType?)] = [
+        ("None", nil), ("Closed_Fist", .yes), ("Open_Palm", .hello), ("Pointing_Up", nil),
+        ("Thumb_Down", .bad), ("Thumb_Up", .good), ("Victory", nil), ("ILoveYou", .iLoveYou)
+    ]
+
     @Test func auditedModelAndPrototypeAliasesStayInSync() throws {
         let configuration = GestureRecognitionConfiguration.mediaPipeDefault
         let url = try #require(Bundle.main.url(
@@ -18,12 +23,39 @@ struct AssessmentEvidenceTests {
         #expect(digest == "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482")
         #expect(configuration.numHands == 1)
 
-        let labels: [(String, GestureType?)] = [
-            ("None", nil), ("Closed_Fist", .yes), ("Open_Palm", .hello), ("Pointing_Up", nil),
-            ("Thumb_Down", .bad), ("Thumb_Up", .good), ("Victory", nil), ("ILoveYou", .iLoveYou)
-        ]
-        for (label, alias) in labels {
+        for (label, alias) in modelLabels {
             #expect(GestureRecognitionResultMapper.gestureType(for: label) == alias)
+        }
+    }
+
+    @Test func cannedPosesCannotRecognizeAnyMayaExample() throws {
+        let signs = GestureRepository.gestures
+        try #require(signs.count == 50)
+        #expect(Set(signs.map(\.type)) == Set(GestureType.allCases.filter(\.isSlovo)))
+        for sign in signs {
+            let labels = modelLabels.map { $0.0 } + [sign.id, sign.russianName]
+            for label in labels {
+                let result = GestureRecognitionResultMapper.result(label: label, confidence: 1, target: sign.type)
+                #expect(result.status != .recognized, "Unexpected match for \(sign.id) from \(label)")
+            }
+        }
+        // With no target the fallback display ID must not turn an unknown class into a detection.
+        for label in ["Pointing_Up", "Victory", "slovo-900"] {
+            let result = GestureRecognitionResultMapper.result(label: label, confidence: 1, target: nil)
+            #expect(result.status != .recognized)
+        }
+    }
+
+    @Test func noFrameCannotSimulateARecognition() async {
+        let services: [any GestureRecognitionServiceProtocol] = [
+            MediaPipeGestureRecognitionService(), MockGestureRecognitionService()
+        ]
+        for sign in GestureType.allCases {
+            for service in services {
+                let result = await service.recognize(target: sign)
+                #expect(result.status == .notDetected)
+                #expect(result.confidence == 0)
+            }
         }
     }
 
@@ -33,7 +65,7 @@ struct AssessmentEvidenceTests {
         ]
         for sign in GestureType.allCases {
             // Synthetic approvals isolate runtime availability from reference review.
-            let kind: EvidenceKind = sign == .iLoveYou ? .pose : .motion
+            let kind = EvidenceKind.motion
             let reference = try #require(SignReview.Reference(
                 sign: sign, source: "fixture", revision: "v1", meaning: "fixture meaning",
                 movement: "fixture action", acceptedVariants: ["fixture form"],
@@ -45,6 +77,7 @@ struct AssessmentEvidenceTests {
             ))
             let review = SignReview(decisions: [.approved(reference)], validations: [validation])
             #expect(review.lessons(for: [sign], using: other) == [.assessable(validation)])
+            #expect(GestureRepository.review.lessons(for: [sign], using: other).isEmpty)
             for service in services {
                 let available = service.assessor(for: sign)
                 #expect(available == nil)
@@ -53,12 +86,12 @@ struct AssessmentEvidenceTests {
         }
     }
 
-    @Test func aSequenceOfConfidentPosesCannotSatisfyAMotionAttempt() throws {
-        let candidate = try #require(GestureRecognitionResultMapper.gestureType(for: "Closed_Fist"))
-        let attempt = ExerciseAttempt(origin: .dictionary, target: .yes, requiredEvidence: .motion)
+    @Test func aSequenceOfConfidentPosesCannotSatisfyAMotionAttempt() {
+        // Even a hypothetical pose classifier returning the correct Slovo ID lacks motion evidence.
+        let attempt = ExerciseAttempt(origin: .dictionary, target: .rslBook, requiredEvidence: .motion)
         for _ in 0..<5 {
             let event = CameraObservation(
-                attemptID: attempt.id, evidence: .detected(candidate, method: .pose, confidence: 1)
+                attemptID: attempt.id, evidence: .detected(attempt.target, method: .pose, confidence: 1)
             )
             #expect(PracticeResult(attempt: attempt, outcome: .assessed(.accepted, event)) == nil)
         }

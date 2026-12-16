@@ -18,8 +18,7 @@ struct SettingsView: View {
                     settingsSection(
                         title: Texts.SettingsPage.recognition,
                         rows: [
-                            .init(title: Texts.SettingsPage.cameraMode, value: Texts.SettingsPage.cameraModeValue, systemImage: "camera.viewfinder"),
-                            .init(title: Texts.SettingsPage.localLLM, value: Texts.SettingsPage.localLLMValue, systemImage: "brain.head.profile")
+                            .init(title: Texts.SettingsPage.cameraMode, value: Texts.SettingsPage.cameraModeValue, systemImage: "camera.viewfinder")
                         ]
                     )
 

@@ -15,7 +15,7 @@ struct LearningDomainIntegrationTests {
         let extra = LearningNode(id: "extra-01", title: "Extra", subtitle: "", type: .theoreticalLesson,
                                  status: .available, order: 1, xpReward: 10, gestureId: nil, quizId: nil)
         let module = LearningModule(id: "extra", title: "Extra", description: "", nodes: [extra])
-        let service = LocalLearningFlowService(modules: LocalLearningFlowService.defaultModules + [module])
+        let service = LocalLearningFlowService(modules: PrototypeCourse.modules + [module])
         let original = service.nodes(in: "basic-gestures").map(\.id)
         #expect(original == ids)
         let all = service.modules().flatMap(\.nodes).map(\.id)

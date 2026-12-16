@@ -9,7 +9,7 @@ struct GamificationService: GamificationServiceProtocol {
         AchievementModel(id: "first-lesson", title: "Первый урок", description: "Завершите первый шаг обучения.", symbolName: "flag.checkered", isUnlocked: false),
         AchievementModel(id: "first-recognition", title: "Первый жест", description: "Успешно выполните жест перед камерой.", symbolName: "camera.viewfinder", isUnlocked: false),
         AchievementModel(id: "five-gestures", title: "Коллекционер", description: "Распознайте пять разных жестов.", symbolName: "hand.raised.fill", isUnlocked: false),
-        AchievementModel(id: "level-two", title: "Новый уровень", description: "Достигните 2 уровня через практику.", symbolName: "arrow.up.circle.fill", isUnlocked: false),
+        AchievementModel(id: "level-two", title: "Новый уровень", description: "Достигните второго уровня.", symbolName: "arrow.up.circle.fill", isUnlocked: false),
         AchievementModel(id: "quiz-master", title: "Мастер тестов", description: "Наберите не меньше 80% в тесте.", symbolName: "brain.head.profile", isUnlocked: false)
     ]
 

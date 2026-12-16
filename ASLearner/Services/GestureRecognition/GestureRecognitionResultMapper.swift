@@ -86,6 +86,8 @@ enum GestureRecognitionResultMapper {
             return "Я люблю тебя"
         case .learn:
             return "Учиться"
+        default:
+            return GestureRepository.gesture(for: gesture).russianName
         }
     }
 
@@ -101,9 +103,11 @@ enum GestureRecognitionResultMapper {
             return .notDetected
         }
 
-        let targetMatches = target == nil || mappedGesture == target
-
-        if confidence >= recognizedThreshold, targetMatches {
+        // The canned classifier can only match legacy poses. A display
+        // fallback or a Slovo ID is never evidence from this adapter.
+        if let mappedGesture, !mappedGesture.isSlovo,
+           target == nil || mappedGesture == target,
+           confidence >= recognizedThreshold {
             return .recognized
         }
 

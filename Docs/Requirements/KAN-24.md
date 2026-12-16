@@ -1,14 +1,14 @@
-# KAN-24 · Starter sign assessment evidence
+# KAN-24 · Evidence for assessing the 50 Slovo signs
 
 [CV-01](../Backlog/Items.md#cv-01) · [FR-05 and FR-09](Functional.md) · [NFR-10 and NFR-11](NonFunctional.md) · 16 December 2026
 
-**Assessed release path blocked.** The [v1 inventory](KAN-23.md) has ten candidates, four diagrams, zero approved RSL references and **0/10 validated sign assessors**. No per-sign decision window, grade threshold, accepted variant or signed-off example set exists. Accuracy, false acceptance, false rejection and device latency are unmeasured. Zero coverage says nothing about accuracy.
+**Automatic assessment is blocked for all 50 signs.** The [Maya course](../Content/Maya.md) at `815a9da` contains ten lessons of five signs. All 50 [catalogue entries](../../ASLearner/Resources/GestureRepository.swift) await qualified RSL review. None has an approved assessor, decision window, grade threshold or accepted variant. The [ten earlier entries](KAN-23.md) are historical. Never transfer an alias or validation by matching the Russian name.
 
-The owner permits prototype work with all ten candidates pending review. Its camera still runs pose experiments with the existing progress rules. A prototype success is insufficient evidence for a graded release. **Proposed owner decision.** If coverage stays empty, offer optional ungraded rehearsal for approved material and defer camera-dependent grading and rewards. Keep unreviewed material outside publication. The owner still needs to decide the graded scope.
+[Camera rehearsal](../../ASLearner/Features/Maya/MayaRehearsal.swift) offers optional self-comparison without classification, recording, recognition credit or camera XP. Reading a lesson has a separate completion rule. Keep pending material out of the reviewed release catalogue. A decision to include any graded exercises requires evidence and product approval.
 
-## Audit of the shipped adapter
+## Model audit
 
-At `3e33b6a` the [lockfile](../../ASLearner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) pins MediaPipe 1.4.0 at `9b967e0`. The SHA-256 of [gesture_recognizer.task](../../ASLearner/Resources/Models/gesture_recognizer.task) is `97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482`. Read the classifier labels directly from the tracked file with this command at the repository root.
+The [lockfile](../../ASLearner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) pins MediaPipe 1.4.0 at `9b967e0`. The SHA-256 of [gesture_recognizer.task](../../ASLearner/Resources/Models/gesture_recognizer.task) is `97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482`. Recheck the digest and embedded label list after any replacement.
 
 ```sh
 python3 - <<'PY'
@@ -26,37 +26,17 @@ print(data.decode())
 PY
 ```
 
-The [service](../../ASLearner/Services/GestureRecognition/MediaPipeGestureRecognitionService.swift) returns a single top category and score per processed video frame. It passes no trajectory, body anchors or hand pair to the [mapper](../../ASLearner/Services/GestureRecognition/GestureRecognitionResultMapper.swift). Five of eight labels have prototype aliases in the table below. `None` signals no detection. `Pointing_Up` and `Victory` have no alias. The mapper accepts other strings that this model cannot emit. Its display ID can fall back to the requested sign, so it cannot identify the observed class reliably.
+The [adapter](../../ASLearner/Services/GestureRecognition/MediaPipeGestureRecognitionService.swift) forwards one top category and score per processed frame. It supplies no path, body anchor or coordinated hand pair. The [mapper](../../ASLearner/Services/GestureRecognition/GestureRecognitionResultMapper.swift) maps `Closed_Fist`, `Open_Palm`, `Thumb_Down`, `Thumb_Up` and `ILoveYou` to legacy IDs only. `None` has no detection. `Pointing_Up` and `Victory` have no alias. A fallback display ID can name the target even when no class was identified. None of these labels can verify a Slovo sign.
 
-[Configuration](../../ASLearner/Services/GestureRecognition/GestureRecognitionConfiguration.swift) allows one hand with detection and presence at 0.55 and tracking at 0.50. Display thresholds are 0.45 and 0.75. The practice cutoff is 0.90. The [live view model](../../ASLearner/Features/CameraRecognition/ViewModel/LiveGestureRecognitionViewModel.swift) creates pose attempts, handles one prediction at a time and spaces inputs by at least 200 ms. That limits selected inputs to about five per second before further delays. Repeated high scores cannot recover missing movement.
+The [legacy configuration](../../ASLearner/Services/GestureRecognition/GestureRecognitionConfiguration.swift) tracks one hand with detection and presence at 0.55 and tracking at 0.50. Display cutoffs are 0.45 and 0.75. The practice cutoff is 0.90. The [legacy camera path](../../ASLearner/Features/CameraRecognition/ViewModel/LiveGestureRecognitionViewModel.swift) accepts at most one pending prediction and spaces selected frames by at least 200 ms. These values do not define RSL acceptance criteria.
 
-## Candidate signals and controls
+## Reproducible checks
 
-Each row follows the [prototype copy](../../ASLearner/Resources/GestureRepository.swift). These are hypotheses for review. For each future positive clip a qualified RSL reviewer must confirm the full example, including hand count, dominant side, location, orientation, path, timing and relevant face or body cues. The right column lists proposed comparison clips with one condition changed.
+Run [hosted tests](../ContinuousIntegration.md#run-locally) including [AssessmentEvidenceTests](../../ASLearnerTests/AssessmentEvidenceTests.swift). Each of the 50 targets is checked against all eight labels, its own ID and its Russian name at full confidence. The mock and default no-frame fallback report no detection. Both services expose no [assessor](../../ASLearner/Services/GestureRecognition/GestureRecognitionServiceProtocol.swift). A synthetic report for a different method cannot enable assessment in [SignReview](../../Packages/ASLearnerKit/Sources/LearningDomain/SignReview.swift).
 
-| ID | Canned alias | Candidate positive evidence to check | Negative controls to request |
-| --- | --- | --- | --- |
-| `yes` | `Closed_Fist` | Fist shape, orientation and vertical reversal | Held fist, single drift |
-| `no` | — | Finger distances and two closures with release | One closure, held pinch |
-| `hello` | `Open_Palm` | Forehead anchor, palm shape and outward arc | Still palm, arc at wrong location |
-| `thankYou` | — | Chin contact, forward path and palm orientation | Missing contact, reversed travel |
-| `please` | — | Chest anchor, palm and circular path | Straight path, circle away from chest |
-| `help` | — | Supporting hand, fist and simultaneous lift | One hand, asynchronous lift |
-| `good` | `Thumb_Up` | Travel from mouth toward the other palm | Isolated thumb, missing other hand |
-| `bad` | `Thumb_Down` | Travel from mouth with palm rotation | Isolated thumb, omitted rotation |
-| `iLoveYou` | `ILoveYou` | Verify language and meaning first, then finger configuration and any movement | Near handshape with a finger changed |
-| `learn` | — | Two hands, palm origin and travel to forehead | One hand, reversed path |
+A synthetic motion attempt for `slovo-548` rejects repeated pose observations even with the right class. A test-only trajectory probe expects a rise and return over five samples at nominal 200 ms intervals. Its controls include a stationary hand, jitter, drift, reversed movement and incomplete input. A fast movement between ticks is missed. The probe measures control flow only and must stay outside grading.
 
-## Local motion experiment
+## Release evidence still needed
 
-[AssessmentEvidenceTests](../../ASLearnerTests/AssessmentEvidenceTests.swift) contains a test-only vertical trajectory probe v1. It uses five synthetic upward coordinates in palm widths at nominal 200 ms spacing over 800 ms. Two rises of at least 0.25 each, two equivalent falls and a return within 0.10 of the origin trigger the probe. These deliberately simple constants exercise control flow. They have no grading authority.
-
-The isolated Swift test passed on arm64 macOS. The reference pulse passed at the boundary. A held position, jitter, one spike, one-way drift, reversed path, incomplete return, infinite coordinate and missing sample all failed the probe. A pulse between sampling ticks disappeared completely. The domain separately rejected five full-confidence fist observations with pose evidence on a motion attempt. This check uses an explicit motion requirement. The live prototype still requests pose evidence.
-
-The probe cannot distinguish a hand from camera movement or check language, location, orientation or articulators. Do not deploy it for grading. Evaluate timestamped landmark tracks in a signer-relative coordinate system with stable hand identity, visibility and gap checks. Measure sampling needs from reviewed clips. Add a second hand and appropriate anchors only where the reviewed form requires them.
-
-## Release handoff
-
-- **AC1 open.** For each proposed grade attach a versioned [reference](KAN-23.md#review-handoff), accepted variants, method and model digest, configuration revision, required signals, decision duration, allowed gaps, thresholds, reviewer decisions and positive and negative clip IDs. Keep private clips and signer identities outside Git.
-- **AC2 blocked for release.** [The recognition service](../../ASLearner/Services/GestureRecognition/GestureRecognitionServiceProtocol.swift) exposes `assessor(for:)` per sign. Both shipped services return nil. Query [SignReview](../../Packages/ASLearnerKit/Sources/LearningDomain/SignReview.swift) with that sign and its exact deployed assessor. Even an approved reference with a validation for another method stays rehearsal-only. [KAN-40](../Backlog/Items.md#us08) owns connecting the final decision to feedback and awards.
-- **Verification.** Run the [hosted tests](../ContinuousIntegration.md#run-locally) including `AssessmentEvidenceTests`. A model change requires a fresh label audit. A future provider needs validation per reference and variant on unseen signers with separate training, tuning and holdout groups. Include no-sign, similar-sign, wrong-path, stationary and interrupted attempts. Record dataset revision, signer split, clip counts, device, OS, camera position, lighting and actual sampling. Report per-sign false accepts over negatives, false rejects over positives, confusion counts and p50/p95 time from final required evidence to feedback. The synthetic checks used no people, recordings or camera.
+- **AC1 open.** For each [source take](../../ASLearner/Resources/Maya/MayaCredits.txt), record the class ID and reference revision, reviewer decision, accepted variants, required hands, orientation, location, motion and facial or body signals. Link the exact assessor version and configuration, decision window, thresholds, gap rules and approved positive and negative clips. Keep private recordings and signer identities outside Git.
+- **AC2 blocked.** Validate on unseen signers with distinct training, tuning and holdout groups. Include stationary, similar-sign, wrong-path, interrupted and no-sign controls. Record dataset revision, signer split, counts, device, OS, lighting, camera position and actual sampling. Report false accepts over negatives, false rejects over positives, confusion counts and p50/p95 feedback delay. These metrics are unmeasured. [KAN-40](../Backlog/Items.md#us08) owns the single decision for feedback and credit once a validated method exists.
