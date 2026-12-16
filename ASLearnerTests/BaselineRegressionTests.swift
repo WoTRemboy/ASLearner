@@ -48,7 +48,7 @@ struct BaselineRegressionTests {
         app.finishPractice(practice, outcome: try fixture.accepted(practice, id: UUID()))
         let node = app.learningFlow.nodes[2]
         let service = AdaptiveQuizGenerationService(
-            localLLMService: LlamaCppLocalLLMService(runtime: UnavailableLlamaCppRuntime())
+            localLLMService: LlamaCppLocalLLMService(runtime: UnavailableLlamaCppRuntime()), source: .prototype
         )
 
         func attempt(correct: Bool) async throws -> LearningQuizSessionViewModel {
@@ -129,7 +129,9 @@ struct BaselineRegressionTests {
     func draftPreservesAnswerKey() async throws {
         let gesture = PrototypeGestures.gesture(for: .yes)
         func executionQuestion(using runtime: LlamaCppRuntimeProtocol) async throws -> QuizQuestion {
-            let generator = AdaptiveQuizGenerationService(localLLMService: LlamaCppLocalLLMService(runtime: runtime))
+            let generator = AdaptiveQuizGenerationService(
+                localLLMService: LlamaCppLocalLLMService(runtime: runtime), source: .prototype
+            )
             let questions = await generator.generateQuiz(topic: "Да", gestures: [gesture], context: .empty)
             return try #require(questions.first { $0.type == .chooseGesture })
         }

@@ -1,11 +1,13 @@
 import LearningDomain
+import LearningFeature
 import SwiftUI
 
 struct QuizView: View {
     @EnvironmentObject private var appViewModel: AppViewModel
     @State private var questions: [QuizQuestion] = []
     @State private var selectedAnswers: [UUID: UUID] = [:]
-    @State private var isLoading = false
+    @State private var isLoading = true
+    @State private var generation = 0
     @State private var didSubmit = false
     @State private var submissionID = UUID()
     @State private var generationProgress = 0.0
@@ -32,6 +34,8 @@ struct QuizView: View {
                         )
                             .padding(.horizontal, 20)
                             .transition(.blurReplace.combined(with: .opacity))
+                    } else if questions.isEmpty {
+                        QuizUnavailableView(action: requestQuiz)
                     } else {
                         quizSummary
                             .padding(.horizontal, 20)
@@ -51,8 +55,8 @@ struct QuizView: View {
         }
         .navigationTitle(Texts.QuizPage.title)
         .navigationBarTitleDisplayMode(.large)
-        .task {
-            guard questions.isEmpty else { return }
+        .task(id: generation) {
+            guard isLoading else { return }
             await regenerateQuiz()
         }
     }
@@ -162,7 +166,7 @@ struct QuizView: View {
         VStack(spacing: 12) {
             LiquidGlassButton(title: didSubmit ? Texts.QuizPage.newQuiz : Texts.QuizPage.submit, systemImage: didSubmit ? "arrow.clockwise.circle.fill" : "checkmark.circle.fill", tint: didSubmit ? LiquidGlassTheme.secondaryAccent : LiquidGlassTheme.accent) {
                 if didSubmit {
-                    Task { await regenerateQuiz() }
+                    requestQuiz()
                 } else {
                     submitQuiz()
                 }
@@ -188,14 +192,18 @@ struct QuizView: View {
     }
 
     private func submitQuiz() {
-        guard !didSubmit else { return }
+        guard !isLoading, !didSubmit, !questions.isEmpty else { return }
         didSubmit = appViewModel.submitQuiz(
             questions: questions, selectedAnswerIDs: selectedAnswers, attemptID: submissionID
         ) != nil
     }
 
-    private func regenerateQuiz() async {
+    private func requestQuiz() {
         isLoading = true
+        generation += 1
+    }
+
+    private func regenerateQuiz() async {
         didSubmit = false
         submissionID = UUID()
         selectedAnswers = [:]
@@ -206,14 +214,30 @@ struct QuizView: View {
         await updateGenerationProgress(step: 1, progress: 0.34)
         await updateGenerationProgress(step: 2, progress: 0.58)
 
-        questions = await appViewModel.container.quizGenerationService.generateQuiz(
-            topic: "Базовые жесты",
-            gestures: appViewModel.gestures,
-            context: appViewModel.quizGenerationContext
+        guard !Task.isCancelled else { return }
+        let context = appViewModel.quizGenerationContext
+        guard let lesson = GestureRepository.lessons.last(where: {
+            context.completedLearningNodeIDs.contains($0.id)
+        }) else {
+            questions = []
+            isLoading = false
+            return
+        }
+        let prepared = await appViewModel.container.quizGenerationService.generateQuiz(
+            topic: lesson.id, gestures: appViewModel.gestures, context: context
         )
 
+        guard !Task.isCancelled else { return }
         await updateGenerationProgress(step: 3, progress: 0.92)
+        guard !Task.isCancelled else { return }
+        guard LearningQuizSessionViewModel.canPlay(prepared) else {
+            questions = []
+            isLoading = false
+            return
+        }
         await updateGenerationProgress(step: 3, progress: 1.0)
+        guard !Task.isCancelled else { return }
+        questions = prepared
         isLoading = false
     }
 
@@ -225,6 +249,28 @@ struct QuizView: View {
         }
 
         try? await Task.sleep(nanoseconds: 260_000_000)
+    }
+}
+
+struct QuizUnavailableView: View {
+    @Environment(\.dismiss) private var dismiss
+    let action: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Недостаточно материала для теста", systemImage: "questionmark.circle")
+        } description: {
+            Text("Не удалось подготовить три разных вопроса. Оценка не выставлена.")
+        } actions: {
+            VStack(spacing: 12) {
+                Button("Повторить", action: action)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                Button("Вернуться к урокам") { dismiss() }
+                    .frame(minHeight: 44)
+            }
+            .tint(Color.SupportColors.blue)
+        }
     }
 }
 
@@ -242,8 +288,8 @@ struct QuizGenerationProgressView: View {
 
     static let defaultSteps = [
         QuizGenerationStep(title: "Материалы", subtitle: "Выбираем пройденные жесты и теорию", systemImage: "book.pages.fill"),
-        QuizGenerationStep(title: "Ошибки", subtitle: "Ищем темы для закрепления", systemImage: "exclamationmark.arrow.trianglehead.counterclockwise.rotate.90"),
-        QuizGenerationStep(title: "LLM", subtitle: "Формулируем вопросы и подсказки локально", systemImage: "cpu.fill"),
+        QuizGenerationStep(title: "Ошибки", subtitle: "Ищем темы для закрепления", systemImage: "exclamationmark.circle"),
+        QuizGenerationStep(title: "Вопросы", subtitle: "Формулируем вопросы и подсказки локально", systemImage: "cpu.fill"),
         QuizGenerationStep(title: "Проверка", subtitle: "Валидируем ответы и собираем тест", systemImage: "checkmark.seal.fill")
     ]
 
@@ -255,7 +301,7 @@ struct QuizGenerationProgressView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     header
 
-                    LiquidGlassProgressView(value: progress, height: 14, tint: LiquidGlassTheme.accent)
+                    LiquidGlassProgressView(value: progress, height: 14, tint: Color.SupportColors.blue)
 
                     VStack(spacing: 12) {
                         ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
@@ -277,16 +323,16 @@ struct QuizGenerationProgressView: View {
                     .font(.title2.bold())
                     .foregroundStyle(.white)
                     .frame(width: 48, height: 48)
-                    .background(LiquidGlassTheme.accent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Color.SupportColors.blue, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(Texts.QuizPage.generationTitle)
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.system(.title, design: .rounded, weight: .bold))
                         .foregroundStyle(LiquidGlassTheme.foreground)
 
                     Text("\(Int(progress * 100))%")
                         .font(.headline)
-                        .foregroundStyle(LiquidGlassTheme.accent)
+                        .foregroundStyle(Color.SupportColors.blue)
                         .contentTransition(.numericText(value: progress))
                 }
             }
@@ -305,9 +351,9 @@ struct QuizGenerationProgressView: View {
         return HStack(spacing: 12) {
             Image(systemName: isCompleted ? "checkmark.circle.fill" : step.systemImage)
                 .font(.headline)
-                .foregroundStyle(isCompleted ? LiquidGlassTheme.success : isCurrent ? LiquidGlassTheme.accent : LiquidGlassTheme.mutedForeground)
+                .foregroundStyle(isCompleted ? LiquidGlassTheme.success : isCurrent ? Color.SupportColors.blue : LiquidGlassTheme.mutedForeground)
                 .frame(width: 34, height: 34)
-                .background((isCurrent ? LiquidGlassTheme.accent : LiquidGlassTheme.mutedForeground).opacity(0.12), in: Circle())
+                .background((isCurrent ? Color.SupportColors.blue : LiquidGlassTheme.mutedForeground).opacity(0.12), in: Circle())
                 .symbolEffect(.pulse, value: isCurrent)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -325,7 +371,7 @@ struct QuizGenerationProgressView: View {
             if isCurrent {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(LiquidGlassTheme.accent)
+                    .tint(Color.SupportColors.blue)
             }
         }
         .padding(12)

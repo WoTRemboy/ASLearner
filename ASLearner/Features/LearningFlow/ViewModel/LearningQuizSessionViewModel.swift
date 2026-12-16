@@ -9,9 +9,12 @@ extension LearningQuizSessionViewModel {
         context: QuizGenerationContext
     ) async {
         await generateQuestions(stepDelay: .milliseconds(240)) { node in
+            // This route ends with a graded camera attempt. Current Slovo lessons are study-only.
+            guard node.type == .quiz, !gestures.contains(where: { $0.type.isSlovo }),
+                  gestures.contains(where: { $0.type == (node.gestureId ?? .hello) }) else { return [] }
             let target = gestures.first { $0.type == node.gestureId }
             return await service.generateQuiz(
-                topic: node.title,
+                topic: node.quizId ?? node.id,
                 gestures: gestures,
                 context: quizContext(from: context, target: target)
             )
@@ -29,21 +32,9 @@ extension LearningQuizSessionViewModel {
     private func quizContext(from baseContext: QuizGenerationContext, target: GestureModel?) -> QuizGenerationContext {
         if let gesture = target {
             let relatedMistakes = baseContext.mistakes.filter { $0.gesture == gesture.type }
-            let gestureMaterial = QuizStudyMaterial(
-                id: "\(node.id)-gesture-material",
-                title: "Жест «\(gesture.russianName)»",
-                summary: "Жест «\(gesture.russianName)» нужно выполнять спокойно и держать руку в кадре, чтобы камера уверенно считала движение.",
-                keyFacts: [
-                    gesture.executionDescription,
-                    "Жест «\(gesture.russianName)» используется для значения «\(gesture.russianName)».",
-                    "Во время проверки рука должна оставаться в зоне камеры."
-                ],
-                area: .gestureExecution
-            )
-
             return QuizGenerationContext(
                 learnedGestures: [gesture],
-                studyMaterials: [gestureMaterial],
+                studyMaterials: [],
                 mistakes: relatedMistakes,
                 completedLearningNodeIDs: baseContext.completedLearningNodeIDs.union([node.id])
             )

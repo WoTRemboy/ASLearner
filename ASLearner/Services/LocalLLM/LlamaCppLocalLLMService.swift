@@ -1,17 +1,15 @@
 import Foundation
 import LearningDomain
+import QuizGeneration
 
 struct LlamaCppLocalLLMService: LocalLLMServiceProtocol {
     private let runtime: LlamaCppRuntimeProtocol
     private let fallbackService: LocalLLMServiceProtocol
-    private let modelName: String
 
     init(
-        modelName: String = "Qwen3-0.6B-Q8_0",
         runtime: LlamaCppRuntimeProtocol = UnavailableLlamaCppRuntime(),
         fallbackService: LocalLLMServiceProtocol = MockLocalLLMService()
     ) {
-        self.modelName = modelName
         self.runtime = runtime
         self.fallbackService = fallbackService
     }
@@ -61,94 +59,32 @@ struct LlamaCppLocalLLMService: LocalLLMServiceProtocol {
         return cleaned.isEmpty ? await fallbackService.generateQuiz(topic: topic) : cleaned
     }
 
-    func generateQuizQuestionDraft(for request: LocalLLMQuizRequest) async -> QuestionDraft? {
-        let prompt = quizPrompt(for: request)
-
-        guard let response = try? await runtime.complete(
-            prompt: prompt,
-            options: LlamaCppGenerationOptions(maxTokens: 180, temperature: 0.28)
-        ) else {
-            return await fallbackService.generateQuizQuestionDraft(for: request)
-        }
-
-        if let draft = decodeDraft(from: response) {
-            return draft
-        }
-
-        return await fallbackService.generateQuizQuestionDraft(for: request)
-    }
-
-    private func quizPrompt(for request: LocalLLMQuizRequest) -> String {
-        let learned = request.learnedGestures
-            .map { "\($0.englishName): \($0.executionDescription)" }
-            .joined(separator: "\n")
-        let wrongAnswers = request.wrongAnswers.joined(separator: "; ")
-        let targetGesture = request.targetGesture
-        let material = request.studyMaterial
-        let relatedMistake = request.relatedMistake.map {
-            "Previous mistake: selected '\($0.selectedAnswerTitle)' instead of '\($0.correctAnswerTitle)' in area \($0.knowledgeArea.title)."
-        } ?? "Previous mistake: none."
-
-        return """
-        You are running locally on iPhone through llama.cpp with model \(modelName).
-        Generate one short adaptive quiz question for a sign language learning app.
-
-        Topic: \(request.topic)
-        Question type: \(request.quizType.rawValue)
-        Target gesture: \(targetGesture?.englishName ?? "none")
-        Russian meaning: \(targetGesture?.russianName ?? "none")
-        Source correct answer: \(request.correctAnswer)
-        Source wrong answers: \(wrongAnswers)
-        Gesture execution: \(targetGesture?.executionDescription ?? "none")
-        Theory material: \(material?.title ?? "none") — \(material?.summary ?? "none")
-        Key facts: \(material?.keyFacts.joined(separator: "; ") ?? "none")
-        \(relatedMistake)
-        Learned gestures:
-        \(learned)
-
-        Return only valid compact JSON with this exact shape:
-        {"prompt":"Russian question text","correctAnswer":"one correct Russian answer","wrongAnswers":["wrong answer 1","wrong answer 2","wrong answer 3"],"hint":"Russian hint text"}
-
-        Rules:
-        - Russian only.
-        - Generate a meaningful learning question about gesture mechanics, hand position, camera framing, theory, or a previous mistake.
-        - Do not ask to choose a gesture name from a list of gesture names.
-        - Do not make the correct answer a single word like "Да", "Нет", "Привет", or "Спасибо".
-        - Copy the source correct answer and all three source wrong answers exactly.
-        - Only rephrase the prompt and hint. Keep both consistent with the source answers.
-        - The hint must help recall the principle or movement, not reveal the exact answer.
-        - No markdown.
+    func generateQuizQuestionDraft(for request: LocalLLMQuizRequest) async throws -> QuestionDraft? {
+        let prompt = """
+        Select one Russian question from these two options for a beginner.
+        Option 1: \(request.prompt)
+        Option 2: \(request.alternatePrompt)
+        Hint: \(request.hint)
+        Correct answer: \(request.correctAnswer)
+        Wrong answers: \(request.wrongAnswers.joined(separator: " | "))
+        Return only a compact JSON object with keys prompt, hint, correctAnswer, wrongAnswers.
+        Copy the chosen prompt, hint and correct answer verbatim. Copy all three wrong answers as an array.
         """
-    }
-
-    private func decodeDraft(from response: String) -> QuestionDraft? {
-        let json = extractJSONObject(from: response)
-        guard let data = json.data(using: .utf8),
-              let draft = try? JSONDecoder().decode(QuestionDraft.self, from: data),
-              isValid(draft) else {
-            return nil
+        let response: String
+        do {
+            response = try await runtime.complete(
+                prompt: prompt, options: LlamaCppGenerationOptions(maxTokens: 360, temperature: 0.28)
+            )
+        } catch LlamaCppRuntimeError.emptyResponse {
+            throw QuizDraftFailure.empty
         }
-
-        return QuestionDraft(
-            prompt: clean(draft.prompt),
-            correctAnswer: clean(draft.correctAnswer ?? ""),
-            wrongAnswers: draft.wrongAnswers?.map(clean).filter { !$0.isEmpty },
-            hint: clean(draft.hint)
-        )
-    }
-
-    private func extractJSONObject(from response: String) -> String {
-        guard let start = response.firstIndex(of: "{"),
-              let end = response.lastIndex(of: "}"),
-              start <= end else {
-            return response
+        guard !response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw QuizDraftFailure.empty
         }
-
-        return String(response[start...end])
-    }
-
-    private func isValid(_ draft: QuestionDraft) -> Bool {
-        !clean(draft.prompt).isEmpty && !clean(draft.hint).isEmpty
+        guard let draft = try? JSONDecoder().decode(QuestionDraft.self, from: Data(response.utf8)) else {
+            throw QuizDraftFailure.malformed
+        }
+        return draft
     }
 
     private func clean(_ text: String) -> String {

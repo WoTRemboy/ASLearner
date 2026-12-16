@@ -11,6 +11,7 @@ struct LearningQuizStepView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appViewModel: AppViewModel
     @StateObject private var viewModel: LearningQuizSessionViewModel
+    @State private var generation = 0
     @State private var cameraStopRequest = 0
     @State private var pendingCameraStopAction: QuizCameraStopAction?
     @State private var streakUpdate: DayStreakUpdate?
@@ -33,14 +34,14 @@ struct LearningQuizStepView: View {
             animatedPageContent
         }
         .safeAreaInset(edge: .top) {
-            if !viewModel.isGeneratingQuestions {
+            if !viewModel.questions.isEmpty {
                 LearningTaskProgressBar(progress: viewModel.progress)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if viewModel.isGeneratingQuestions {
+            if viewModel.questions.isEmpty {
                 EmptyView()
             } else if streakUpdate != nil {
                 LearningTaskResultButton(
@@ -68,6 +69,16 @@ struct LearningQuizStepView: View {
             }
         }
         .toolbar {
+            if viewModel.isGeneratingQuestions {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel(Texts.LearningFlowPage.close)
+                }
+            }
             if shouldShowSkipButton {
                 ToolbarItem(placement: .topBarTrailing) {
                     SkipGestureToolbarButton {
@@ -79,7 +90,7 @@ struct LearningQuizStepView: View {
                 }
             }
 
-            if !viewModel.isGeneratingQuestions {
+            if !viewModel.questions.isEmpty {
                 ToolbarItem {
                     LearningQuizScoreView(score: viewModel.quizScore)
                 }
@@ -88,7 +99,7 @@ struct LearningQuizStepView: View {
         .modifier(ProgressSaveAlert(retry: completeTask, allowsExit: true))
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
-        .task {
+        .task(id: generation) {
             await viewModel.generateQuestions(
                 service: appViewModel.container.quizGenerationService,
                 gestures: appViewModel.gestures,
@@ -110,12 +121,15 @@ struct LearningQuizStepView: View {
     private var animatedPageContent: some View {
         ZStack {
             if viewModel.isGeneratingQuestions {
-                QuizGenerationProgressView(
-                    progress: viewModel.generationProgress,
-                    currentStep: viewModel.currentGenerationStep,
-                    steps: QuizGenerationProgressView.defaultSteps
-                )
-                .padding(.horizontal, 20)
+                ScrollView(showsIndicators: false) {
+                    QuizGenerationProgressView(
+                        progress: viewModel.generationProgress,
+                        currentStep: viewModel.currentGenerationStep,
+                        steps: QuizGenerationProgressView.defaultSteps
+                    )
+                    .padding(.horizontal, 20)
+                }
+                .scrollBounceBehavior(.basedOnSize)
                 .transition(.blurReplace.combined(with: .opacity))
             } else {
                 ForEach([viewModel.currentPage], id: \.id) { page in
@@ -147,6 +161,8 @@ struct LearningQuizStepView: View {
                     switch page {
                     case .generating:
                         EmptyView()
+                    case .unavailable:
+                        QuizUnavailableView { generation += 1 }
                     case .practice:
                         LearningQuizPracticePage(
                             node: node,
@@ -217,7 +233,7 @@ struct LearningQuizStepView: View {
             return
         }
 
-        guard let outcome else { return }
+        guard viewModel.isResultPage, let outcome else { return }
         let reward = appViewModel.finishQuiz(
             node, submissionID: submissionID, questions: viewModel.questions,
             selectedAnswers: viewModel.selectedAnswers, outcome: outcome

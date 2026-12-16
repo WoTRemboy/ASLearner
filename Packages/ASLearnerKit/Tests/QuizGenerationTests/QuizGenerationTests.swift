@@ -28,8 +28,8 @@ struct QuizGenerationTests {
         let questions = try await generate(.valid, materials: [material])
         try #require(questions.count == 3)
         let first = questions[0]
-        #expect(first.prompt == "Как подготовить свет для камеры?")
-        #expect(first.hint == "Вспомните направление света.")
+        #expect(first.prompt == "Что верно по теме «Свет»?")
+        #expect(first.hint == "Держите ладонь на свету.")
         #expect(first.sourceNodeID == material.id)
         #expect(first.knowledgeArea == material.area)
         #expect(first.correctAnswer?.title == material.keyFacts.first)
@@ -112,12 +112,12 @@ struct QuizGenerationTests {
             var correct = template.correctAnswer?.title
             var choices = template.answers.filter { !$0.isCorrect }.map(\.title)
             var prompt = "Как выполнить жест «Да»?"
-            var hint = "Вспомните движение кулака."
+            var hint = template.hint
             switch self {
             case .valid:
                 guard material?.id == "lighting" else { return nil }
-                prompt = "Как подготовить свет для камеры?"
-                hint = "Вспомните направление света."
+                prompt = "Что верно по теме «Свет»?"
+                hint = "Держите ладонь на свету."
                 choices.reverse()
             case .malformed:
                 prompt = "  \n "

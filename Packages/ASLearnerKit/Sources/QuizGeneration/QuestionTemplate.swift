@@ -4,14 +4,28 @@ import LearningDomain
 struct QuestionTemplate {
     let question: QuizQuestion
     let material: QuizStudyMaterial?
+    let subject: String
 
     static func select(
         gestures: [QuizGesture], materials: [QuizStudyMaterial], mistakes: [QuizMistakeRecord], now: Date
     ) -> [QuestionTemplate] {
+        let names = Dictionary(grouping: gestures, by: { key($0.name) })
+        let gestures = gestures.filter { item in
+            !key(item.name).isEmpty && !key(item.executionDescription).isEmpty &&
+                names[key(item.name)]?.allSatisfy { $0.type == item.type } == true
+        }
+        let byID = Dictionary(grouping: materials, by: \.id)
+        let materials = materials.filter { item in
+            guard byID[item.id]?.count == 1, !key(item.id).isEmpty, !key(item.title).isEmpty,
+                  !key(item.summary).isEmpty, let fact = item.keyFacts.first, !key(fact).isEmpty else { return false }
+            let supported = Set((item.keyFacts + [item.summary]).map(key))
+            return supported.isDisjoint(with: theoryDistractors(for: item).map(key))
+        }
         let target = min(5, max(3, gestures.count + materials.count + min(2, mistakes.count)))
         var selected: [QuestionTemplate] = []
 
-        func append(_ candidate: QuestionTemplate) {
+        func append(_ candidate: QuestionTemplate?) {
+            guard let candidate else { return }
             let question = candidate.question
             let titles = Set(question.answers.map { key($0.title) })
             guard selected.count < target, !titles.contains(""), titles.count == question.answers.count,
@@ -50,6 +64,7 @@ struct QuestionTemplate {
     }
 
     private init(
+        subject: String,
         type: QuizType,
         prompt: String,
         correct: String,
@@ -60,6 +75,7 @@ struct QuestionTemplate {
         area: QuizKnowledgeArea,
         sourceNodeID: String?
     ) {
+        self.subject = subject
         self.material = material
         question = QuizQuestion(
             type: type, prompt: prompt, gesture: gesture,
@@ -71,7 +87,7 @@ struct QuestionTemplate {
 
     private static func theoryTemplate(_ material: QuizStudyMaterial, review: Bool) -> QuestionTemplate {
         QuestionTemplate(
-            type: .theory,
+            subject: material.title, type: .theory,
             prompt: review ? "Как исправить ошибку по теме «\(material.title)»?"
                 : "Какое утверждение верно по теме «\(material.title)»?",
             correct: material.keyFacts.first ?? material.summary,
@@ -90,12 +106,25 @@ struct QuestionTemplate {
 
     private static func gestureTemplate(
         _ gesture: QuizGesture, area: QuizKnowledgeArea, review: QuizMistakeRecord? = nil
-    ) -> QuestionTemplate {
+    ) -> QuestionTemplate? {
+        if gesture.type.isSlovo {
+            // Never reuse the legacy meanings, one-handed camera guidance or generic distractors.
+            guard let item = gesture.reviewedExecution, area == .gestureExecution,
+                  !key(item.lessonID).isEmpty, !key(item.hint).isEmpty, item.distractors.count == 3,
+                  review == nil || review?.sourceNodeID == item.lessonID else { return nil }
+            return QuestionTemplate(
+                subject: gesture.name, type: .chooseGesture,
+                prompt: "Какое движение показано в примере «\(gesture.name)»?",
+                correct: gesture.executionDescription, distractors: item.distractors, hint: item.hint,
+                gesture: gesture.type, area: .gestureExecution, sourceNodeID: item.lessonID
+            )
+        }
+
         let prefix = review == nil ? "" : "В прошлый раз здесь была ошибка. "
         switch area {
         case .gestureExecution, .signLanguageBasics:
             return QuestionTemplate(
-                type: .chooseGesture,
+                subject: gesture.name, type: .chooseGesture,
                 prompt: prefix + "Что лучше всего описывает механику жеста «\(gesture.name)»?",
                 correct: gesture.executionDescription,
                 distractors: executionDistractors(for: gesture),
@@ -104,7 +133,7 @@ struct QuestionTemplate {
             )
         case .gestureMeaning:
             return QuestionTemplate(
-                type: .chooseTranslation,
+                subject: gesture.name, type: .chooseTranslation,
                 prompt: prefix + "В какой ситуации уместно использовать жест «\(gesture.name)»?",
                 correct: meanings.first { $0.type == gesture.type }?.text
                     ?? "Чтобы передать значение «\(gesture.name)» в коротком сообщении.",
@@ -114,7 +143,7 @@ struct QuestionTemplate {
             )
         case .cameraFraming:
             return QuestionTemplate(
-                type: .theory,
+                subject: gesture.name, type: .theory,
                 prompt: prefix + "Что важно для распознавания жеста «\(gesture.name)» камерой?",
                 correct: "Держать руку в кадре и выполнять движение плавно.",
                 distractors: [

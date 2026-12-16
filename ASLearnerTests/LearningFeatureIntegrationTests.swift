@@ -30,7 +30,7 @@ struct LearningFeatureIntegrationTests {
         var starts = 0
         let container = AppContainer(
             gestureRecognitionService: MockGestureRecognitionService(),
-            quizGenerationService: AdaptiveQuizGenerationService(localLLMService: llm),
+            quizGenerationService: AdaptiveQuizGenerationService(localLLMService: llm, source: .prototype),
             gamificationService: GamificationService(progressService: rules),
             localLLMService: llm,
             makeCourse: { LocalLearningFlowService(modules: modules, progressService: rules) },
@@ -79,7 +79,11 @@ struct LearningFeatureIntegrationTests {
                 await quiz.generateQuestions(
                     service: container.quizGenerationService, gestures: app.gestures, context: app.quizGenerationContext
                 )
-                try #require(!quiz.questions.isEmpty)
+                try #require(quiz.questions.count >= 3)
+                #expect(Set(quiz.questions.map(\.prompt)).count == quiz.questions.count)
+                if let target = node.gestureId {
+                    #expect(quiz.questions.allSatisfy { $0.gesture == target })
+                }
                 for question in quiz.questions {
                     let answer = try #require(question.correctAnswer)
                     quiz.select(answer, for: question)
