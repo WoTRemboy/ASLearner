@@ -4,14 +4,23 @@ import LearningProgress
 
 struct DictionaryView: View {
     @EnvironmentObject private var appViewModel: AppViewModel
+    @Environment(\.locale) private var locale
     @State private var searchText = ""
 
     var body: some View {
-        let sections = GestureRepository.sections(matching: searchText, in: appViewModel.gestures)
+        let sections = GestureRepository.sections(matching: searchText, in: appViewModel.gestures, locale: locale)
         ZStack {
             LiquidGlassBackground()
-            if sections.isEmpty {
-                ContentUnavailableView.search(text: searchText)
+            if appViewModel.gestures.isEmpty {
+                ContentUnavailableView(Texts.DictionaryPage.emptyCatalogue, systemImage: "book.closed")
+            } else if sections.isEmpty {
+                ContentUnavailableView {
+                    Label(Texts.DictionaryPage.emptySearch, systemImage: "magnifyingglass")
+                } actions: {
+                    Button(Texts.DictionaryPage.resetSearch) { searchText = "" }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                }
             } else {
                 ScrollView(showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: 12) {
@@ -19,7 +28,7 @@ struct DictionaryView: View {
                             Section {
                                 ForEach(section.signs) { sign in
                                     NavigationLink {
-                                        DictionaryDetailView(gesture: sign)
+                                        DictionaryDetailView(id: sign.type)
                                     } label: {
                                         dictionaryRow(sign)
                                     }
@@ -77,7 +86,7 @@ private struct MayaThumbnail: View {
                         .offset(y: 2.4)
                         .scaleEffect(1.25)
                 } else {
-                    Image(systemName: "play.fill").foregroundStyle(.secondary)
+                    Image(systemName: "book.closed").foregroundStyle(.secondary)
                 }
             }
             .clipShape(.rect(cornerRadius: 14))
@@ -92,21 +101,44 @@ private struct MayaThumbnail: View {
 }
 
 struct DictionaryDetailView: View {
-    let gesture: GestureModel
+    @EnvironmentObject private var appViewModel: AppViewModel
+    @Environment(\.dismiss) private var dismiss
+    let id: GestureType
 
     var body: some View {
-        ZStack {
-            LiquidGlassBackground()
-            ScrollView(showsIndicators: false) {
-                LiquidGlassCard {
-                    MayaStudyCard(sign: gesture)
+        if let entry = appViewModel.offlineDictionary.entry(for: id) {
+            let sign = entry.gesture
+            ZStack {
+                LiquidGlassBackground()
+                ScrollView(showsIndicators: false) {
+                    LiquidGlassCard {
+                        VStack(alignment: .leading, spacing: 12) {
+                            if entry.assessment == .study {
+                                MayaStudyCard(sign: sign, assessmentLabel: entry.assessment.title)
+                            } else {
+                                Text("\(sign.category) · \(sign.difficulty.rawValue) уровень")
+                                    .font(.subheadline.weight(.semibold))
+                                Label(Texts.DictionaryPage.noMedia, systemImage: "photo")
+                                    .foregroundStyle(.secondary)
+                                Text(sign.executionDescription)
+                                Text(entry.assessment.title).font(.callout.weight(.medium))
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 28)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 28)
+            }
+            .navigationTitle(sign.russianName)
+            .navigationBarTitleDisplayMode(.inline)
+        } else {
+            ContentUnavailableView {
+                Label(Texts.DictionaryPage.unavailable, systemImage: "book.closed")
+            } actions: {
+                Button(Texts.DictionaryPage.returnToDictionary) { dismiss() }
             }
         }
-        .navigationTitle(gesture.russianName)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

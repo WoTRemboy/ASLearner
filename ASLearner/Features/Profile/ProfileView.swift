@@ -80,11 +80,15 @@ struct ProfileView: View {
                             .foregroundStyle(LiquidGlassTheme.mutedForeground)
                     }
 
-                    Label("\(appViewModel.gestures.count) жестов с Майей", systemImage: "book.closed.fill")
-                        .foregroundStyle(LiquidGlassTheme.accent)
-                    Text("Повторяйте жесты из любого урока в удобном темпе.")
-                        .foregroundStyle(LiquidGlassTheme.mutedForeground)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if case .prototype = appViewModel.container.dictionarySource {
+                        Label("\(appViewModel.gestures.count) жестов с Майей", systemImage: "book.closed.fill")
+                            .foregroundStyle(LiquidGlassTheme.accent)
+                        Text("Повторяйте жесты из любого урока в удобном темпе.")
+                            .foregroundStyle(LiquidGlassTheme.mutedForeground)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Label("Доступно жестов: \(appViewModel.gestures.count)", systemImage: "book.closed.fill")
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

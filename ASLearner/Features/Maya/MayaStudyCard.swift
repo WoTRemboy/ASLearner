@@ -6,6 +6,7 @@ struct MayaStudyCard: View {
     let sign: GestureModel
     var position: Int?
     var total: Int?
+    var assessmentLabel: String?
     @State private var rehearsal = false
     @State private var credits = false
 
@@ -48,6 +49,11 @@ struct MayaStudyCard: View {
                 .font(.body)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if let assessmentLabel {
+                Label(assessmentLabel, systemImage: "person.crop.square")
+                    .font(.callout.weight(.medium))
+            }
 
             LiquidGlassButton(title: "Повторить с камерой", systemImage: "camera.viewfinder",
                               tint: LiquidGlassTheme.accent) {

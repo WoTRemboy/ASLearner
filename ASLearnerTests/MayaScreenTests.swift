@@ -48,13 +48,14 @@ final class MayaScreenTests: XCTestCase {
         }
 
         try await inspect("Dictionary", DictionaryView())
-        try await inspect("Book", DictionaryDetailView(gesture: sign))
+        try await inspect("Book", DictionaryDetailView(id: sign.type))
+        try await inspect("Archived", DictionaryDetailView(id: .yes))
         try await inspect("Lesson", LearningNodeDestinationView(node: first) {
             XCTFail("Unexpected completion")
             return nil
         })
         try await inspect("Rehearsal", MayaRehearsal(sign: sign))
         try await inspect("Roadmap", LearningFlowView(viewModel: app.learningFlow))
-        try await inspect("LargerText", DictionaryDetailView(gesture: sign), largeText: true)
+        try await inspect("LargerText", DictionaryDetailView(id: sign.type), largeText: true)
     }
 }

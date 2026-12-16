@@ -8,6 +8,7 @@ final class AppViewModel: ObservableObject {
     let container: AppContainer
     let learningFlow: LearningFlowViewModel
     private let course: any RestorableCourse
+    let offlineDictionary: OfflineDictionary
     let gestures: [GestureModel]
     let lessons: [LessonModel]
     private let store: ProgressStore
@@ -37,7 +38,14 @@ final class AppViewModel: ObservableObject {
 
     var hasCompletedOnboarding: Bool { snapshot.onboarding }
     var progress: UserProgressModel {
-        get { snapshot.progress }
+        get {
+            var visible = snapshot.progress
+            if case .published = container.dictionarySource {
+                // Historical prototype detections do not establish reviewed mastery.
+                visible.recognizedGestures = []
+            }
+            return visible
+        }
         set { snapshot.progress = newValue }
     }
 
@@ -57,12 +65,24 @@ final class AppViewModel: ObservableObject {
             storageFailure = error
         }
         self.snapshot = initial
-        let course = container.makeCourse()
+        // The provisional course is independent of the reviewed dictionary fixture.
+        let course: any RestorableCourse
+        switch container.dictionarySource {
+        case .prototype: course = container.makeCourse()
+        case .published: course = LocalLearningFlowService(modules: [])
+        }
         course.restore(initial)
         self.course = course
         self.learningFlow = LearningFlowViewModel(service: course) { "Раздел \($0)" }
-        self.gestures = container.gestures
-        self.lessons = GestureRepository.lessons
+        // No deployed assessor is validated yet. Never use the prototype camera
+        // to validate published entries, even when a report exists for another method.
+        let dictionary = OfflineDictionary(gestures: container.gestures, source: container.dictionarySource)
+        self.offlineDictionary = dictionary
+        self.gestures = dictionary.entries.map(\.gesture)
+        switch container.dictionarySource {
+        case .prototype: self.lessons = GestureRepository.lessons
+        case .published: self.lessons = []
+        }
         if let id = initial.moduleID { learningFlow.selectModule(id) }
     }
 
@@ -85,6 +105,7 @@ final class AppViewModel: ObservableObject {
     }
 
     var learningSections: [LearningSection] {
+        guard case .prototype = container.dictionarySource else { return [] }
         let sections = learningFlow.sections
         var seen = Set(sections.map(\.id))
         return sections + container.upcomingSections(sections.count).filter { seen.insert($0.id).inserted }
@@ -136,12 +157,13 @@ final class AppViewModel: ObservableObject {
     }
 
     func gesture(for type: GestureType) -> GestureModel {
-        gestures.first { $0.type == type } ?? GestureRepository.gesture(for: type)
+        offlineDictionary.entry(for: type)?.gesture ?? GestureRepository.unavailable(type)
     }
 
     @discardableResult
     func applyGestureAward(for gesture: GestureType, lessonID: String?, attemptID: UUID = UUID()) -> GamificationUpdate? {
-        guard !gesture.isSlovo, snapshot.attempts[attemptID] == nil else { return nil }
+        guard case .prototype = container.dictionarySource, !gesture.isSlovo,
+              snapshot.attempts[attemptID] == nil else { return nil }
         var next = snapshot
         next.attempts[attemptID] = .accepted
         let award = container.gamificationService.awardCorrectGesture(gesture, progress: progress, lessonID: lessonID)
@@ -150,7 +172,8 @@ final class AppViewModel: ObservableObject {
 
     @discardableResult
     func submitQuiz(questions: [QuizQuestion], selectedAnswerIDs: [UUID: UUID], attemptID: UUID) -> GamificationUpdate? {
-        guard !questions.isEmpty, snapshot.attempts[attemptID] == nil else { return nil }
+        guard case .prototype = container.dictionarySource, !questions.isEmpty,
+              snapshot.attempts[attemptID] == nil else { return nil }
         var next = snapshot
         next.attempts[attemptID] = .completed
         let correct = next.recordAnswers(questions, selectedAnswerIDs: selectedAnswerIDs)

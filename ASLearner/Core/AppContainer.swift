@@ -13,6 +13,7 @@ struct AppContainer {
     var makeCourse: () -> any RestorableCourse = { LocalLearningFlowService() }
     var lessonContent: LessonContent = IntroductoryCourse.content
     var gestures: [GestureModel] = GestureRepository.gestures
+    var dictionarySource: OfflineDictionary.Source = .prototype
     var upcomingSections: @MainActor (Int) -> [LearningSection] = { _ in [] }
 
     var startCamera: @MainActor (CameraFrameProvider) -> Void = { $0.requestAccessAndStart() }

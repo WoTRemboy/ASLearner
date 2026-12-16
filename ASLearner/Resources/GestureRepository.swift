@@ -151,7 +151,10 @@ nonisolated enum GestureRepository {
     static let review = SignReview(decisions: gestures.map { .pending($0.type) })
 
     static func gesture(for type: GestureType) -> GestureModel {
-        if let sign = gestures.first(where: { $0.type == type }) { return sign }
+        gestures.first { $0.type == type } ?? unavailable(type)
+    }
+
+    static func unavailable(_ type: GestureType) -> GestureModel {
         // A saved legacy ID must never display the first unrelated Slovo animation.
         return GestureModel(
             id: type.id, type: type, englishName: "Архивный жест", russianName: "Архивный жест",
@@ -167,8 +170,10 @@ nonisolated enum GestureRepository {
     }
 
     /// Derive both the order and the rows from the same injected catalogue.
-    static func sections(matching query: String, in signs: [GestureModel]) -> [DictionarySection] {
-        let results = search(query, in: signs)
+    static func sections(
+        matching query: String, in signs: [GestureModel], locale: Locale = .current
+    ) -> [DictionarySection] {
+        let results = search(query, in: signs, locale: locale)
         let groups = Dictionary(grouping: results, by: \.category)
         var seen: Set<String> = []
         return results.compactMap { sign in
@@ -177,13 +182,16 @@ nonisolated enum GestureRepository {
         }
     }
 
-    static func search(_ query: String, in signs: [GestureModel]) -> [GestureModel] {
+    static func search(_ query: String, in signs: [GestureModel], locale: Locale = .current) -> [GestureModel] {
         func normalized(_ text: String) -> String {
-            text.lowercased().replacingOccurrences(of: "ё", with: "е")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                .folding(options: [.caseInsensitive, .widthInsensitive], locale: locale)
+                .replacingOccurrences(of: "ё", with: "е")
         }
         let value = normalized(query)
         guard !value.isEmpty else { return signs }
-        return signs.filter { normalized($0.russianName).contains(value) || normalized($0.category).contains(value) }
+        return signs.filter { sign in
+            [sign.russianName, sign.category, sign.englishName].contains { normalized($0).contains(value) }
+        }
     }
 }
