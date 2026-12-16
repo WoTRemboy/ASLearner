@@ -1,3 +1,4 @@
+import PracticeFeature
 import LearningDomain
 import LearningFeature
 import SwiftUI
@@ -127,29 +128,84 @@ struct LearningTaskResultButton: View {
     }
 }
 
-struct SkipGestureToolbarButton: View {
-    let onConfirm: () -> Void
+/// Keep the same capture when the popover closes without a decision.
+/// Confirmation consumes the ID once and leaves analysis paused until teardown.
+@MainActor
+struct PracticeSkipConfirmation {
+    private var attemptID: UUID?
+    var isPresented: Bool { attemptID != nil }
 
-    @State private var isShowingConfirmation = false
+    mutating func open(_ recognition: LiveGestureRecognitionViewModel, fallbackID: UUID) {
+        guard !isPresented, !recognition.isRecognitionPaused, recognition.practice.accepted == nil else { return }
+        attemptID = recognition.practice.activeAttempt?.id ?? fallbackID
+        recognition.setRecognitionPaused(true)
+    }
+
+    mutating func cancel(_ recognition: LiveGestureRecognitionViewModel) {
+        guard isPresented else { return }
+        attemptID = nil
+        recognition.setRecognitionPaused(false)
+    }
+
+    mutating func confirm() -> CourseOutcome? {
+        guard let attemptID else { return nil }
+        self.attemptID = nil
+        return .skipped(attemptID)
+    }
+}
+
+struct SkipGestureToolbarButton: View {
+    let recognition: LiveGestureRecognitionViewModel
+    let fallbackID: UUID
+    let onConfirm: (CourseOutcome) -> Void
+
+    @State private var confirmation = PracticeSkipConfirmation()
 
     var body: some View {
         Button(Texts.LearningFlowPage.skipGesture) {
-            isShowingConfirmation = true
+            confirmation.open(recognition, fallbackID: fallbackID)
         }
         .font(.headline)
         .popover(
-            isPresented: $isShowingConfirmation,
+            isPresented: Binding(
+                get: { confirmation.isPresented },
+                set: { if !$0 { confirmation.cancel(recognition) } }
+            ),
             attachmentAnchor: .rect(.bounds),
             arrowEdge: .top
         ) {
             SkipGestureConfirmationPopover {
-                isShowingConfirmation = false
-                onConfirm()
+                if let outcome = confirmation.confirm() { onConfirm(outcome) }
             } onCancel: {
-                isShowingConfirmation = false
+                confirmation.cancel(recognition)
             }
             .presentationCompactAdaptation(.popover)
         }
+    }
+}
+
+struct SkippedPracticeResult: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let saved: Bool
+
+    var body: some View {
+        let title = saved ? Texts.LearningFlowPage.practiceSkipped : Texts.LearningFlowPage.skipUnsaved
+        VStack(spacing: 16) {
+            if typeSize.isAccessibilitySize {
+                Text(title).font(.headline)
+            } else {
+                Label(title, systemImage: saved ? "arrow.clockwise" : "exclamationmark.triangle")
+                    .font(.title2.bold())
+            }
+            Text(Texts.LearningFlowPage.skippedXP)
+                .font(.largeTitle.bold())
+            if saved {
+                Text(Texts.LearningFlowPage.skipRetryHint)
+            }
+        }
+        .foregroundStyle(LiquidGlassTheme.foreground)
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -170,7 +226,7 @@ private struct SkipGestureConfirmationPopover: View {
 
             VStack(spacing: 10) {
                 Button(role: .destructive, action: onConfirm) {
-                    Text(Texts.LearningFlowPage.skipGestureConfirm)
+                    Text(Texts.LearningFlowPage.skipGesture)
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
