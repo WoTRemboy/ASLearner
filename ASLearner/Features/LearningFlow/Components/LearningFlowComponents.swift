@@ -161,7 +161,7 @@ struct LearningNodeCircle: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 marker
-                Text("\(node.order) · \(node.type.title)")
+                Text("\(node.order) · \(node.title)")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(LiquidGlassTheme.foreground)
                 if node.status == .skipped {
@@ -244,7 +244,7 @@ struct LearningNodeCircle: View {
         case .skipped:
             "arrow.clockwise"
         case .available:
-            node.type.symbolName
+            GestureRepository.lessons.first { $0.id == node.id }?.accentSymbolName ?? node.type.symbolName
         }
     }
 

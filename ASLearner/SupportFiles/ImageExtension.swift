@@ -29,7 +29,7 @@ extension Image {
                 "GestureSchemeYes"
             case .no:
                 "GestureSchemeNo"
-            case .please, .help, .good, .bad, .iLoveYou, .learn:
+            default:
                 nil
             }
         }

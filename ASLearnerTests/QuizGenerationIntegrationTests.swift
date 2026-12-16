@@ -6,7 +6,7 @@ import Testing
 struct QuizGenerationIntegrationTests {
     private func generate(using runtime: any LlamaCppRuntimeProtocol) async -> [QuizQuestion] {
         let service = AdaptiveQuizGenerationService(localLLMService: LlamaCppLocalLLMService(runtime: runtime))
-        return await service.generateQuiz(topic: "Да", gestures: [GestureRepository.gesture(for: .yes)])
+        return await service.generateQuiz(topic: "Да", gestures: [PrototypeGestures.gesture(for: .yes)])
     }
 
     @Test func unavailableRuntimePreservesPrototypeFallback() async throws {
@@ -17,7 +17,7 @@ struct QuizGenerationIntegrationTests {
             "Какая ситуация лучше всего подходит для жеста «Да»?",
             "Что важно учитывать при распознавании жеста «Да»?"
         ])
-        let execution = GestureRepository.gesture(for: .yes).executionDescription
+        let execution = PrototypeGestures.gesture(for: .yes).executionDescription
         #expect(questions.map { $0.correctAnswer?.title } == [
             execution,
             "Чтобы подтвердить согласие или ответить утвердительно.",
@@ -37,7 +37,7 @@ struct QuizGenerationIntegrationTests {
             selectedAnswerTitle: "A", correctAnswerTitle: "B", sourceNodeID: "previous"
         )
         let service = AdaptiveQuizGenerationService(localLLMService: MockLocalLLMService())
-        let yes = GestureRepository.gesture(for: .yes)
+        let yes = PrototypeGestures.gesture(for: .yes)
         func firstQuestion(learned: [GestureModel]) async -> QuizQuestion? {
             let context = QuizGenerationContext(
                 learnedGestures: learned, studyMaterials: [], mistakes: [mistake], completedLearningNodeIDs: []
@@ -62,7 +62,7 @@ struct QuizGenerationIntegrationTests {
     }
 
     @Test func validRuntimeFixtureReachesThePackageWithoutChangingTheSourceAnswers() async throws {
-        let execution = GestureRepository.gesture(for: .yes).executionDescription
+        let execution = PrototypeGestures.gesture(for: .yes).executionDescription
         let draft = FixedDraftRuntime(response: """
             {"prompt":"Как выполнить жест «Да»?", "correctAnswer":"\(execution)",
              "wrongAnswers":["Раскрыть ладонь и отвести её от лба наружу.",

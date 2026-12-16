@@ -6,12 +6,14 @@ public struct TheoryBlock: Equatable, Sendable {
     public let title: String
     public let text: String
     public let notes: [String]
+    public let example: GestureType?
 
-    public init(symbolName: String, title: String, text: String, notes: [String]) {
+    public init(symbolName: String, title: String, text: String, notes: [String], example: GestureType? = nil) {
         self.symbolName = symbolName
         self.title = title
         self.text = text
         self.notes = notes
+        self.example = example
     }
 }
 

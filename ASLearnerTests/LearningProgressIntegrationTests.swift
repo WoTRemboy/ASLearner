@@ -11,7 +11,7 @@ struct LearningProgressIntegrationTests {
 
     @Test func fullModuleRewardsWithoutFabricatingQuizScores() throws {
         let moduleID = "basic-gestures"
-        let path = LocalLearningFlowService(progressService: rules)
+        let path = LocalLearningFlowService(modules: PrototypeCourse.modules, progressService: rules)
         let awards = GamificationService(progressService: rules)
         let nodes = path.nodes(in: moduleID)
         var profile = UserProgressModel.demo
@@ -61,7 +61,10 @@ struct LearningProgressIntegrationTests {
             gestureRecognitionService: MockGestureRecognitionService(),
             quizGenerationService: MockQuizGenerationService(),
             gamificationService: GamificationService(progressService: rules),
-            localLLMService: MockLocalLLMService()
+            localLLMService: MockLocalLLMService(),
+            makeCourse: { LocalLearningFlowService(modules: PrototypeCourse.modules) },
+            lessonContent: PrototypeCourse.content,
+            gestures: PrototypeGestures.gestures
         )
         let folder = URL.temporaryDirectory.appending(path: suite)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -70,7 +73,7 @@ struct LearningProgressIntegrationTests {
         host.completeOnboarding()
         let original = try #require(host.progress.quizMistakes.first)
         #expect(original.gesture == .iLoveYou)
-        let path = LocalLearningFlowService(progressService: rules)
+        let path = LocalLearningFlowService(modules: PrototypeCourse.modules, progressService: rules)
         let moduleID = "basic-gestures"
         let first = try #require(path.currentAvailableNode(in: moduleID))
         let node = try #require(path.markNodeCompleted(first.id, in: moduleID))

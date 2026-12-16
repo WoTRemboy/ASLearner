@@ -57,7 +57,7 @@ struct ReferencePageTests {
         // Render two replayable references and the unlocked checkpoint on an isolated profile.
         let fixture = ProgressFixture()
         defer { fixture.cleanUp() }
-        let course = LocalLearningFlowService().nodes(in: "basic-gestures")
+        let course = LocalLearningFlowService(modules: PrototypeCourse.modules).nodes(in: "basic-gestures")
         var saved = ProgressSnapshot()
         saved.progress.completedLearningNodeIDs = Set(course.dropLast().map(\.id))
         saved.progress.xp = 33
@@ -67,7 +67,10 @@ struct ReferencePageTests {
             gestureRecognitionService: recognition,
             quizGenerationService: AdaptiveQuizGenerationService(localLLMService: llm),
             gamificationService: GamificationService(progressService: .init()),
-            localLLMService: llm
+            localLLMService: llm,
+            makeCourse: { LocalLearningFlowService(modules: PrototypeCourse.modules) },
+            lessonContent: PrototypeCourse.content,
+            gestures: PrototypeGestures.gestures
         ), defaults: fixture.defaults, store: fixture.store)
         let initial = model.progress
         var completions = 0

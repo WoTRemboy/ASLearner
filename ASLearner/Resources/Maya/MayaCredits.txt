@@ -1,0 +1,58 @@
+Alexander Kapitanov, Karina Kvanchiani, Alexander Nagaev and Elizaveta Petrova. Slovo, Russian Sign Language Dataset (https://arxiv.org/abs/2305.14527), ICVS 2023. The Slovo project (https://github.com/hukenovs/slovo) provides the recordings, labels and original licence (https://github.com/hukenovs/slovo/blob/main/license/ru.pdf). The release archive (https://rndml-team-cv.obs.ru-moscow-1.hc.sbercloud.ru/datasets/slovo/slovo.zip) contains the source clips listed below.
+
+The Slovo data and motion adaptations in this package carry the authors’ attribution and share-alike terms (Slovo-license-ru.pdf). Preserve credits, source references, changes and the original terms. No endorsement by the authors or performers is claimed. Check publication, image and privacy permissions separately before distributing any material. The project supplied Maya’s original character design.
+
+Maya · Revision 6 · 16 December 2026
+
+The project adapted the recorded movements to Maya’s illustrated hands, arms, clothing, proportions and facial features. GIF timing follows the selected performance, rounded to centiseconds with a 750 ms loop pause. The character, title, draft mark and progress bar are project additions. No original video, soundtrack or signer likeness is included. All 50 studies await RSL review.
+
+Привет!   ·   476-a   ·   train/a69e018c-4b6d-42fd-aba6-c538a5b2bc32.mp4
+я   ·   718-a   ·   train/2d4f0e21-611e-475f-bdbb-54028722878d.mp4
+ты   ·   711-a   ·   train/82b2225c-58b0-4097-a2dc-9bed952134e9.mp4
+имя   ·   592-b   ·   train/6f772fb3-6ed2-437e-913f-f31601ad7985.mp4
+Пока   ·   474-b   ·   train/d93d9ee8-3f43-4bcb-9edf-2f250c9ed473.mp4
+да   ·   900-b   ·   train/f9fe8bee-37a1-4ecd-b8f2-4f8a97be08a0.mp4
+хорошо   ·   540-a   ·   train/c11c7f5a-2494-4ccf-992b-eaeba483e313.mp4
+Плохо   ·   766-a   ·   train/d79db2f1-d189-466f-8289-2279610c2f14.mp4
+понять   ·   693-b   ·   train/aa59472b-4017-493d-86d9-42643b34e6ce.mp4
+помочь   ·   933-b   ·   train/55d6f783-f528-457e-b16f-68364bfb1555.mp4
+семья   ·   516-b   ·   train/703bfdda-0c9a-47a0-b58f-0fdb8fd3d54f.mp4
+мать   ·   901-a   ·   train/9e8e1cfc-2f11-4658-9482-2daef12bf87d.mp4
+отец   ·   521-b   ·   train/74f4df78-863a-49af-9627-baee72b0feec.mp4
+ребёнок   ·   604-b   ·   train/04f0e17c-8f7e-4d7d-b061-94c5789bbbde.mp4
+друг   ·   630-a   ·   train/40af2c54-a282-47de-b505-b93c647f13d2.mp4
+кто?   ·   760-b   ·   train/ad8e09ad-1beb-4375-8b36-ea175fc8902c.mp4
+что   ·   733-b   ·   train/5474c556-568b-4cfc-bc02-85a29563c034.mp4
+когда   ·   734-b   ·   train/e67d910d-94cc-4bf7-b04d-2849abc9ce3d.mp4
+сколько   ·   840-b   ·   train/5534f52b-6710-4b43-8377-c9f689ef3b9f.mp4
+почему   ·   566-b   ·   train/54f96dd8-d3e8-485f-a3f0-7e0c9ee67868.mp4
+дом   ·   528-b   ·   train/4f114fdb-b53d-49ef-8317-eaec142f0462.mp4
+комната   ·   553-b   ·   train/23b3909e-a63a-44dd-b5be-56182b039e3b.mp4
+ключ   ·   727-b   ·   train/5acf9abb-1832-43f0-ac65-3f1ddb2e4021.mp4
+открыть   ·   818-b   ·   train/217a88e9-8c8e-48ea-88cb-20557fd6c0c9.mp4
+закрыть   ·   856-a   ·   train/91b7aa26-1510-4f2c-8fbd-4f87dc458f42.mp4
+еда   ·   549-a   ·   train/fb9498f1-d4fe-4d61-855b-4bcf6ac2fa56.mp4
+хлеб   ·   651-a   ·   train/b93577b4-4ab9-4be5-8c02-5cb9394c88b1.mp4
+вода   ·   662-b   ·   train/4a88b13e-e7f5-4af6-a751-05cfcceedc92.mp4
+пить   ·   449-a   ·   train/ef625d74-66ea-4007-ab91-c90f6e3da61b.mp4
+Чашка   ·   776-a   ·   train/c799dba0-c254-4e47-96e2-967464b085e3.mp4
+школа   ·   722-b   ·   train/fa2b3a74-9691-47ed-ab2e-d8b397f3602d.mp4
+книга   ·   548-a   ·   train/a8989f04-a615-4a0d-bb49-583d3c0e94ab.mp4
+читать   ·   695-a   ·   train/e5cc2254-7e16-49cc-bf08-59f09358d0f2.mp4
+бумага   ·   682-b   ·   train/533b0186-369f-4200-b545-5ab5b0f1c32e.mp4
+писать   ·   509-a   ·   train/9766be96-1004-4a2e-a4a7-846a2ef07b24.mp4
+один   ·   555-a   ·   train/d3e4a0ab-e7fd-4fd2-a3d8-117e3192319d.mp4
+два   ·   621-b   ·   train/448fea6d-7ae4-4bdb-b492-20cb0ed2dab1.mp4
+три   ·   707-b   ·   train/6106d408-43aa-464c-827a-4abe9eeda69e.mp4
+четыре   ·   737-b   ·   train/239b02d1-ad25-4c42-ad56-ef22b5e471d8.mp4
+пять   ·   602-a   ·   train/aef470b7-a1d1-4eab-a76c-e5b72ae9bd6b.mp4
+вчера   ·   554-b   ·   train/186bc9b6-0a7e-4496-bafb-edb8975e6e42.mp4
+сегодня   ·   653-a   ·   train/c09a4339-ab15-4ede-aedb-562fdea21bfc.mp4
+завтра   ·   582-b   ·   train/4035e582-faf3-463c-a4c2-96f23a3e0f74.mp4
+утро   ·   597-a   ·   train/9ee25d0d-a522-4099-bc42-b1eaeef688d7.mp4
+вечер   ·   715-b   ·   train/dbbe1b05-98b1-4d2c-a6b8-65b32aa099f1.mp4
+магазин   ·   543-a   ·   train/53ba8232-30d9-4f74-a8b3-268f35357fc4.mp4
+купить   ·   911-b   ·   train/b0a608d2-f1ef-4cee-a24e-6ff4af45c1e8.mp4
+цена   ·   641-a   ·   train/ddac1ca3-f5a5-4710-bfab-60bcf5eb3122.mp4
+деньги   ·   744-b   ·   train/fcd269ef-dd9d-4ef6-88fc-2c6f0f29583a.mp4
+платить   ·   503-a   ·   train/61690980-9ace-43fa-ad60-1f1488c97c70.mp4

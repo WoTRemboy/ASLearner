@@ -26,7 +26,7 @@ struct GamificationUpdate {
     let message: String
 }
 
-struct LessonModel: Identifiable, Hashable {
+nonisolated struct LessonModel: Identifiable, Hashable, Sendable {
     let id: String
     let title: String
     let subtitle: String

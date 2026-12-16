@@ -67,12 +67,15 @@ final class AppViewModel: ObservableObject {
     }
 
     var achievements: [AchievementModel] {
-        container.gamificationService.allAchievements(progress: progress)
+        let all = container.gamificationService.allAchievements(progress: progress)
+        guard learningFlow.module?.id == IntroductoryCourse.module.id else { return all }
+        return all.filter { $0.isUnlocked || $0.id == "first-lesson" || $0.id == "level-two" }
     }
 
     var completedLessonRatio: Double {
         guard !lessons.isEmpty else { return 0 }
-        return Double(progress.completedLessonIDs.count) / Double(lessons.count)
+        let current = Set(lessons.map(\.id))
+        return Double(progress.completedLessonIDs.intersection(current).count) / Double(lessons.count)
     }
 
     var averageQuizScore: Double {
@@ -105,7 +108,7 @@ final class AppViewModel: ObservableObject {
         let learnedGestureTypes = Set(
             completedNodes.compactMap(\.gestureId) + Array(progress.recognizedGestures)
         )
-        let learnedGestures = gestures.filter { learnedGestureTypes.contains($0.type) }
+        let learnedGestures = gestures.filter { !$0.type.isSlovo && learnedGestureTypes.contains($0.type) }
         let studyMaterials = completedNodes
             .filter { $0.type == .theoreticalLesson }
             .compactMap { container.lessonContent.materials[$0.id] }
@@ -138,7 +141,7 @@ final class AppViewModel: ObservableObject {
 
     @discardableResult
     func applyGestureAward(for gesture: GestureType, lessonID: String?, attemptID: UUID = UUID()) -> GamificationUpdate? {
-        guard snapshot.attempts[attemptID] == nil else { return nil }
+        guard !gesture.isSlovo, snapshot.attempts[attemptID] == nil else { return nil }
         var next = snapshot
         next.attempts[attemptID] = .accepted
         let award = container.gamificationService.awardCorrectGesture(gesture, progress: progress, lessonID: lessonID)
