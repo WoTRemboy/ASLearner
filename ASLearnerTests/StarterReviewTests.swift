@@ -85,13 +85,50 @@ struct StarterReviewTests {
             let first = try await movie.frame(at: 0)
             let last = try await movie.frame(at: first.count - 1)
             #expect(first.delay == .milliseconds(30))
-            #expect(last.delay >= .milliseconds(780))
+            // The export rounds each 30 fps boundary to the nearest centisecond.
+            let end = (last.count * 100 + 15) / 30
+            let previous = (last.index * 100 + 15) / 30
+            #expect(last.delay == .milliseconds((end - previous) * 10), "Unexpected hold in \(clip)")
+            var playback = MayaPlayback(first: first)
+            playback.present(last, for: playback.revision)
+            #expect(playback.interval(slow: false) == last.delay)
+            #expect(playback.interval(slow: true) == last.delay * 2)
+            let loop = try await playback.next(using: movie)
+            #expect(loop.index == 0 && loop.image === first.image)
             count += first.count
         }
         #expect(count == 2526)
         let movie = MayaAnimation()
         await #expect(throws: MayaAnimation.Failure.self) { try await movie.load(url: nil, poster: false) }
         await #expect(throws: MayaAnimation.Failure.self) { try await movie.load(url: credits, poster: false) }
+    }
+
+    @Test func replayImmediatelyRestoresTheFirstImageAndRejectsLateFrames() async throws {
+        let url = try #require(Bundle.main.url(forResource: "548-a", withExtension: "gif"))
+        let movie = MayaAnimation()
+        let first = try await movie.load(url: url, poster: false)
+        let poster = try await movie.frame(at: first.count / 3)
+        var playback = MayaPlayback(first: first, poster: poster)
+        #expect(!playback.playing && playback.frame.index == poster.index)
+
+        for _ in 0..<3 {
+            let previous = playback.revision
+            let pending = try await playback.next(using: movie)
+            playback.restart()
+            #expect(playback.playing && playback.frame.image === first.image)
+            playback.present(pending, for: previous)
+            #expect(playback.frame.index == 0)
+        }
+
+        let second = try await playback.next(using: movie)
+        playback.present(second, for: playback.revision)
+        #expect(playback.frame.index == 1)
+        playback.playing = false
+        let pending = try await playback.next(using: movie)
+        playback.present(pending, for: playback.revision)
+        #expect(playback.frame.index == 1)
+        playback.restart()
+        #expect(playback.playing && playback.frame.image === first.image)
     }
 
     @Test func oldProgressSurvivesWithoutCreditingNewLessons() throws {
