@@ -2,7 +2,7 @@ import Foundation
 import ImageIO
 import SwiftUI
 
-/// Keep only the current and next image decoded. Decoding all frames of a
+/// Keep only the first, current and next image decoded. Decoding all frames of a
 /// 720 × 760 animation at once would cost over 100 MB per visible example.
 actor MayaAnimation {
     nonisolated struct Frame: Sendable {
@@ -47,7 +47,48 @@ actor MayaAnimation {
                 kCGImageSourceShouldCache: false,
                 kCGImageSourceShouldCacheImmediately: true
               ] as CFDictionary) else { throw Failure.unavailable }
-        return Frame(image: image, index: index, count: CGImageSourceGetCount(source), delay: .seconds(seconds))
+        let count = CGImageSourceGetCount(source)
+        // The Maya v6 export adds 75 centiseconds to the final 30 fps sample.
+        // Remove only that padding, before applying the user's playback speed.
+        let ticks = Int((seconds * 100).rounded())
+        let padded = index == count - 1 && (ticks == 78 || ticks == 79)
+        let delay = Duration.milliseconds((padded ? ticks - 75 : ticks) * 10)
+        return Frame(image: image, index: index, count: count, delay: delay)
+    }
+}
+
+/// A loaded clip always has a visible frame, including during a restart.
+struct MayaPlayback {
+    private let first: MayaAnimation.Frame
+    private(set) var frame: MayaAnimation.Frame
+    private(set) var revision = 0
+    var playing: Bool
+
+    init(first: MayaAnimation.Frame, poster: MayaAnimation.Frame? = nil) {
+        self.first = first
+        frame = poster ?? first
+        playing = poster == nil
+    }
+
+    mutating func restart() {
+        revision += 1
+        frame = first
+        playing = true
+    }
+
+    func interval(slow: Bool) -> Duration {
+        slow ? frame.delay * 2 : frame.delay
+    }
+
+    func next(using decoder: MayaAnimation) async throws -> MayaAnimation.Frame {
+        if frame.index == frame.count - 1 { return first }
+        return try await decoder.frame(at: frame.index + 1)
+    }
+
+    mutating func present(_ next: MayaAnimation.Frame, for revision: Int) {
+        // A previously scheduled frame can wake before SwiftUI cancels the old task.
+        guard playing, self.revision == revision else { return }
+        frame = next
     }
 }
 
@@ -58,19 +99,21 @@ struct MayaPlayer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var decoder = MayaAnimation()
-    @State private var frame: MayaAnimation.Frame?
-    @State private var playing = false
+    @State private var playback: MayaPlayback?
     @State private var slow = false
     @State private var failed = false
-    @State private var revision = 0
+    @State private var retry = 0
 
-    private struct Playback: Equatable {
+    private struct ClockKey: Equatable {
         let playing: Bool
         let slow: Bool
         let revision: Int
     }
 
     var body: some View {
+        let playing = playback?.playing == true
+        let key = ClockKey(playing: playing && scenePhase == .active && !suspended,
+                           slow: slow, revision: playback?.revision ?? 0)
         VStack(spacing: 6) {
             Color(red: 1, green: 0.976, blue: 0.941)
                 .aspectRatio(360 / 380, contentMode: .fit)
@@ -78,13 +121,14 @@ struct MayaPlayer: View {
                     if failed {
                         VStack(spacing: 12) {
                             Label("Анимация недоступна", systemImage: "exclamationmark.circle")
-                            Button("Повторить") { revision += 1 }
+                            Button("Повторить") { retry += 1 }
                                 .buttonStyle(.bordered)
                         }
-                    } else if let frame {
+                    } else if let frame = playback?.frame {
                         Image(decorative: frame.image, scale: 2)
                             .resizable()
                             .scaledToFit()
+                            .transaction { $0.animation = nil }
                             .accessibilityHidden(true)
                     } else {
                         ProgressView("Загружаем пример…")
@@ -95,14 +139,14 @@ struct MayaPlayer: View {
             if !failed {
                 HStack(spacing: 14) {
                     Button {
-                        revision += 1
+                        playback?.restart()
                     } label: {
                         Image(systemName: "arrow.counterclockwise")
                             .frame(width: 48, height: 44)
                     }
                     .accessibilityLabel("Показать сначала")
                     Button {
-                        playing.toggle()
+                        playback?.playing.toggle()
                     } label: {
                         Image(systemName: playing ? "pause.fill" : "play.fill")
                             .frame(width: 62, height: 44)
@@ -122,42 +166,44 @@ struct MayaPlayer: View {
                 }
                 .font(.headline)
                 .buttonStyle(.plain)
-                .disabled(frame == nil)
+                .disabled(playback == nil)
             }
         }
         .frame(maxWidth: .infinity)
-        .task(id: revision) {
+        .task(id: retry) {
+            guard playback == nil || failed else { return }
             failed = false
-            playing = false
-            frame = nil
             do {
                 let url = sign.clip.flatMap { Bundle.main.url(forResource: $0, withExtension: "gif") }
-                let first = try await decoder.load(url: url, poster: reduceMotion && revision == 0)
+                let first = try await decoder.load(url: url, poster: false)
+                let poster = reduceMotion && retry == 0 ? try await decoder.frame(at: first.count / 3) : nil
                 try Task.checkCancellation()
-                frame = first
-                playing = !reduceMotion || revision > 0
+                playback = MayaPlayback(first: first, poster: poster)
             } catch {
                 if !Task.isCancelled { failed = true }
             }
         }
-        .task(id: Playback(playing: playing && scenePhase == .active && !suspended, slow: slow, revision: revision)) {
-            guard playing, scenePhase == .active, !suspended else { return }
+        .task(id: key) {
+            guard key.playing else { return }
             let clock = ContinuousClock()
             var deadline = clock.now
             do {
-                while let current = frame, !Task.isCancelled {
-                    deadline += slow ? current.delay * 2 : current.delay
-                    let next = try await decoder.frame(at: (current.index + 1) % current.count)
+                while let current = playback, current.playing, current.revision == key.revision, !Task.isCancelled {
+                    deadline += current.interval(slow: key.slow)
+                    let next = try await current.next(using: decoder)
                     try await clock.sleep(until: deadline)
                     try Task.checkCancellation()
-                    frame = next
+                    playback?.present(next, for: key.revision)
                     // Preserve every pose rather than skipping ahead after a stall.
                     if deadline < clock.now - .milliseconds(32) { deadline = clock.now }
                 }
             } catch {
-                if !Task.isCancelled { failed = true }
+                if !Task.isCancelled, playback?.revision == key.revision {
+                    playback = nil
+                    failed = true
+                }
             }
         }
-        .onChange(of: reduceMotion) { if reduceMotion { playing = false } }
+        .onChange(of: reduceMotion) { if reduceMotion { playback?.playing = false } }
     }
 }
