@@ -196,7 +196,6 @@ struct SkippedPracticeResult: View {
                 .font(.largeTitle.bold())
             if saved {
                 Text(Texts.LearningFlowPage.skipRetryHint)
-                    .foregroundStyle(LiquidGlassTheme.mutedForeground)
             }
         }
         .foregroundStyle(LiquidGlassTheme.foreground)

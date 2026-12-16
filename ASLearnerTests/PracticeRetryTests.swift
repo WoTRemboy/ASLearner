@@ -182,13 +182,16 @@ struct PracticeRetryTests {
 final class PracticeRetryScreenTests: XCTestCase {
     @MainActor
     func testSkippedStateAtPhoneWidth() throws {
-        let renderer = ImageRenderer(content: SkippedPracticeResult(saved: true)
-            .padding(20).frame(width: 375).background(.white).preferredColorScheme(.light))
-        let image = try XCTUnwrap(renderer.uiImage)
-        XCTAssertEqual(image.size.width, 375)
-        let attachment = XCTAttachment(image: image)
-        attachment.name = "09.02-Skipped"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        for size in [DynamicTypeSize.large, .accessibility5] {
+            let renderer = ImageRenderer(content: SkippedPracticeResult(saved: true)
+                .environment(\.dynamicTypeSize, size)
+                .padding(20).frame(width: 375).background(.white).preferredColorScheme(.light))
+            let image = try XCTUnwrap(renderer.uiImage)
+            XCTAssertEqual(image.size.width, 375)
+            let attachment = XCTAttachment(image: image)
+            attachment.name = size.isAccessibilitySize ? "09.02-Skipped-Large" : "09.02-Skipped"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
     }
 }
