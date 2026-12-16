@@ -54,6 +54,11 @@ struct LearningGesturePracticeView: View {
                 ) {
                     dismiss()
                 }
+            } else if session.isResultPage, outcome?.skipped == true {
+                LearningTaskResultButton(
+                    title: didApplyCompletion ? Texts.LearningFlowPage.continueButton : Texts.LearningFlowPage.retrySave,
+                    action: completeTask
+                )
             } else if session.isResultPage {
                 LearningTaskResultButton(
                     isEnabled: session.isShowingResultContent,
@@ -87,10 +92,11 @@ struct LearningGesturePracticeView: View {
                     .disabled(!canInteractWithPractice)
 
                     if outcome == nil {
-                        SkipGestureToolbarButton {
+                        SkipGestureToolbarButton(recognition: attempt.recognition, fallbackID: attempt.id) { skip in
                             guard canInteractWithPractice, outcome == nil else { return }
-                            outcome = .skipped(attempt.recognition.practice.activeAttempt?.id ?? attempt.id)
+                            outcome = skip
                             requestCameraStop(.advance)
+                            saveOutcome(skip)
                         }
                         .disabled(!canInteractWithPractice)
                     }
@@ -190,6 +196,9 @@ struct LearningGesturePracticeView: View {
                     practiceReference
                 case 1:
                     practicePage
+                case _ where outcome?.skipped == true:
+                    SkippedPracticeResult(saved: didApplyCompletion)
+                        .padding(.top, 40)
                 default:
                     LearningTaskResultPage(
                         percent: session.resultPercentCounter,
@@ -273,9 +282,14 @@ struct LearningGesturePracticeView: View {
         }
 
         guard let outcome else { return }
+        saveOutcome(outcome)
+    }
+
+    private func saveOutcome(_ outcome: CourseOutcome) {
         let award = appViewModel.finishPractice(node, outcome: outcome)
         guard appViewModel.snapshot.attempts[outcome.id] != nil else { return }
         didApplyCompletion = true
+        guard !outcome.skipped else { return }
 
         if let update = award?.streakUpdate {
             canContinueAfterStreak = false

@@ -18,6 +18,7 @@ struct LearningQuizStepView: View {
     @State private var canContinueAfterStreak = false
     @State private var didApplyCompletion = false
     @State private var submissionID = UUID()
+    @State private var recognition: LiveGestureRecognitionViewModel?
     @State private var outcome: CourseOutcome?
 
     let node: LearningNode
@@ -50,6 +51,11 @@ struct LearningQuizStepView: View {
                 ) {
                     dismiss()
                 }
+            } else if viewModel.isResultPage, outcome?.skipped == true {
+                LearningTaskResultButton(
+                    title: didApplyCompletion ? Texts.LearningFlowPage.continueButton : Texts.LearningFlowPage.retrySave,
+                    action: completeTask
+                )
             } else if viewModel.isResultPage {
                 LearningTaskResultButton(
                     isEnabled: viewModel.isShowingResultContent,
@@ -79,13 +85,14 @@ struct LearningQuizStepView: View {
                     .accessibilityLabel(Texts.LearningFlowPage.close)
                 }
             }
-            if shouldShowSkipButton {
+            if shouldShowSkipButton, let recognition {
                 ToolbarItem(placement: .topBarTrailing) {
-                    SkipGestureToolbarButton {
+                    SkipGestureToolbarButton(recognition: recognition, fallbackID: submissionID) { skip in
                         guard outcome == nil, pendingCameraStopAction == nil else { return }
-                        outcome = .skipped(submissionID)
+                        outcome = skip
                         viewModel.completePractice()
                         requestCameraStop(.advance)
+                        saveOutcome(skip)
                     }
                 }
             }
@@ -106,6 +113,10 @@ struct LearningQuizStepView: View {
                 context: appViewModel.quizGenerationContext
             )
             guard !Task.isCancelled else { return }
+            if !viewModel.questions.isEmpty, recognition == nil {
+                let submission = QuizSubmissionID(step: StepID(rawValue: node.id), id: submissionID)
+                recognition = appViewModel.container.makeRecognition(node.gestureId ?? .hello, origin: .quiz(submission))
+            }
             viewModel.startTimer()
         }
         .onDisappear {
@@ -114,7 +125,7 @@ struct LearningQuizStepView: View {
     }
 
     private var shouldShowSkipButton: Bool {
-        viewModel.currentPage == .practice && !viewModel.didPractice && streakUpdate == nil
+        viewModel.currentPage == .practice && !viewModel.didPractice && pendingCameraStopAction == nil && streakUpdate == nil
     }
 
     @ViewBuilder
@@ -164,22 +175,27 @@ struct LearningQuizStepView: View {
                     case .unavailable:
                         QuizUnavailableView { generation += 1 }
                     case .practice:
-                        LearningQuizPracticePage(
-                            node: node,
-                            gesture: appViewModel.gesture(for: node.gestureId ?? .hello),
-                            stopRequest: cameraStopRequest,
-                            submissionID: submissionID,
-                            onAccepted: { result in
-                                guard outcome == nil else { return }
+                        if let recognition {
+                            let gesture = appViewModel.gesture(for: node.gestureId ?? .hello)
+                            LiveGestureCameraPanel(
+                                gesture: gesture,
+                                title: "Выполните «\(gesture.englishName)»",
+                                recognition: recognition,
+                                stopRequest: cameraStopRequest
+                            ) { result in
+                                guard outcome == nil, pendingCameraStopAction == nil else { return }
                                 outcome = .accepted(result)
                                 viewModel.completePractice()
+                            } onStopCompleted: {
+                                performPendingCameraStopAction()
                             }
-                        ) {
-                            performPendingCameraStopAction()
                         }
                     case .question(let question):
                         LearningQuizQuestionPage(question: question, viewModel: viewModel)
                     case .result:
+                        if outcome?.skipped == true {
+                            SkippedPracticeResult(saved: didApplyCompletion)
+                        }
                         LearningQuizResultPage(viewModel: viewModel, node: node)
                     }
                 }
@@ -233,13 +249,18 @@ struct LearningQuizStepView: View {
             return
         }
 
-        guard viewModel.isResultPage, let outcome else { return }
+        guard let outcome, viewModel.isResultPage || outcome.skipped else { return }
+        saveOutcome(outcome)
+    }
+
+    private func saveOutcome(_ outcome: CourseOutcome) {
         let reward = appViewModel.finishQuiz(
             node, submissionID: submissionID, questions: viewModel.questions,
             selectedAnswers: viewModel.selectedAnswers, outcome: outcome
         )
         guard appViewModel.snapshot.attempts[outcome.id] != nil else { return }
         didApplyCompletion = true
+        guard !outcome.skipped else { return }
         if let update = reward?.streakUpdate {
             canContinueAfterStreak = false
             withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
@@ -259,31 +280,6 @@ private struct LearningQuizScoreView: View {
             .font(.headline)
             .contentTransition(.numericText(value: Double(score)))
             .frame(minWidth: 92)
-    }
-}
-
-private struct LearningQuizPracticePage: View {
-    @EnvironmentObject private var app: AppViewModel
-    let node: LearningNode
-    let gesture: GestureModel
-    let stopRequest: Int
-    let submissionID: UUID
-    let onAccepted: (PracticeResult) -> Void
-    let onStopCompleted: () -> Void
-
-    var body: some View {
-        LiveGestureCameraPanel(
-            gesture: gesture,
-            title: "Выполните «\(gesture.englishName)»",
-            recognition: app.container.makeRecognition(
-                gesture.type, origin: .quiz(QuizSubmissionID(step: StepID(rawValue: node.id), id: submissionID))
-            ),
-            stopRequest: stopRequest
-        ) { result in
-            onAccepted(result)
-        } onStopCompleted: {
-            onStopCompleted()
-        }
     }
 }
 
