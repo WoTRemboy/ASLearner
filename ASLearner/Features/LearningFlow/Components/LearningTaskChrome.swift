@@ -185,13 +185,18 @@ struct SkipGestureToolbarButton: View {
 }
 
 struct SkippedPracticeResult: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let saved: Bool
 
     var body: some View {
+        let title = saved ? Texts.LearningFlowPage.practiceSkipped : Texts.LearningFlowPage.skipUnsaved
         VStack(spacing: 16) {
-            Label(saved ? Texts.LearningFlowPage.practiceSkipped : Texts.LearningFlowPage.skipUnsaved,
-                  systemImage: saved ? "arrow.clockwise" : "exclamationmark.triangle")
-                .font(.title2.bold())
+            if typeSize.isAccessibilitySize {
+                Text(title).font(.headline)
+            } else {
+                Label(title, systemImage: saved ? "arrow.clockwise" : "exclamationmark.triangle")
+                    .font(.title2.bold())
+            }
             Text(Texts.LearningFlowPage.skippedXP)
                 .font(.largeTitle.bold())
             if saved {
