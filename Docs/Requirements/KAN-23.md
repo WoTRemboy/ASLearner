@@ -2,13 +2,21 @@
 
 [US01](../Backlog/Items.md#us01) · [D1](README.md) · [FR-05](Functional.md) · [NFR-10](NonFunctional.md)
 
+## KAN-29 · Inventory v2 · Active course
+
+The [Slovo register](../Content/SlovoRegister.md) covers all 50 provisional examples in the [ten current lessons](../Content/Maya.md). At `e915a16` every class has a distinct stable ID, a credited training clip, a Maya v6 study and a Russian observation cue. The [host tests](../../ASLearnerTests/StarterReviewTests.swift) verify the lesson order, shared examples and empty approved set. The 17 December inventory check matched all 50 GIF digests, exact credited takes and both local source recordings per class against the private production records. No recordings are stored here.
+
+Keep rehearsal optional and ungraded. The owner deferred qualified review until the full set can be assessed together. Neither a matching file nor an older entry with the same label establishes a meaning, variant or grading rule. Use the [handoff](#review-handoff) for each new decision.
+
 ## KAN-29 · Inventory v1
+
+**Historical snapshot.** The ten former entries survive in [test fixtures](../../ASLearnerTests/Fixtures/PrototypeGestures.swift). Their review states do not carry over to Slovo.
 
 **Owner decision, 16 December 2026.** Continue development with the entire v1 set treated as provisionally correct in the prototype. Review the assembled material with a qualified RSL reviewer later. Leave the current prototype lessons, camera experiments and scoring unchanged. The filter below is for publication and is separate from the live prototype path. The [host regression test](../../ASLearnerTests/StarterReviewTests.swift) checks that distinction.
 
 **Pending qualified review.** Ten prototype candidates, four static diagrams, zero reviewed references and zero validated assessment methods. The Russian labels below are lookup keys for the existing interface. Every movement is a claim in the prototype copy for a reviewer to check. No row establishes an RSL meaning, accepted form or assessment target.
 
-All rows use the [prototype catalogue](../../ASLearner/Resources/GestureRepository.swift) and [diagram directory](../../ASLearner/Assets.xcassets/Images/GestureSchemes) at commit `c2089fa05be5cdc9b88b4f240e05fbee33639597` as their source. Each diagram name resolves to `GestureScheme<Name>.imageset/GestureScheme<Name>.png`. “Missing” means no corresponding reference diagram in that directory. All ten lack a reviewed motion recording. The shared v1 identifies this inventory snapshot. A reviewed entry needs a separate immutable source revision.
+All rows use the [prototype catalogue](https://github.com/WoTRemboy/ASLearner/blob/c2089fa05be5cdc9b88b4f240e05fbee33639597/ASLearner/Resources/GestureRepository.swift) and [diagram directory](https://github.com/WoTRemboy/ASLearner/tree/c2089fa05be5cdc9b88b4f240e05fbee33639597/ASLearner/Assets.xcassets/Images/GestureSchemes) at commit `c2089fa05be5cdc9b88b4f240e05fbee33639597` as their source. Each diagram name resolves to `GestureScheme<Name>.imageset/GestureScheme<Name>.png`. “Missing” means no corresponding reference diagram in that directory. All ten lack a reviewed motion recording. The shared v1 identifies this inventory snapshot. A reviewed entry needs a separate immutable source revision.
 
 | Gesture ID | Candidate meaning | Movement to check against an independent source | Diagram | Accepted variants | Review | Assessment |
 | --- | --- | --- | --- | --- | --- | --- |
