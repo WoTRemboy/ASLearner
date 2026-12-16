@@ -18,8 +18,8 @@ struct LearningFeatureIntegrationTests {
         let next = LearningNode(id: "extension-intro", title: "Next", subtitle: "New theory",
                                 type: .theoreticalLesson, status: .available, order: 11, xpReward: 10)
         let module = LearningModule(id: "section-3", title: "Second", description: "", nodes: [next])
-        let modules = LocalLearningFlowService.defaultModules + [module]
-        var content = IntroductoryCourse.content
+        let modules = PrototypeCourse.modules + [module]
+        var content = PrototypeCourse.content
         let page = TheoryBlock(symbolName: "book", title: next.title, text: next.subtitle, notes: [])
         content.theory[next.id] = [page]
         content.materials[next.id] = QuizStudyMaterial(
@@ -35,6 +35,7 @@ struct LearningFeatureIntegrationTests {
             localLLMService: llm,
             makeCourse: { LocalLearningFlowService(modules: modules, progressService: rules) },
             lessonContent: content,
+            gestures: PrototypeGestures.gestures,
             startCamera: { camera in
                 starts += 1
                 camera.onReady?()

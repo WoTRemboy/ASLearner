@@ -1,0 +1,95 @@
+import SwiftUI
+import QuickLook
+
+/// One example, shared between a lesson page and the offline dictionary.
+struct MayaStudyCard: View {
+    let sign: GestureModel
+    var position: Int?
+    var total: Int?
+    @State private var rehearsal = false
+    @State private var credits = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                if let position, let total {
+                    Text(sign.russianName)
+                        .font(.system(.title, design: .rounded, weight: .bold))
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    Text("Жест \(position) из \(total)")
+                        .font(.subheadline.weight(.semibold))
+                } else {
+                    Text("\(sign.category) · \(sign.difficulty.rawValue) уровень")
+                        .font(.subheadline.weight(.semibold))
+                    Spacer(minLength: 0)
+                }
+                Button {
+                    credits = true
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Источник Slovo и лицензия")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Text("Учебный пример · Ожидает проверки специалистом РЖЯ")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            MayaPlayer(sign: sign, suspended: rehearsal || credits)
+                .id(sign.id)
+                .frame(maxWidth: position == nil ? 320 : 260)
+                .frame(maxWidth: .infinity)
+
+            Text(sign.executionDescription)
+                .font(.body)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+
+            LiquidGlassButton(title: "Повторить с камерой", systemImage: "camera.viewfinder",
+                              tint: LiquidGlassTheme.accent) {
+                rehearsal = true
+            }
+        }
+        .fullScreenCover(isPresented: $rehearsal) {
+            MayaRehearsal(sign: sign)
+        }
+        .sheet(isPresented: $credits) { MayaCredits() }
+    }
+}
+
+private struct MayaCredits: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var document: URL?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Жесты и записи") {
+                    Text("Slovo, Russian Sign Language Dataset · ICVS 2023")
+                    Text("Alexander Kapitanov, Karina Kvanchiani, Alexander Nagaev, Elizaveta Petrova")
+                    Link("Проект Slovo", destination: URL(string: "https://github.com/hukenovs/slovo")!)
+                }
+                Section("Майя · Версия 6") {
+                    Text("Движения рук и мимика Майи адаптированы по видеопримерам Slovo. При перекрытии пальцев их положение восстановлено приблизительно.")
+                    Text("Условия указания авторства и распространения на тех же условиях приведены в лицензии Slovo.")
+                    if let url = Bundle.main.url(forResource: "Slovo-license-ru", withExtension: "pdf") {
+                        Button("Лицензия Slovo") { document = url }
+                    }
+                    if let url = Bundle.main.url(forResource: "MayaCredits", withExtension: "txt") {
+                        Button("Авторы и список записей") { document = url }
+                    }
+                }
+            }
+            .navigationTitle("Источники")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() } }
+            }
+            .quickLookPreview($document)
+        }
+    }
+}

@@ -4,6 +4,7 @@ import SwiftUI
 
 struct LearningTheoryView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var app: AppViewModel
     @StateObject private var session: LearningTaskSessionViewModel
     @State private var streakUpdate: DayStreakUpdate?
     @State private var canContinueAfterStreak = false
@@ -24,46 +25,47 @@ struct LearningTheoryView: View {
     var body: some View {
         ZStack {
             LiquidGlassBackground()
-            animatedPageContent
-        }
-        .safeAreaInset(edge: .top) {
-            LearningTaskProgressBar(progress: session.progress)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-        }
-        .safeAreaInset(edge: .bottom) {
-            if streakUpdate != nil {
-                LearningTaskResultButton(
-                    title: Texts.LearningFlowPage.continueButton,
-                    isEnabled: canContinueAfterStreak
-                ) {
-                    dismiss()
-                }
-            } else if session.isResultPage {
-                LearningTaskResultButton(
-                    title: Texts.LearningFlowPage.completeLesson,
-                    isEnabled: session.isShowingResultContent,
-                    action: completeTask
-                )
-            } else {
-                LearningTaskBottomControls(
-                    referencePageID: session.currentPageID,
-                    timeString: session.timeString,
-                    elapsedSeconds: session.elapsedSeconds,
-                    canMoveForward: true,
-                    close: { dismiss() },
-                    moveForward: { session.moveForward(canMoveForward: true) }
-                )
+            VStack(spacing: 0) {
+                LearningTaskProgressBar(progress: session.progress)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                animatedPageContent
+                    .frame(maxHeight: .infinity)
+                    .clipped()
+                bottomControls.padding(.top, 6)
             }
         }
         .modifier(ProgressSaveAlert(retry: completeTask, allowsExit: true))
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            session.startTimer()
-        }
-        .onDisappear {
-            session.stopTimer()
+        .onAppear { session.startTimer() }
+        .onDisappear { session.stopTimer() }
+    }
+
+    @ViewBuilder
+    private var bottomControls: some View {
+        if streakUpdate != nil {
+            LearningTaskResultButton(
+                title: Texts.LearningFlowPage.continueButton,
+                isEnabled: canContinueAfterStreak
+            ) {
+                dismiss()
+            }
+        } else if session.isResultPage {
+            LearningTaskResultButton(
+                title: Texts.LearningFlowPage.completeLesson,
+                isEnabled: session.isShowingResultContent,
+                action: completeTask
+            )
+        } else {
+            LearningTaskBottomControls(
+                referencePageID: session.currentPageID,
+                timeString: session.timeString,
+                elapsedSeconds: session.elapsedSeconds,
+                canMoveForward: true,
+                close: { dismiss() },
+                moveForward: { session.moveForward(canMoveForward: true) }
+            )
         }
     }
 
@@ -97,19 +99,21 @@ struct LearningTheoryView: View {
                         percent: session.resultPercentCounter,
                         isShowingContent: session.isShowingResultContent,
                         title: "Урок",
-                        value: "\(node.xpReward) XP",
+                        value: "\(node.status == .completed ? 0 : node.xpReward) XP",
                         timeString: session.timeString,
                         systemImage: "book.pages.fill"
                     )
                 } else {
                     let block = infoBlocks[min(session.currentPageIndex, infoBlocks.count - 1)]
-                    LearningTaskReferencePage(
-                        node: node,
-                        symbolName: block.symbolName,
-                        title: block.title,
-                        text: block.text,
-                        notes: block.notes
-                    )
+                    if let example = block.example, let sign = app.gestures.first(where: { $0.type == example }) {
+                        MayaStudyCard(sign: sign, position: session.currentPageIndex + 1, total: infoBlocks.count)
+                            .id(sign.id)
+                    } else {
+                        LearningTaskReferencePage(
+                            node: node, symbolName: block.symbolName, title: block.title,
+                            text: block.text, notes: block.notes
+                        )
+                    }
                 }
             }
             .padding(.horizontal, 20)

@@ -59,7 +59,7 @@ struct AppBundleTests {
     }
 
     @Test func practiceIllustrationsAndSymbolFallbackAreAvailable() throws {
-        let path = LocalLearningFlowService().nodes(in: "basic-gestures")
+        let path = LocalLearningFlowService(modules: PrototypeCourse.modules).nodes(in: "basic-gestures")
         let practice = path.filter { $0.type == .gesturePractice }
         try #require(!practice.isEmpty)
         for node in practice {
@@ -70,7 +70,7 @@ struct AppBundleTests {
 
         // Synthetic input outside the current path. The view uses a symbol for unmapped gestures.
         #expect(Image.GestureScheme.assetName(for: .please) == nil)
-        let fallback = GestureRepository.gesture(for: .please).symbolName
+        let fallback = PrototypeGestures.gesture(for: .please).symbolName
         #expect(UIImage(systemName: fallback) != nil)
     }
 }
