@@ -1,13 +1,14 @@
 import SwiftUI
 import AVFoundation
 
-/// Visual self-comparison only. No classifier, recording, attempts or awards.
+/// Ungraded self-comparison. Private motion diagnostics never enter learner progress.
 struct MayaRehearsal: View {
     let sign: GestureModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var app: AppViewModel
     @StateObject private var camera = CameraFrameProvider()
+    private var motion: RehearsalMotion { .shared }
     @State private var requested = false
     @State private var closing = false
 
@@ -55,6 +56,8 @@ struct MayaRehearsal: View {
                         stop()
                     } else {
                         requested = true
+                        motion.prepare(for: sign, catalogue: app.container.gestures, camera: camera,
+                                       factory: app.container.makeRehearsalMotion())
                         app.container.startCamera(camera)
                     }
                 }
@@ -69,12 +72,19 @@ struct MayaRehearsal: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Закрыть", systemImage: "xmark") {
                         closing = true
+                        motion.cancel(for: camera)
                         camera.stop { dismiss() }
                     }
                     .disabled(closing)
                 }
             }
-            .onAppear { camera.onFailure = { _ in requested = false } }
+            .onAppear {
+                camera.onFailure = { _ in
+                    motion.cancel(for: camera)
+                    requested = false
+                }
+            }
+            .onChange(of: sign) { _, _ in stop() }
             .onChange(of: phase, initial: true) { _, next in
                 camera.setActive(next == .active)
                 if next == .background || (next == .inactive && !camera.isAwaitingPermission) {
@@ -90,6 +100,7 @@ struct MayaRehearsal: View {
 
     private func stop() {
         requested = false
+        motion.cancel(for: camera)
         camera.stop()
     }
 }
