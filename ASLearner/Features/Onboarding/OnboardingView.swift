@@ -15,7 +15,7 @@ struct OnboardingView: View {
             progressCircles
             actionButtons
         }
-        .background(Color.BackgroundColors.primary)
+        .background(Color(uiColor: .systemGroupedBackground))
         .onChange(of: page.index) { _, newValue in
             withAnimation {
                 viewModel.setupCurrentStep(newValue: newValue)
@@ -52,15 +52,13 @@ struct OnboardingView: View {
         ) { index in
             VStack(spacing: 16) {
                 animatedImage(for: index)
-                VStack(spacing: 16) {
-                    Text(viewModel.steps[index].name)
-                        .font(Font.largeTitle(.bold))
-                        .padding(.top)
-                    
-                    Text(viewModel.steps[index].description)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                ViewThatFits(in: .vertical) {
+                    stepText(for: index)
+                    ScrollView {
+                        stepText(for: index)
+                    }
                 }
+                .layoutPriority(1)
             }
             .foregroundStyle(Color.LabelColors.primary)
             .tag(index)
@@ -73,10 +71,22 @@ struct OnboardingView: View {
         .horizontal()
     }
 
+    private func stepText(for index: Int) -> some View {
+        VStack(spacing: 16) {
+            Text(viewModel.steps[index].name)
+                .font(Font.largeTitle(.bold))
+                .padding(.top)
+            Text(viewModel.steps[index].description)
+                .padding(.horizontal, 32)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     @ViewBuilder
     private func animatedImage(for index: Int) -> some View {
         GeometryReader { proxy in
-            let imageSize = proxy.size.width / 1.2
+            let imageSize = min(proxy.size.width, proxy.size.height) / 1.2
 
             Group {
                 if viewModel.steps[index].drawOn {
@@ -94,6 +104,7 @@ struct OnboardingView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
     }
 
     private var progressCircles: some View {
@@ -119,6 +130,7 @@ struct OnboardingView: View {
         OnboardingActionButtonsView(viewModel: viewModel, namespace: namespace) {
             withAnimation {
                 if viewModel.isLastPage {
+                    guard !appViewModel.hasCompletedOnboarding else { return }
                     appViewModel.completeOnboarding()
                 } else {
                     page.update(.next)

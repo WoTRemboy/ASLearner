@@ -25,7 +25,7 @@ final class Texts {
         static let next = "Далее"
         static let begin = "Начать"
         static let permission = "Разрешить"
-        static let forbidden = "Недоступно"
+        static let continueWithoutCamera = "Продолжить без камеры"
 
         enum FirstPage {
             static let title = "Signa"

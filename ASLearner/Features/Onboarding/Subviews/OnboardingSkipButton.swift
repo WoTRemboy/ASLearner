@@ -15,7 +15,7 @@ struct OnboardingSkipButton: View {
                     .foregroundStyle(Color.LabelColors.primary)
             }
             .buttonStyle(.glass)
-            .frame(height: 20)
+            .frame(minHeight: 20)
             .transition(.blurReplace)
             .padding(.horizontal)
             .padding(.top)

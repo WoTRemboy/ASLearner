@@ -1,13 +1,33 @@
 import AVFoundation
 import Combine
 import Foundation
-import SwiftUI
 
+@MainActor
 final class OnboardingViewModel: ObservableObject {
-    @Published var steps = OnboardingStep.stepsSetup()
-    @Published var currentStep = 0
-    @Published var cameraAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    typealias PermissionRequest = (@escaping @MainActor @Sendable () -> Void) -> Void
+
+    private let authorization: () -> AVAuthorizationStatus
+    private let requestAccess: PermissionRequest
+    @Published private var pendingRequest: UUID?
+    @Published private(set) var steps = OnboardingStep.stepsSetup()
+    @Published private(set) var currentStep = 0
+    @Published private(set) var cameraAuthorizationStatus: AVAuthorizationStatus
     @Published var showCameraPermissionAlert = false
+
+    init(
+        authorization: @escaping () -> AVAuthorizationStatus = { AVCaptureDevice.authorizationStatus(for: .video) },
+        requestAccess: @escaping PermissionRequest = { completion in
+            AVCaptureDevice.requestAccess(for: .video) { _ in
+                Task { @MainActor in completion() }
+            }
+        }
+    ) {
+        self.authorization = authorization
+        self.requestAccess = requestAccess
+        cameraAuthorizationStatus = authorization()
+    }
+
+    var isRequesting: Bool { pendingRequest != nil }
 
     var pages: [Int] {
         Array(0..<steps.count)
@@ -18,11 +38,11 @@ final class OnboardingViewModel: ObservableObject {
     }
 
     var buttonType: OnboardingButtonType {
-        isLastPage ? .getCameraPermission(access: cameraAuthorizationStatus) : .nextPage
+        isLastPage ? OnboardingButtonType(access: cameraAuthorizationStatus) : .nextPage
     }
 
     var showSkipButton: Bool {
-        buttonType.showSkipButton && !steps[currentStep].grantedAccess
+        buttonType == .requestPermission || buttonType == .settings
     }
 
     func setupCurrentStep(newValue: Int) {
@@ -30,8 +50,9 @@ final class OnboardingViewModel: ObservableObject {
     }
 
     func refreshCameraAuthorization() {
-        cameraAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
-        updateCameraAccess(cameraAuthorizationStatus == .authorized)
+        cameraAuthorizationStatus = authorization()
+        if cameraAuthorizationStatus != .notDetermined { pendingRequest = nil }
+        if cameraAuthorizationStatus != .denied { showCameraPermissionAlert = false }
     }
 
     func drawOnSymbol(_ index: Int) async {
@@ -47,39 +68,32 @@ final class OnboardingViewModel: ObservableObject {
         }
     }
 
-    func handleActionButtonTap(externalAction: @escaping () -> Void) {
-        switch buttonType {
-        case .nextPage:
-            externalAction()
-        case .getCameraPermission(let access):
-            handleCameraPermission(access: access, externalAction: externalAction)
+    func handleActionButtonTap(externalAction: () -> Void) {
+        guard !isRequesting else { return }
+        let action = buttonType
+        if isLastPage {
+            // A return from Settings can change the action while the old label is visible.
+            refreshCameraAuthorization()
+            guard action == buttonType else { return }
         }
-    }
-
-    func handleSkipButtonTap(externalAction: @escaping () -> Void) {
-        externalAction()
-    }
-
-    private func handleCameraPermission(access: AVAuthorizationStatus, externalAction: @escaping () -> Void) {
-        switch access {
-        case .authorized:
+        switch action {
+        case .nextPage, .begin, .continueWithoutCamera:
             externalAction()
-        case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                Task { @MainActor [weak self] in
-                    guard let viewModel = self else { return }
-                    viewModel.refreshCameraAuthorization()
-                }
+        case .settings:
+            showCameraPermissionAlert = true
+        case .requestPermission:
+            let id = UUID()
+            pendingRequest = id
+            requestAccess { [weak self] in
+                guard let self, self.pendingRequest == id else { return }
+                self.pendingRequest = nil
+                self.refreshCameraAuthorization()
             }
-        default:
-            showCameraPermissionAlert.toggle()
         }
     }
 
-    private func updateCameraAccess(_ granted: Bool) {
-        guard let lastIndex = steps.indices.last else { return }
-        withAnimation {
-            steps[lastIndex].grantedAccess = granted
-        }
+    func handleSkipButtonTap(externalAction: () -> Void) {
+        guard showSkipButton, !isRequesting else { return }
+        externalAction()
     }
 }
