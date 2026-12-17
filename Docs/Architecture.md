@@ -96,6 +96,20 @@ The host provides a target sign and starts an attempt with a unique ID. The came
 
 The distinction between detection and acceptance matters today. The [current mapper](../ASLearner/Services/GestureRecognition/GestureRecognitionResultMapper.swift) maps a closed fist to the sign for “yes”, while [the lesson description](../ASLearner/Resources/GestureRepository.swift) also calls for movement. A high score on one frame provides no measurement of motion quality.
 
+## Continuous phrase input
+
+[Stage 2](Backlog/Phrases.md) adds guided repetition of known RSL phrases to the ML backlog. The [sequence adapter](../Tools/Vision/Landmarks/PhraseSequence.swift) runs in the research tools. The six production libraries and the app's optional camera rehearsal are unchanged.
+
+| Consumer | Input | Responsibility |
+| --- | --- | --- |
+| Isolated sign tools | [ML-02](Requirements/KAN-100.md) timeline window indices | Use 64 slots at 40 ms per slot for isolated experiments. |
+| Phrase tools | [ML-07](Requirements/KAN-106.md) original timestamped samples | Preserve a continuous attempt across any window boundaries within the resource limits. |
+| Future phrase model and alignment | Observations and separately supplied, reviewed prompt variants | Associate repeated occurrences with time intervals. Allow uncertainty and unsupported input. Require evidence for each correction. |
+
+The future iPhone adapter should reuse opt-in capture and cancellation. Branch before the [pose sampling interval](../ASLearner/Features/CameraRecognition/ViewModel/LiveGestureRecognitionViewModel.swift) of 200 ms. Use media presentation times relative to the first frame and reject invalid time instead of using the [wall clock fallback](../ASLearner/Services/GestureRecognition/GestureRecognitionServiceProtocol.swift). Bound work off the main thread. Invalidate the attempt, buffered samples and pending results on interruption, retry or prompt change.
+
+Keep prompt ID, revision and attempt ID in the controller. Check these identities and model eligibility before delivering a phrase result. Give phrase feedback a separate result type. Never convert it to a pose detection, an individual sign assessment or a reward event. KAN-111 owns device checks and KAN-113 owns the optional learner flow.
+
 ## Adaptive practice UI
 
 [PracticeFeature](Testing/KAN-20.md) owns the practice layout and typed observation handling for the lesson, dictionary and quiz. The host supplies the preview, artwork and camera controls. The shared screen handles the full instruction before practice and when the learner asks for help.

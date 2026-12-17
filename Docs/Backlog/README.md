@@ -2,7 +2,7 @@
 
 **13 December 2026** · Russian Sign Language (RSL) trainer for iPhone · [Requirements baseline](../Requirements/README.md)
 
-A beginner can study an approved sign offline, practise with the camera or skip for zero XP, and return to a trustworthy history. Release 1 focuses on learning individual signs. Two-way translation and continuous signing stay outside this backlog.
+A beginner can study an approved sign offline, practise with the camera or skip for zero XP, and return to a trustworthy history. Release 1 focuses on learning individual signs. The [stage 2 ML backlog](Phrases.md) covers prompted phrases separately. Two-way translation remains out of scope.
 
 [Stories, technical tasks and acceptance criteria](Items.md) · [Requirements](../Requirements/README.md) · [Prototype audit](../Audits/01-Prototype.md) · [Architecture](../Architecture.md) · [Migration](../MigrationPlan.md)
 

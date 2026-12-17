@@ -1,6 +1,6 @@
 # ASLearner 1.0 · Requirements baseline
 
-**Working draft · Updated 14 December 2026**
+**Working draft · Updated 17 December 2026**
 
 ASLearner helps a beginner understand and reproduce individual signs in **Russian Sign Language (RSL)** on an iPhone. A learner studies an example, tries it, receives feedback supported by the available evidence and revisits mistakes. The first release focuses on training. All project documentation is in English. The application's existing Russian interface is a separate localisation choice.
 
@@ -34,7 +34,9 @@ Use the existing ten-node introductory path as a test fixture. It covers two the
 
 The learner can use a local dictionary, follow the path, take quizzes, practise independently, review progress and retry. Core study remains usable after installation without a network connection or camera permission. Automatic assessment needs a working camera, consent and a supported exercise. The release includes no requirement for an account, cloud sync, raw-video collection, native iPad distribution or a particular model vendor.
 
-Future candidates include two-way translation, continuous signing, a larger vocabulary and support for additional devices. Evaluate translation separately in each direction before defining acceptance criteria. Model training and research on learning effectiveness are distinct from everyday product operation.
+On 17 December 2026 the owner added [guided phrase recognition](../Backlog/Phrases.md) to the second ML stage. It covers a known prompt signed in one continuous attempt. The [observation contract](KAN-106.md) is independent of release 1 assessment and rewards.
+
+Future candidates include two-way translation, open-ended continuous signing, a larger vocabulary and support for additional devices. Evaluate translation separately in each direction before defining acceptance criteria. Model training and research on learning effectiveness are distinct from everyday product operation.
 
 ## Shared vocabulary
 
