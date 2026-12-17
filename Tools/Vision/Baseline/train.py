@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import subprocess
@@ -102,12 +103,8 @@ def screen(groups):
             if len(shared) < 50:
                 sparse += 1
                 continue
-            limit = .005 * 2 * len(shared)
-            for j in shared:
-                limit -= abs(a[j][0] - b[j][0]) + abs(a[j][1] - b[j][1])
-                if limit < 0:
-                    break
-            else:
+            error = math.fsum(abs(a[j][axis] - b[j][axis]) for j in shared for axis in (0, 1))
+            if error <= .005 * 2 * len(shared):
                 flagged += 1
     check(not flagged)
     return dict(pairs=pairs, sparse=sparse, flagged=flagged)

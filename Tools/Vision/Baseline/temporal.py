@@ -138,7 +138,8 @@ def _score(prototypes, desc):
     if desc is None:
         return None
     vec, extent, roughness = desc
-    if extent <= 1e-6:
+    # A position jump across a gap is not an observed transition.
+    if extent <= 1e-6 or roughness == 0:
         return (UNKNOWN, 0., roughness, 0.)
     # Rank a class by its closest signer plus the overall signer-balanced mean.
     # A local match can survive style variation within the same source label.

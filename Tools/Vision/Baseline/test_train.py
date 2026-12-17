@@ -126,6 +126,17 @@ class TrainingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             train.screen(groups)
 
+    def test_duplicate_distance_threshold_is_inclusive(self):
+        left = {i: (0., 0.) for i in range(50)}
+
+        def screen(delta):
+            return train.screen(dict(train=[left], tuning=[{i: (delta, delta) for i in left}]))
+
+        for delta in (.004999999, .005):
+            with self.assertRaises(ValueError):
+                screen(delta)
+        self.assertEqual(screen(.005000001)["flagged"], 0)
+
     def test_duplicate_fields_and_symlinked_sources(self):
         with self.assertRaises(ValueError):
             train.unique([("a", 1), ("a", 2)])

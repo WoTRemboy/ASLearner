@@ -70,6 +70,13 @@ class TemporalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             predict(cp, [(invisible,) * 63])
 
+    def test_jump_between_static_segments_is_not_observed_motion(self):
+        cp, _ = train(iter(data()))
+        f = line()[0]
+        for gap in (None, (None,) * POINTS):
+            sequence = [(f[0],) * 15 + (gap,) + (f[29],) * 14 + (None,) * 34]
+            self.assertEqual(predict(cp, sequence), UNKNOWN)
+
     def test_gaps_survive_control_generation(self):
         frames = _timeline(line())
         frames[7] = None
