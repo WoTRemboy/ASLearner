@@ -31,6 +31,8 @@ Each template gets at most one request. A provisional five-second budget covers 
 
 ## Evidence
 
+The [private candidate review](../Content/QuizReview.md) checks both question sources across the 50 pending rows and produces a worksheet for separate language and quiz decisions. The app cannot load these fixtures.
+
 [Package fixtures](../../Packages/ASLearnerKit/Tests/QuizGenerationTests/GroundedDraftTests.swift) compare valid draft, changed key and template output on the same synthetic Slovo lesson. They also reject raw Slovo rows, mixed lessons and accepted variants among wrong choices. [Session tests](../../Packages/ASLearnerKit/Tests/LearningFeatureTests/QuizSessionTests.swift) exercise incomplete batches and retries. [Adapter tests](../../ASLearnerTests/QuizGenerationIntegrationTests.swift) probe all ten pending lessons, duplicate references, incorrect recordings, stale history and a synthetic reviewed set without weights. [Course integration](../../ASLearnerTests/LearningFeatureIntegrationTests.swift) exercises the three retired quizzes solely as test fixtures. Follow the [local test commands](../ContinuousIntegration.md#run-locally).
 
 No GGUF file was present during development. The tests cover deterministic drafts and fallback, including a delayed provider. Live generation, device latency and semantic review by a qualified RSL reviewer remain open.
