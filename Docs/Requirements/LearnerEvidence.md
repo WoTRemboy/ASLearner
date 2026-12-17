@@ -91,7 +91,7 @@ With finer times, a B2 answer at 20:03 saved on retry at 21:05 still becomes due
 
 ## Integration and proof still required
 
-Keep the [current package graph](../../Packages/ASLearnerKit/Package.swift). Put value contracts in LearningDomain, the pure reducer and scheduling projection in LearningProgress, interaction state in LearningFeature, and constrained planning in QuizGeneration. The host passes projections between targets and owns storage, review decisions and alias mapping. The [current host](../../ASLearner/Features/Quiz/QuizAttemptHost.swift) saves through [graded quiz logic](../../ASLearner/Core/AppViewModel.swift). Give optional practice a separate submission path. Never call the course grading or rewards functions from it.
+The [current package](../../Packages/ASLearnerKit/Package.swift) has six libraries. In the [planned extension](../Architecture.md#on-device-learning-architecture-for-e12), LearningDomain defines immutable projections, LearningProgress owns LearnerProfile, SkillEvidence, ReviewSchedule and the pure reducer, and LearningFeature owns interaction state. The host supplies the projection to LearningIntelligence and owns storage, reviewed catalogue inputs and alias resolution. KnowledgeBase checks descriptors. AgentCore coordinates the batch. QuizGeneration retains its graded role. The [current host](../../ASLearner/Features/Quiz/QuizAttemptHost.swift) saves through [graded quiz logic](../../ASLearner/Core/AppViewModel.swift). Give optional practice a separate submission path. Never call the course grading or rewards functions from it.
 
 | KAN-118 | Required implementation evidence |
 | --- | --- |

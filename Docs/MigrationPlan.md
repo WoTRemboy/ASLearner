@@ -87,6 +87,62 @@ The placement report proposes this comparison in Section 7.3 and Table 4. No use
 
 Compare each participant's results across the two versions and separate cancelled or incomplete trials. These measures address usability. Assess learning with a separate independent reproduction task.
 
+## On-device learning migration
+
+**Planned extension under [E12](Backlog/LearningAgents.md#implementation-tasks).** Preserve the [six-library production graph](Architecture.md#production-build-graph) until target changes are implemented and verified. The following diagram includes the existing edges and the five proposed additions. Arrows point from a consumer to a direct dependency. Each box represents a compilation unit.
+
+```mermaid
+flowchart TD
+    App[ASLearner app] --> LearningFeature
+    App --> PracticeFeature
+    App --> LearningDomain
+    App --> LearningProgress
+    App --> QuizGeneration
+    LearningFeature --> InformationScreens
+    LearningFeature --> PracticeFeature
+    LearningFeature --> LearningDomain
+    PracticeFeature --> InformationScreens
+    PracticeFeature --> LearningDomain
+    LearningProgress --> LearningDomain
+    QuizGeneration --> LearningDomain
+    App --> LearningIntelligence
+    LearningIntelligence --> AgentCore
+    LearningIntelligence --> KnowledgeBase
+    LearningIntelligence --> LearningDomain
+    KnowledgeBase --> LearningDomain
+```
+
+### Delivery order
+
+| Track | Work and prerequisites | Exit evidence |
+| --- | --- | --- |
+| Learner record | KAN-118 follows KAN-115 and KAN-66. Extend LearningProgress and the host snapshot using [the evidence contract](Requirements/LearnerEvidence.md). | Replay 20 steps, migrate a v1 snapshot, exercise failures and competing scenes, inspect retention and preserve course history. |
+| Coordination | LA-10 through LA-13 add AgentCore, messages, orchestration and budget. | No first-party dependencies. Race cancellation with a valid reply and keep admission closed until native work drains. |
+| Teaching material | LA-14 through LA-16 add KnowledgeBase. Use synthetic descriptors while KAN-117 obtains real decisions. | Revision checks, separate probe sources, synonym and leakage checks. The failed fixed-column control stays excluded. |
+| Learning decisions | LA-17 adds LearningIntelligence once LA-11 and LA-14 provide contracts. LA-18 through LA-23 implement six roles. | Use typed test doubles and the [28 policy cases](Testing/LearningPolicy.csv). No camera, native runtime, profile mutation or UI dependency in the library. |
+| App composition | LA-24 connects the shared local runtime. LA-25 connects the roles. LA-26 and LA-27 combine and test the three modes. | Verify the final graph, app build and synthetic integration suite. KAN-119 accepts the combined pipeline. |
+| Independent checks | KAN-120 challenges the integrated plan. KAN-121 compares resource use on devices. | Report unsafe acceptances, actual plan changes, latency, energy, memory, heat and fallback. Keep synthetic results separate. |
+| Learner entry | KAN-122 needs KAN-44, KAN-117, KAN-118, KAN-120 and KAN-121. KAN-123 also needs KAN-80 and separate consent. | Approved examples, agreed frames, accessibility checks, an optional offline session and separate delayed evaluation. |
+
+The first three tracks can progress independently within their prerequisites. The real profile and reviewed content meet the planner at KAN-122. Synthetic integration needs neither real learner records nor an approved distribution pool. The [task map](Backlog/LearningAgents.md#implementation-tasks) lists the direct Jira blockers for each technical task.
+
+### Integrate one graph change at a time
+
+One editor serialises changes to [Package.swift](../Packages/ASLearnerKit/Package.swift), the production diagram in [Architecture.md](Architecture.md), [the graph checker](../Tools/Architecture/check.py), the [non-UI CI build list](../.github/workflows/ios.yml) and [CI notes](ContinuousIntegration.md). Add a product, regular target and test target together. Update the expected edge set and reported counts at each step. Keep checks strict. Add the Xcode product, link phase and import only when the app consumes LearningIntelligence.
+
+For one valid merge order, starting from six libraries and twelve direct edges, the checkpoints are as follows.
+
+| Integration | Libraries | Direct edges including app | Added edges |
+| --- | ---: | ---: | --- |
+| LA-10 · AgentCore | 7 | 12 | None |
+| LA-14 · KnowledgeBase | 8 | 13 | KnowledgeBase uses LearningDomain |
+| LA-17 · LearningIntelligence | 9 | 16 | LearningIntelligence uses AgentCore, KnowledgeBase and LearningDomain |
+| LA-24 · Host adapter | 9 | 17 | App uses LearningIntelligence |
+
+Build each new non-UI target with `swift build --target <target>` from the package directory. Run `python3 -B Tools/Architecture/check.py` at the repository root, then run the package tests on the iOS simulator and the host Release build and Debug tests using [the CI procedure](ContinuousIntegration.md). Include negative checks for a missing or forbidden edge. Test offline operation without weights and cancellation during inference. Record unavailable hardware and live inference checks separately.
+
+**Recovery.** Disable the optional entry and invalidate its active attempt before unwiring the host adapter. Retain support for snapshots already written. After the first v2 save, reverting to a v1-only reader would make current progress unreadable. Reverse the dependent graph changes first and keep the matching checker, diagram and tests together. Leave the existing quiz and rewards route usable.
+
 ## Integration and recovery
 
 For each stage, save the accepted interface, touched targets, test results, unresolved findings and rollback point in the change description. Verify the package graph, run the affected tests and build the app from ASLearner.xcodeproj. A package test alone cannot establish that the app links its binary dependencies.
