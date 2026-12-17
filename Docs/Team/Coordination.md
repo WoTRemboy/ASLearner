@@ -2,6 +2,15 @@
 
 The [primary chat](START.md) maintains one assignment list per change. Each team chooses how to deliver its part within the agreed scope. Product decisions stay with the product owner. QA and review report independently.
 
+## Reuse subagents
+
+Before delegating, the orchestrator checks the agents available in the current chat. Prefer a specialist who knows the work and can take the assignment under the current instructions.
+
+1. Check the agent's role, current assignment and independence. When the runtime provides these tools, use `list_agents` to find candidates, `send_message` to update ongoing work and `followup_task` to resume a suitable idle agent.
+2. Use `spawn_agent` only when no suitable agent is available, independent tasks need the same specialist in parallel or a review requires fresh context. Keep the three-agent limit and the same ownership rules for both new and returning agents. An independent reviewer must have authored neither the change nor its tests.
+3. For each new assignment, issue a unique ID and send the current brief from [Agree before writing](#agree-before-writing). Confirm the revision, scope and allowed writes before work starts. Check reservations for the new assignment. Conversation history cannot extend write access.
+4. Record decisions, evidence and unresolved issues in the authorised project record. Agent availability and conversation history can change between sessions. If a previous agent is unavailable, brief its replacement from that record and the current revision.
+
 ## Agree before writing
 
 For each assignment record a unique ID, lead and editor, base commit or document revision, acceptance IDs, input versions, allowed writes, recipients, expected evidence and integration owner. Name one editor for each shared resource. Give each contract a stable topic and a positive revision. Name one producer per topic. Record a change of producer and the current revision with all consumers before resuming.
