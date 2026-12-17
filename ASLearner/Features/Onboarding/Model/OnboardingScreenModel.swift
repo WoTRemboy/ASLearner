@@ -7,7 +7,6 @@ struct OnboardingStep: Identifiable {
     let description: String
     let image: Image
     var drawOn = false
-    var grantedAccess = false
 }
 
 extension OnboardingStep {
@@ -31,39 +30,32 @@ extension OnboardingStep {
             OnboardingStep(
                 name: Texts.OnboardingPage.FourthPage.title,
                 description: Texts.OnboardingPage.FourthPage.description,
-                image: .OnboardingPage.fourth,
-                grantedAccess: AVCaptureDevice.authorizationStatus(for: .video) == .authorized
+                image: .OnboardingPage.fourth
             )
         ]
     }
 }
 
 enum OnboardingButtonType: Equatable {
-    case nextPage
-    case getCameraPermission(access: AVAuthorizationStatus)
+    case nextPage, requestPermission, begin, settings, continueWithoutCamera
 
-    var title: String {
-        switch self {
-        case .nextPage:
-            Texts.OnboardingPage.next
-        case .getCameraPermission(let access):
-            switch access {
-            case .notDetermined:
-                Texts.OnboardingPage.permission
-            case .authorized:
-                Texts.OnboardingPage.begin
-            default:
-                Texts.OnboardingPage.forbidden
-            }
+    init(access: AVAuthorizationStatus) {
+        switch access {
+        case .notDetermined: self = .requestPermission
+        case .authorized: self = .begin
+        case .denied: self = .settings
+        case .restricted: self = .continueWithoutCamera
+        @unknown default: self = .continueWithoutCamera
         }
     }
 
-    var showSkipButton: Bool {
+    var title: String {
         switch self {
-        case .nextPage:
-            false
-        case .getCameraPermission:
-            true
+        case .nextPage: Texts.OnboardingPage.next
+        case .requestPermission: Texts.OnboardingPage.permission
+        case .begin: Texts.OnboardingPage.begin
+        case .settings: Texts.OnboardingPage.CameraAlert.settings
+        case .continueWithoutCamera: Texts.OnboardingPage.continueWithoutCamera
         }
     }
 }

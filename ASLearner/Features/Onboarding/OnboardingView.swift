@@ -4,6 +4,7 @@ import SwiftUIPager
 struct OnboardingView: View {
     @EnvironmentObject private var appViewModel: AppViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var viewModel = OnboardingViewModel()
     @StateObject private var page: Page = .first()
     @Namespace private var namespace
@@ -15,7 +16,13 @@ struct OnboardingView: View {
             progressCircles
             actionButtons
         }
-        .background(Color.BackgroundColors.primary)
+        .background(Color(uiColor: .systemGroupedBackground))
+        .transaction { transaction in
+            if reduceMotion {
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
+        }
         .onChange(of: page.index) { _, newValue in
             withAnimation {
                 viewModel.setupCurrentStep(newValue: newValue)
@@ -52,20 +59,19 @@ struct OnboardingView: View {
         ) { index in
             VStack(spacing: 16) {
                 animatedImage(for: index)
-                VStack(spacing: 16) {
-                    Text(viewModel.steps[index].name)
-                        .font(Font.largeTitle(.bold))
-                        .padding(.top)
-                    
-                    Text(viewModel.steps[index].description)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                ViewThatFits(in: .vertical) {
+                    stepText(for: index)
+                    ScrollView {
+                        stepText(for: index)
+                    }
                 }
+                .layoutPriority(1)
             }
             .foregroundStyle(Color.LabelColors.primary)
+            .accessibilityHidden(index != viewModel.currentStep)
             .tag(index)
         }
-        .interactive(scale: 0.8)
+        .interactive(scale: reduceMotion ? 1 : 0.8)
         .itemSpacing(10)
         .itemAspectRatio(1.0)
         .swipeInteractionArea(.allAvailable)
@@ -73,19 +79,34 @@ struct OnboardingView: View {
         .horizontal()
     }
 
+    private func stepText(for index: Int) -> some View {
+        VStack(spacing: 16) {
+            Text(viewModel.steps[index].name)
+                .font(Font.largeTitle(.bold))
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top)
+            Text(viewModel.steps[index].description)
+                .padding(.horizontal, 32)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     @ViewBuilder
     private func animatedImage(for index: Int) -> some View {
         GeometryReader { proxy in
-            let imageSize = proxy.size.width / 1.2
+            let imageSize = min(proxy.size.width, proxy.size.height) / 1.2
 
+            let symbol = viewModel.steps[index].image
+                .resizable()
+                .scaledToFit()
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(Color.SupportColors.blue)
             Group {
-                if viewModel.steps[index].drawOn {
-                    viewModel.steps[index].image
-                        .resizable()
-                        .scaledToFit()
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Color.SupportColors.blue)
-                        .transition(.symbolEffect(.drawOn.individually))
+                if reduceMotion {
+                    symbol
+                } else if viewModel.steps[index].drawOn {
+                    symbol.transition(.symbolEffect(.drawOn.individually))
                 } else {
                     Color.clear
                 }
@@ -94,6 +115,7 @@ struct OnboardingView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
     }
 
     private var progressCircles: some View {
@@ -113,12 +135,15 @@ struct OnboardingView: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(viewModel.progressLabel)
     }
 
     private var actionButtons: some View {
         OnboardingActionButtonsView(viewModel: viewModel, namespace: namespace) {
             withAnimation {
                 if viewModel.isLastPage {
+                    guard !appViewModel.hasCompletedOnboarding else { return }
                     appViewModel.completeOnboarding()
                 } else {
                     page.update(.next)

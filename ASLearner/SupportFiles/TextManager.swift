@@ -25,7 +25,11 @@ final class Texts {
         static let next = "Далее"
         static let begin = "Начать"
         static let permission = "Разрешить"
-        static let forbidden = "Недоступно"
+        static let continueWithoutCamera = "Продолжить без камеры"
+
+        static func progress(_ step: Int, total: Int) -> String {
+            "Шаг \(step) из \(total)"
+        }
 
         enum FirstPage {
             static let title = "Signa"

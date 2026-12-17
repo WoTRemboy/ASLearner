@@ -1,21 +1,26 @@
 import SwiftUI
 
 struct OnboardingActionButtonsView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject var viewModel: OnboardingViewModel
     let namespace: Namespace.ID
     let action: () -> Void
 
+    private var stacked: Bool { dynamicTypeSize >= .xxLarge }
+
     var body: some View {
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         GlassEffectContainer {
-            HStack(spacing: 8) {
+            layout {
                 if viewModel.showSkipButton {
                     skipPermissionButton
                 }
 
                 actionButton
             }
+            .disabled(viewModel.isRequesting)
             .padding(.horizontal)
-            .padding(.vertical, 30)
+            .padding(.vertical, stacked ? 12 : 30)
         }
     }
 
@@ -24,14 +29,15 @@ struct OnboardingActionButtonsView: View {
             viewModel.handleActionButtonTap(externalAction: action)
         } label: {
             Text(viewModel.buttonType.title)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 32)
         }
         .contentTransition(.numericText())
         .buttonStyle(.glassProminent)
         .glassEffectID(Texts.GlassEffectId.Onboarding.permission, in: namespace)
         .foregroundStyle(Color.LabelColors.white)
-        .tint(Color.SupportColors.lightBlue)
-        .frame(height: 50)
+        .tint(Color.SupportColors.blue)
         .frame(maxWidth: .infinity)
         .animation(.easeInOut, value: viewModel.cameraAuthorizationStatus)
     }
@@ -41,12 +47,13 @@ struct OnboardingActionButtonsView: View {
             viewModel.handleSkipButtonTap(externalAction: action)
         } label: {
             Text(Texts.OnboardingPage.skipPermission)
-                .frame(maxWidth: 100, maxHeight: .infinity, alignment: .center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: stacked ? .infinity : 100, minHeight: 32)
         }
         .buttonStyle(.glassProminent)
+        .accessibilityLabel(Texts.OnboardingPage.continueWithoutCamera)
         .glassEffectID(Texts.GlassEffectId.Onboarding.skipPermission, in: namespace)
         .foregroundStyle(Color.LabelColors.white)
-        .tint(Color.SupportColors.lightBlue)
-        .frame(height: 50)
+        .tint(Color.SupportColors.blue)
     }
 }
