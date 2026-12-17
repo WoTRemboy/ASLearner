@@ -39,6 +39,10 @@ xcodebuild -project ASLearner.xcodeproj -scheme ASLearner \
 
 [MayaScreenTests](../../ASLearnerTests/MayaScreenTests.swift) separately mounts the study and rehearsal views and checks the host start callback. These fixtures simulate a fresh profile and reinitialization within one process.
 
+## Accessibility handoff
+
+Only the current page exposes its heading and description. The progress indicator exposes one «Шаг N из 4» label. Reduce Motion presents the static symbol immediately. The introduction test covers label values including the shortcut. Verify the actual reading order, focus after the system alert and absence of draw-on animation with Reduce Motion on a device.
+
 ## Device checks still required
 
 Use a clean installation for each choice. Disable networking before launch. Verify the explanation, actual prompt count and both paths to the tabs. Open the first lesson, search the dictionary, view an animation, terminate the app and reopen it. Verify that onboarding stays complete even after changing access in Settings. Check the camera indicator and session start breakpoint through this sequence and until explicit practice. Include denied and restricted profiles, VoiceOver, the largest supported text and both appearances on the [release devices](KAN-78.md). Record app version, build, device and OS. Real permissions, offline cold launch, assistive interaction and camera activity require their own observations.

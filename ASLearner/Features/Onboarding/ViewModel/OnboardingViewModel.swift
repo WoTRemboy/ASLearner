@@ -33,6 +33,10 @@ final class OnboardingViewModel: ObservableObject {
         Array(0..<steps.count)
     }
 
+    var progressLabel: String {
+        Texts.OnboardingPage.progress(currentStep + 1, total: steps.count)
+    }
+
     var isLastPage: Bool {
         currentStep == steps.count - 1
     }

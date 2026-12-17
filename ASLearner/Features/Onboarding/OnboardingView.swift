@@ -4,6 +4,7 @@ import SwiftUIPager
 struct OnboardingView: View {
     @EnvironmentObject private var appViewModel: AppViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var viewModel = OnboardingViewModel()
     @StateObject private var page: Page = .first()
     @Namespace private var namespace
@@ -16,6 +17,12 @@ struct OnboardingView: View {
             actionButtons
         }
         .background(Color(uiColor: .systemGroupedBackground))
+        .transaction { transaction in
+            if reduceMotion {
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
+        }
         .onChange(of: page.index) { _, newValue in
             withAnimation {
                 viewModel.setupCurrentStep(newValue: newValue)
@@ -61,9 +68,10 @@ struct OnboardingView: View {
                 .layoutPriority(1)
             }
             .foregroundStyle(Color.LabelColors.primary)
+            .accessibilityHidden(index != viewModel.currentStep)
             .tag(index)
         }
-        .interactive(scale: 0.8)
+        .interactive(scale: reduceMotion ? 1 : 0.8)
         .itemSpacing(10)
         .itemAspectRatio(1.0)
         .swipeInteractionArea(.allAvailable)
@@ -75,6 +83,7 @@ struct OnboardingView: View {
         VStack(spacing: 16) {
             Text(viewModel.steps[index].name)
                 .font(Font.largeTitle(.bold))
+                .accessibilityAddTraits(.isHeader)
                 .padding(.top)
             Text(viewModel.steps[index].description)
                 .padding(.horizontal, 32)
@@ -88,14 +97,16 @@ struct OnboardingView: View {
         GeometryReader { proxy in
             let imageSize = min(proxy.size.width, proxy.size.height) / 1.2
 
+            let symbol = viewModel.steps[index].image
+                .resizable()
+                .scaledToFit()
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(Color.SupportColors.blue)
             Group {
-                if viewModel.steps[index].drawOn {
-                    viewModel.steps[index].image
-                        .resizable()
-                        .scaledToFit()
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Color.SupportColors.blue)
-                        .transition(.symbolEffect(.drawOn.individually))
+                if reduceMotion {
+                    symbol
+                } else if viewModel.steps[index].drawOn {
+                    symbol.transition(.symbolEffect(.drawOn.individually))
                 } else {
                     Color.clear
                 }
@@ -124,6 +135,8 @@ struct OnboardingView: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(viewModel.progressLabel)
     }
 
     private var actionButtons: some View {

@@ -27,6 +27,7 @@ struct OnboardingTests {
         #expect(model.pages == [0, 1, 2, 3])
         for index in 0..<3 {
             #expect(model.currentStep == index)
+            #expect(model.progressLabel == "Шаг \(index + 1) из 4")
             #expect(model.buttonType == .nextPage)
             #expect(!model.showSkipButton)
             model.handleSkipButtonTap { Issue.record("Unexpected deferral before the camera page") }
@@ -35,6 +36,7 @@ struct OnboardingTests {
         let shortcut = permission.makeModel()
         shortcut.setupCurrentStep(newValue: try #require(shortcut.pages.last))
         #expect(shortcut.isLastPage)
+        #expect(shortcut.progressLabel == "Шаг 4 из 4")
         #expect(shortcut.buttonType == .requestPermission)
         #expect(model.buttonType == shortcut.buttonType)
         #expect(model.showSkipButton)

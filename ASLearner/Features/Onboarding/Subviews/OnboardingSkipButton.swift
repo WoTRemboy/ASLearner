@@ -13,15 +13,16 @@ struct OnboardingSkipButton: View {
             } label: {
                 Text(Texts.OnboardingPage.skip)
                     .foregroundStyle(Color.LabelColors.primary)
+                    .frame(minHeight: 32)
             }
             .buttonStyle(.glass)
-            .frame(minHeight: 20)
+            .frame(minHeight: 44)
             .transition(.blurReplace)
             .padding(.horizontal)
             .padding(.top)
         } else {
             Color.clear
-                .frame(height: 20)
+                .frame(height: 44)
                 .padding(.top)
         }
     }
