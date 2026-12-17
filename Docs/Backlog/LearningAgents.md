@@ -69,7 +69,7 @@ The planned AgentCore library coordinates six LearningIntelligence roles. Knowle
 | CurriculumPlanner, Swift | Reserve the three signs and their priority order. Supply one canonical plan and only approved alternatives for each slot. |
 | ExerciseGenerator, optional local author | Propose a reviewed variant per slot. For example choose a different reviewed teaching clip for the same meaning on a delayed review. Held-out evaluation clips are never available. |
 | ExerciseReviewer, optional second call | Accept the proposal or veto a recent repeat with a feasible replacement. A second pass by the same model provides no independent language approval. |
-| ExerciseValidator, Swift | Resolve IDs against the frozen pool. Check slot identity, revisions, uniqueness, eligibility, one correct key, current attempt and deadline. A model cannot override a failure. |
+| ExerciseValidator, Swift | Check the host-resolved IDs against the frozen pool. Check slot identity, revisions, uniqueness, eligibility, one correct key, current attempt and deadline. A model cannot override a failure. |
 | MayaTutor, Swift | Return neutral playback references and, after the first choice, the approved explanation for LearningFeature to render. Explain recurrence using the reason code. Keep release decisions, rewards and camera control outside these roles. |
 
 ## A falsifiable comparison

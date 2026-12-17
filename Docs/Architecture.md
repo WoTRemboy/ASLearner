@@ -10,7 +10,7 @@ The [requirements baseline](Requirements/README.md) defines the Russian Sign Lan
 
 [Implementation backlog](Backlog/LearningAgents.md#implementation-tasks) · [Target graph and rollout](MigrationPlan.md#on-device-learning-migration) · [Learner evidence](Requirements/LearnerEvidence.md) · [Batch contract](Requirements/ExerciseGeneration.md)
 
-**Target design, 17 December 2026.** The first pilot helps a learner understand an unlabelled sign and revisit earlier mistakes. Three new SwiftPM libraries will separate coordination, reviewed teaching material and learning decisions. Each has its own product, target and tests inside ASLearnerKit. The checked production graph above remains the baseline until each target ships. The proposed graph has nine libraries and 17 direct dependencies including the app. These are in-process roles on the phone. The Codex teams that develop and review the software are separate.
+**Target design, 17 December 2026.** The first pilot helps a learner understand an unlabelled sign and revisit earlier mistakes. Three new SwiftPM libraries will separate coordination, reviewed teaching material and learning decisions. Each has its own product, target and tests inside ASLearnerKit. The checked [production graph](#production-build-graph) remains the baseline until each target ships. The proposed graph has nine libraries and 17 direct dependencies including the app. These are in-process roles on the phone. The Codex teams that develop and review the software are separate.
 
 ### Module boundaries
 

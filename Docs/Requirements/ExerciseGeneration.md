@@ -4,6 +4,17 @@
 
 **Proposed contract · 17 December 2026.** Swift can assemble a reviewed exercise offline. The experiment asks whether a local model can improve the choice of example within a sign family. The planner, role interfaces and safeguards below still need implementation and tests.
 
+## Acceptance for KAN-119
+
+Use [KAN-141](https://tverpokhdeb.atlassian.net/browse/KAN-141) as the integrated synthetic test suite. Keep real teaching approval and durable profile integration on the separate learner path.
+
+| Criterion | Evidence to attach |
+| --- | --- |
+| AC1 | Verify the six roles through the host interface, isolated library tests, the [target graph](../MigrationPlan.md#on-device-learning-migration), host build and absence of ML vendor imports in ASLearnerKit. |
+| AC2 | Compare identical frozen inputs across A, B and C with a reason per slot. Report request counts, including the zero-call control when alternatives or weights are unavailable. |
+| AC3 | Challenge the validator before review and release. Ensure roles cannot access probes, write grades or progress, replace answers, request the camera or contact a remote service. |
+| AC4 | Exercise expiry, cancellation, disagreement, revocation and stale replies. Distinguish returning the complete control from discarding all results. Hand off reproducible evidence to KAN-120. |
+
 ## Freeze a valid control first
 
 1. The host snapshots the [current session](LearnerEvidence.md#from-first-choice-to-durable-change), lesson, review decisions and scheduling projection. Filter out withdrawn, missing, disallowed, ambiguous and evaluation material. Use the [priority rule](LearningPolicy.md#choose-three-distinct-items). Require reviewed assignments that pass the [shortcut check](ExerciseDesign.md#a-shortcut-that-survived-the-structural-checks). Never use a fixed shared column from the draft.

@@ -95,8 +95,9 @@ The [current package](../../Packages/ASLearnerKit/Package.swift) has six librari
 
 | KAN-118 | Required implementation evidence |
 | --- | --- |
-| AC1 | Fixtures for exact keys, assisted rows, repeated taps, migration, collisions and a change to one item family. Compare an empty profile with the same profile carrying legacy totals. |
-| AC2 | Test both sides of an interrupted atomic write, the trace, competing scenes, reset with an old callback, reloading after commit and a stale approval before save. Assert grades, skips and rewards remain unchanged byte-for-byte or by decoded value. |
-| AC3 | Inspect the new section and logs with sentinel data. Replay course skip, valid camera-only retry and dictionary success against [D1–D9](README.md#product-decisions). Verify reset, retention and offline operation on device. |
+| AC1 | Test exact revisions, independent first choices, assisted rows, repeated taps, interval boundaries, variant actually shown, key collisions and replacement of one family. |
+| AC2 | Replay the 20 trace steps. Test both sides of an interrupted atomic write, retry with frozen times, duplicates, competing scenes, cancellation, reset with an old callback, relaunch and a stale approval before save. |
+| AC3 | Migrate a real v1 fixture without inferring pilot evidence from totals. Check grades, mistakes, skips and rewards by decoded value. Reject damaged and unsupported snapshots without overwriting them. Replay course skip, valid camera-only retry and dictionary success against [D1–D9](README.md#product-decisions). |
+| AC4 | Inspect both stored copies, logs and model inputs with sentinel data. Verify the host receives only the revision-scoped projection for planning. Check reset, retention, file protection, backup exclusion and offline operation on device. |
 
 This design does not establish that storage, device behaviour or learning outcomes have passed those checks.
