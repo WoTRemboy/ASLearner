@@ -24,6 +24,15 @@ class EvaluationTests(unittest.TestCase):
         self.row = dict(sha256=self.sign.source, frames=len(self.record["timeline"]["samples"]),
                         partition="test", signer="fixture", label="123")
 
+    def test_exact_quarantine_position_within_pinned_inputs(self):
+        rows = [dict(frames=98, label="123") for _ in range(181)]
+        valid, missing = e.eligible(rows)
+        self.assertEqual(len(valid), 180)
+        self.assertIs(missing, rows[11])
+        for change in (dict(label="no_event"), dict(frames=53)):
+            with self.assertRaises(ValueError):
+                e.eligible(rows[:11] + [{**missing, **change}] + rows[12:])
+
     def test_grid_matches_development_without_admitting_test_to_training(self):
         self.assertEqual(e.decode(self.row, self.record), windows(self.training, self.sign, e.SPLIT))
         with self.assertRaises(ValueError):

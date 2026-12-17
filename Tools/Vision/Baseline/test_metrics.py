@@ -83,6 +83,26 @@ class MetricsTests(unittest.TestCase):
             self.assertNotIn(signer, payload)
             self.assertNotIn(source, payload)
 
+    def test_quarantine_is_a_miss_without_prediction_or_derived_inputs(self):
+        broken = ("A", "signer", "broken", None)
+        with patch.object(temporal, "predict", return_value="B") as spy:
+            summary = metrics.evaluate(self.checkpoint, [broken, record("B")], {"A": {"C": 1}})
+            self.assertEqual(spy.call_count, 4)
+        self.assertEqual(summary["positive"]["accuracy"], .5)
+        self.assertEqual(summary["positive"]["accuracy_given_intact_source"], 1)
+        self.assertEqual(summary["confusion"]["A"][INSUFFICIENT], 1)
+        self.assertIsNone(summary["per_class"]["A"]["grid"]["max_slots"])
+        self.assertIsNone(summary["per_class"]["A"]["accuracy_given_observable"])
+        self.assertEqual(summary["challenge"]["unavailable"], 1)
+        self.assertEqual(summary["challenge"]["total"], 1)
+        for key in ("stationary", "interrupted", "shuffled"):
+            row = summary["controls"][key]
+            self.assertEqual((row["planned"], row["unavailable"], row["total"]), (2, 1, 1))
+        with self.assertRaises(ValueError):
+            metrics.evaluate(self.checkpoint, [broken, ("B", "s", "other", None)], {})
+        with self.assertRaises(ValueError):
+            metrics.evaluate(self.checkpoint, [(BACKGROUND, "s", "bad", None)], {})
+
     def test_odd_prefix_across_windows_preserves_gaps_and_seed(self):
         frames = [frame(i) for i in range(129)]
         frames[1] = None

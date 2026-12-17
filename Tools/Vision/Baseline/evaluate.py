@@ -28,7 +28,7 @@ DETECTOR = {
     "Signals.swift": "5dc7d3c20da7d445320d466e7eb218e84601028562dc576a01f4163735853253",
     "Extract.swift": "51d19b44eca7339f5ef5c42ff2db9892ef459e9a926f85c2eaa8cae0db1883a1",
     "Development.swift": "9b871ff88011539ea271b814bdd51e0054bf1a761e21ea6c147504dde0765630",
-    "Holdout.swift": "ae16ffdd9123738e71985d394ff208b2918fe37328799fccd2b337a0278eb303",
+    "Holdout.swift": "4c4fec0dae295183a3e1f24f2955309eee9ce70a4d4946f24d868d96ad891265",
     "Overlap.swift": "78187f27c11e48593394cb7e1631e0627e680f9447d710547e355fe622ddd201",
 }
 
@@ -90,7 +90,13 @@ def decode(row, record):
     return [tuple(frames[i] if i is not None else None for i in b) for b in blocks]
 
 
+def eligible(rows):
+    check(len(rows) == 181 and rows[11]["frames"] == 98 and rows[11]["label"] != "no_event")
+    return rows[:11] + rows[12:], rows[11]
+
+
 def records(root, rows):
+    rows, unavailable = eligible(rows)
     for lane in range(4):
         folder = root / str(lane)
         local(folder)
@@ -99,6 +105,7 @@ def records(root, rows):
         path = root / str(i % 4) / (row["sha256"] + ".json")
         sequence = decode(row, json.loads(read(path, 16 << 20), object_pairs_hook=unique))
         yield row["label"], row["signer"], row["sha256"], sequence
+    yield unavailable["label"], unavailable["signer"], unavailable["sha256"], None
 
 
 def inputs(stage, labels):
@@ -150,6 +157,7 @@ def run(checkpoint_dir, stage, binary):
         # Finish every decode and verify all source bindings before any prediction.
         attempts = list(records(root, rows))
         check(digest(read(binary, 8 << 20)) == worker)
+        check(len(attempts) == 181 and sum(a[3] is None for a in attempts) == 1)
         output.mkdir(mode=0o700)
         summary = metrics.evaluate(model, attempts, pairs)
     check(summary["total"] == 181 and summary["positive"]["total"] == 131)
