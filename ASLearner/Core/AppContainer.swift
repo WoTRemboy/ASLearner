@@ -16,6 +16,7 @@ struct AppContainer {
     var dictionarySource: OfflineDictionary.Source = .prototype
     var upcomingSections: @MainActor (Int) -> [LearningSection] = { _ in [] }
 
+    var makeRehearsalMotion: @MainActor () -> MotionFactory? = { LocalMotionProcessor.researchFactory }
     var startCamera: @MainActor (CameraFrameProvider) -> Void = { $0.requestAccessAndStart() }
 
     func makeRecognition(_ target: GestureType, origin: ExerciseAttempt.Origin) -> LiveGestureRecognitionViewModel {

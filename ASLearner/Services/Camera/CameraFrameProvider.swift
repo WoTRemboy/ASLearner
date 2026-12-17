@@ -48,6 +48,8 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     @Published private(set) var errorMessage: String?
 
     var frameHandler: CameraFrameHandler?
+    var motionFrame: (@MainActor (CMSampleBuffer, Bool, CGFloat) -> Void)?
+    var motionStopped: (() -> Void)?
 
     var onReady: (() -> Void)?
     var onFailure: ((Error) -> Void)?
@@ -116,6 +118,7 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     func setActive(_ active: Bool) {
         isActive = active
         if active { resolvePermission() }
+        else if !isAwaitingPermission { motionStopped?() }
     }
 
     private func resolvePermission() {
@@ -132,6 +135,7 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     }
 
     func stop(completion: (() -> Void)? = nil) {
+        motionStopped?()
         guard request != nil || completion != nil else { return }
         request?.cancel()
         request = nil
@@ -154,10 +158,11 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     }
 
     private func start(request id: CaptureRequest) {
-        let receiver = CameraFrameReceiver { [weak self, frameHandler] sample, time in
+        let receiver = CameraFrameReceiver { [weak self, frameHandler, motionFrame] sample, time, connection in
             guard let self, self.request === id, self.isRunning else { return }
             // Keep the previous attempt hidden until the new receiver gets a frame.
             if self.previewLayer.isHidden { self.previewLayer.isHidden = false }
+            motionFrame?(sample, connection.isVideoMirrored, connection.videoRotationAngle)
             frameHandler?(sample, time)
         }
         sessionQueue.async { [weak self] in
@@ -274,9 +279,10 @@ final class CameraFrameProvider: NSObject, ObservableObject {
 // Looking up the current handler at delivery time could credit a later retry.
 @MainActor
 private final class CameraFrameReceiver: NSObject, @preconcurrency AVCaptureVideoDataOutputSampleBufferDelegate {
-    private let frameHandler: CameraFrameHandler
+    typealias Delivery = @MainActor (CMSampleBuffer, ContinuousClock.Instant, AVCaptureConnection) -> Void
+    private let frameHandler: Delivery
 
-    init(handler: @escaping CameraFrameHandler) {
+    init(handler: @escaping Delivery) {
         frameHandler = handler
     }
 
@@ -285,6 +291,6 @@ private final class CameraFrameReceiver: NSObject, @preconcurrency AVCaptureVide
         didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
-        frameHandler(sampleBuffer, .now)
+        frameHandler(sampleBuffer, .now, connection)
     }
 }

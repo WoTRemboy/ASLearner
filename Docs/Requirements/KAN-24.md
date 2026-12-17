@@ -4,7 +4,7 @@
 
 **Automatic assessment is blocked for all 50 signs.** The [Maya course](../Content/Maya.md) at `815a9da` contains ten lessons of five signs. All 50 [catalogue entries](../../ASLearner/Resources/GestureRepository.swift) await qualified RSL review. None has an approved assessor, decision window, grade threshold or accepted variant. The [ten earlier entries](KAN-23.md) are historical. Never transfer an alias or validation by matching the Russian name.
 
-[Camera rehearsal](../../ASLearner/Features/Maya/MayaRehearsal.swift) offers optional self-comparison without classification, recording, recognition credit or camera XP. Reading a lesson has a separate completion rule. Keep pending material out of the reviewed release catalogue. A decision to include any graded exercises requires evidence and product approval.
+[Camera rehearsal](../../ASLearner/Features/Maya/MayaRehearsal.swift) defaults to optional self-comparison without classification, recording, recognition credit or camera XP. An opt-in [KAN-104 Debug study](KAN-104.md) can compute uncertain candidates privately. It has no grading path. Reading a lesson has a separate completion rule. Keep pending material out of the reviewed release catalogue. A decision to include any graded exercises requires evidence and product approval.
 
 ## Model audit
 
