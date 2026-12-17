@@ -43,7 +43,7 @@ def validate(session, events):
         require(row["kind"] == "complete" and set(row) == {
             "kind", "start", "onset_latest", "end_min", "end_max", "label"})
         require(all(time_ms(row[key]) for key in ("onset_latest", "end_min", "end_max")))
-        require(row["start"] <= row["onset_latest"] < row["end_min"] <= row["end_max"] < stop)
+        require(row["start"] <= row["onset_latest"] < row["end_min"] <= row["end_max"] < session["stop"])
         require(type(row["label"]) is str and row["label"].strip())
     # Pairs are annotated before scoring and refer to adjacent window indices.
     require(type(session["pairs"]) is list)
@@ -52,6 +52,14 @@ def validate(session, events):
         require(type(i) is int and previous_end < i < len(windows) - 1)
         require(windows[i]["kind"] == windows[i + 1]["kind"] == "complete")
         previous_end = i + 1
+    # A disputed boundary can straddle the next onset even after the
+    # reviewers agree on the two occurrences. Never share an emission.
+    for i, (row, stop) in enumerate(zip(windows, stops)):
+        if row["kind"] == "complete" and row["end_max"] >= stop:
+            require(i in session["pairs"])
+            following = windows[i + 1]
+            require(row["end_min"] <= following["onset_latest"])
+            require(row["end_max"] < following["end_min"])
     require(type(events) is list)
     previous = -1
     for event in events:

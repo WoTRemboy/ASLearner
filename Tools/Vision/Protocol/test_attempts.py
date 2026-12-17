@@ -70,6 +70,22 @@ class ProtocolTests(unittest.TestCase):
         full = self.classify(call(1580))["attempts"]["full"]
         self.assertEqual(full["ambiguous_end_or_delay"], 1)
 
+    def test_touching_and_uncertain_pair_boundaries_preserve_the_denominator(self):
+        self.session["pairs"] = [1]
+        for start in (950, 980):
+            self.windows[2].update(start=start, onset_latest=start + 20)
+            result = self.classify(call(start))
+            self.assertEqual(result["pairs"]["same"], {"windows": 1, "both_clean": 0})
+            self.assertEqual(result["attempts"]["short"]["censored"], 1)
+            self.assertEqual(result["attempts"]["short"]["ambiguous_onset"], 1)
+        self.windows[2].update(start=890, onset_latest=899)
+        with self.assertRaises(ValueError):
+            self.classify()
+        self.windows[2].update(start=950, onset_latest=960)
+        self.session["pairs"] = []
+        with self.assertRaises(ValueError):
+            self.classify()
+
     def test_no_sign_minutes_are_not_all_controls(self):
         self.session.update(windows=[{"kind": "rest", "start": i * 30000} for i in range(4)],
                             pairs=[], stop=120000)
