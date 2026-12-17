@@ -23,6 +23,12 @@ def time_ms(value):
     return type(value) is int and value >= 0
 
 
+def is_label(value):
+    """An abstention must never increment the number of emitted IDs."""
+    return (type(value) is str and bool(value.strip())
+            and value.strip() not in {"unrecognized", "incomplete", "insufficient"})
+
+
 def validate(session, events):
     """Reject ill-defined ownership before matching any prediction."""
     require(type(session) is dict and set(session) == {"version", "stop", "windows", "pairs"})
@@ -44,7 +50,7 @@ def validate(session, events):
             "kind", "start", "onset_latest", "end_min", "end_max", "label"})
         require(all(time_ms(row[key]) for key in ("onset_latest", "end_min", "end_max")))
         require(row["start"] <= row["onset_latest"] < row["end_min"] <= row["end_max"] < session["stop"])
-        require(type(row["label"]) is str and row["label"].strip())
+        require(is_label(row["label"]))
     # Pairs are annotated before scoring and refer to adjacent window indices.
     require(type(session["pairs"]) is list)
     previous_end = -1
@@ -66,7 +72,7 @@ def validate(session, events):
         require(type(event) is dict and set(event) == {"at", "label"})
         at = event["at"]
         require(time_ms(at) and previous <= at < session["stop"])
-        require(type(event["label"]) is str and event["label"].strip())
+        require(is_label(event["label"]))
         previous = at
     return starts, stops
 

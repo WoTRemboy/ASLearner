@@ -96,6 +96,16 @@ class ProtocolTests(unittest.TestCase):
             row["kind"] = "unresolved"
         self.assertIsNone(self.classify()["rest_calls_per_minute"])
 
+    def test_abstentions_are_never_ids(self):
+        for label in ("incomplete", "unrecognized", "insufficient", " incomplete "):
+            for at in (1100, 9000):
+                with self.assertRaises(ValueError):
+                    self.classify(call(at, label))
+            with self.assertRaises(ValueError):
+                windows = list(self.windows)
+                windows[1] = dict(windows[1], label=label)
+                score(dict(self.session, windows=windows), [], 600)
+
     def test_reject_noncausal_or_ill_defined_input(self):
         for events in ([call(1), call(0)], [call(36000)], [call(True)], [call(1100, "")]):
             with self.assertRaises(ValueError):
