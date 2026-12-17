@@ -1,0 +1,71 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; color: #182447; background: #edf2f9; font: 1rem/1.45 system-ui, sans-serif }
+main { max-width: 820px; padding: 20px; margin: auto }
+h1, h2, p { margin: 0 0 .9em }
+h1 { font-size: clamp(1.75rem, 5vw, 2.45rem); letter-spacing: -.045em }
+h2 { font-size: 1.2em; line-height: 1.15 }
+small { font-weight: 750; color: #334e93; display: block; margin-bottom: .75rem }
+button, select {
+  font: inherit; color: #193875; background: #e6edff; padding: .55em .8em;
+  border-radius: 14px; border: 0; font-weight: 650; cursor: pointer; min-height: 44px;
+}
+button:hover:enabled { filter: brightness(.93) }
+button:disabled, fieldset:disabled { opacity: .56; cursor: default }
+:focus-visible { outline: 3px solid #9a5210; outline-offset: 2px }
+button.primary { background: #234bc1; color: white; width: 100% }
+#setup, #between, #report, aside { background: white; border-radius: 24px; padding: clamp(16px, 4vw, 32px) }
+.settings { display: flex; flex-wrap: wrap; gap: 1rem }
+.settings label { flex: auto }
+select { background: #f5f7fb; border: 1px solid #c4cfe0; display: block; margin-top: .3em; width: 100% }
+article { border-top: 1px solid #dce3ed; padding-top: 1.4rem; margin-top: 1.4rem }
+.consent { display: flex; gap: .85rem; align-items: center; padding-block: .65rem 1.25rem; font-weight: 600 }
+input { accent-color: #234bc1; width: 24px; height: 24px; flex-shrink: 0 }
+#session { display: grid; grid-template-columns: minmax(0,402px) minmax(270px,1fr); gap: 24px; align-items: start }
+#fixture {
+  display: grid; grid-template-rows: auto minmax(0,1fr) auto; width: 100%;
+  height: min(874px, 88svh); border-radius: 24px; background: #f9fbff; text-align: center;
+  overflow-wrap: anywhere; box-shadow: 0 8px 36px #15224812; justify-self: center;
+}
+#fixture.compact { max-width: 320px; height: min(568px, 78svh) }
+#fixture[data-scale="150"] { font-size: 1.5rem }
+#fixture[data-scale="200"] { font-size: 2rem }
+header, footer { padding: 10px 12px; background: white }
+header { border-radius: 24px 24px 0 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px }
+header button { padding: .25em; background: transparent; color: #2049be; font-weight: 500 }
+footer { border-radius: 0 0 24px 24px }
+#action.stop { background: #b52b34 }
+#content { overflow-y: auto; scrollbar-gutter: stable both-edges; padding: 14px 20px; container-type: inline-size }
+#preview {
+  display: grid; justify-items: center; align-content: space-between; padding: 5% 0;
+  color: white; background: linear-gradient(150deg, #2b405e, #10203c);
+  border-radius: 22px; aspect-ratio: 4 / 3; overflow: hidden;
+}
+#target { display: grid; place-items: center; border: 2px dashed #70dfba; padding: .8em; border-radius: 22px; font-size: .85em }
+#hint {
+  position: relative; color: white; background: #122241ed; padding: .7em;
+  border-radius: 20px; text-align: left; margin: 0; max-height: 75cqi; overflow: auto;
+}
+#fixture[data-variant="A"] #hint { transform: translateY(-100%) }
+#sample { width: min(100%,200px); aspect-ratio: 720 / 760; margin: 12px auto; border-radius: 20px; overflow: hidden; background: #f8e7d6; display: grid; place-items: center }
+#maya { display: block; width: 100% }
+#still { color: #733d26; font-weight: 700 }
+#detail { text-align: left; padding: .75em; border-left: 4px solid #234bc1; background: #edf3ff }
+aside { padding: 20px }
+aside button { width: 100%; margin-bottom: .6em }
+fieldset { border: 0; padding: 0; margin: .6em 0 }
+legend { font-weight: 700; padding: 0 }
+fieldset label { display: block; margin: .6em 0 }
+pre { padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; color: #e1f5ff; background: #182447; border-radius: 16px }
+#clear { display: block; margin: 12px auto; color: #86202c; background: white }
+.notes { text-align: center; margin: 1rem; color: #485875; font-size: .875rem }
+a { color: #2144ac }
+@media (max-width: 720px) {
+  main { padding: 8px }
+  #session { grid-template-columns: minmax(0,402px); justify-content: center }
+}
+@media (max-height: 500px) {
+  #fixture, #fixture.compact { min-height: 400px }
+}
+#dry { margin-top: 1rem }
+#banner { font-weight: 700; background: #ffe8b5; color: #724500; text-align: center; margin-bottom: 10px; padding: .5rem; border-radius: 12px }
