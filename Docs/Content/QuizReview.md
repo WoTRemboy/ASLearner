@@ -34,12 +34,18 @@ Join each proposal to `Review.csv` by lesson, sign ID and take. Both decisions s
 | В школе | Remove the book and page comparison from every occurrence. | Check that the remaining description distinguishes hand shape, orientation and repetition. |
 | Счёт до пяти | Remove written answers from the options and retain observable finger positions. | Compare the thumb and finger positions across all choices. Check that no shortened cue also fits another number. |
 
-The tool checks exact take coverage, distinct choices, digits and selected Russian word stems in hints and options. Those checks cannot establish that the descriptions are equivalent or unambiguous. Verify each proposed key and its three alternatives against the pinned examples and any accepted variants. Record a separate decision with evidence. A changed cue would need a new source revision and another quiz review. The proposals remain outside the generator, the 450 fixture checks and the app.
+The tool checks exact take coverage, distinct choices, digits and selected Russian word stems in hints and options. Those checks cannot establish that the descriptions are equivalent or unambiguous. Verify each proposed key and its three alternatives against the pinned examples and any accepted variants. Record a separate decision with evidence. A changed cue would need a new source revision and another quiz review. The proposals remain outside the original 450 checks and the app.
 
 ## Read Fixtures.csv
 
 Each row identifies a question, a deterministic input, the selected source, a validation outcome and any fallback reason. The isolated tool supplies in-memory test references marked unreviewed, with only the exact cue as a test variant. It never issues a language decision or writes an approval. Empty history keeps comparisons in lesson order.
 
 The expected 450 checks cover 50 alternate drafts with reversed options, 50 template results with the runtime unavailable and 350 rejected replies across seven cases. These include empty output, broken JSON, a changed key, a misleading hint, a repeated choice, a second copy of the key and a negated question. The tool checks the exact source, reason, prompt, key, choices and hint on every result. It also checks for five distinct prompts per lesson. A mismatch fails the run.
+
+## Read ProposalFixtures.csv
+
+Match each row to `CopyProposals.csv` by lesson and sign. This separate run uses the revised key, all three revised alternatives and the neutral hint in isolated test references. It repeats the nine decoder and validator cases above for each of the 15 items. A tenth case (`editorial`) sends the proposed question verbatim. The current validator permits only the template and its predefined alternate. The proposed third wording must trigger `wording` fallback, preserving the revised options and hint under the template prompt.
+
+Expect 150 checks across three lessons. There are 15 accepted alternate drafts, 15 runtime bypasses and 120 rejected replies, including 15 editorial prompts. A rejection tests the current wording policy. It does not decide whether the Russian wording is suitable.
 
 The fixtures measure software behaviour only. Semantic equivalence, genuine model output, device latency and the learner experience remain unverified.
