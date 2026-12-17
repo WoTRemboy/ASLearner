@@ -165,3 +165,21 @@ test("The instrument references the bundled example, exact cue and local element
         assert.ok(fs.existsSync(path.join(__dirname, file)), file);
     }
 });
+
+test("A different replay phase or count prevents a paired comparison", () => {
+    for (const order of ["AB", "BA"]) {
+        for (const second of ["same", "later", "never"]) {
+            const { pair } = fixture(order);
+            for (const mode of ["same", second]) {
+                pair.open("402x874");
+                if (mode === "same") pair.toggleExample();
+                pair.start("402x874");
+                if (mode === "later") pair.toggleExample();
+                pair.finish("complete", "402x874");
+                pair.toggleExample();
+            }
+            assert.deepEqual(pair.data.trials[0].playback, ["instruction"]);
+            assert.equal(pair.comparison() !== null, second === "same");
+        }
+    }
+});
