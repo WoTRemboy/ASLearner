@@ -17,7 +17,15 @@ For changes that cross a module boundary, read `Docs/Architecture.md` and `Docs/
 - Use `test` as the shared integration branch. Include the Jira key in the branch, commit and PR title when one exists. Start one short-lived `codex/<task>` branch per independent change from the latest integrated `origin/test`. Check the working tree before switching. Preserve local work.
 - Keep `main` unchanged. Do not push to it, merge into it, or target it with pull requests while this release hold is in effect. Only an explicit release instruction from the owner can lift the hold.
 - For a completed task, prepare a draft pull request with `test` as its explicit base. Verify the base and head before publishing or merging. Use English for branch names, commits and pull requests. Respect the scope of the user's publication request.
-- Before integrating into `test`, verify the applicable acceptance criteria, build and test affected targets, and resolve material independent review findings. For documentation or configuration only, validate the changed files and links. Report blocked checks. Retire a task branch after successful integration when cleanup is authorised.
+- Before integrating into `test`, verify the applicable acceptance criteria, build and test affected targets, and resolve material independent review findings. For documentation or configuration only, validate the changed files and links. Report blocked checks.
+
+### Source branch cleanup
+
+After a task PR merges into `test`, the orchestrator deletes its unused source branch from `origin` and locally as part of the same task. No separate cleanup request is required. **Always keep `test` and `main`**, including when `test` is the source of a release PR.
+
+1. Refresh remote refs. Verify that the PR merged into `test`, its merge commit is in `origin/test` and the source belongs to this repository. For squash merges, compare the branch tip with the PR's recorded head commit.
+2. Keep the branch if it has new commits, an open PR uses it as head or base, another task needs it, or a linked checkout has unfinished work. Preserve local changes and report any uncertainty.
+3. Delete only the verified short-lived branch. Guard the remote deletion with an explicit `--force-with-lease=<ref>:<expected-sha>`. For a matching local branch, detach any clean, idle linked checkout at the same commit before deleting the branch. Preserve checkout files. Verify both branch lists and report any branches retained.
 
 ## Commit messages
 
