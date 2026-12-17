@@ -77,11 +77,12 @@ def report(rows, policy):
     return {name: count(group, policy) for name, group in rows.items()}
 
 
-def loss(metrics):
+def loss(metrics, cuts=("half",)):
     pos = metrics["positive"]
     error = (pos["total"] - pos["target"] + .1 * pos["wrong"]) / pos["total"]
+    error += .5 * sum(metrics[k]["accepted"] / metrics[k]["total"] for k in cuts) / len(cuts)
     return error + sum(weight * metrics[name]["accepted"] / metrics[name]["total"]
-                       for name, weight in (("half", .5), ("stationary", .2),
+                       for name, weight in (("stationary", .2),
                                             ("shuffled", .3), (BACKGROUND, .5)))
 
 
@@ -91,15 +92,15 @@ def duration(evidence, ticks):
     return INCOMPLETE
 
 
-def select(rows, rule, grid):
+def select(rows, rule, grid, cuts=("half",)):
     """Use the same objective for the learned gate and the duration-only comparator."""
-    required = ("positive", "stationary", "shuffled", "half", BACKGROUND)
+    required = ("positive", "stationary", "shuffled", BACKGROUND) + cuts
     check(all(rows.get(k) and any(e.baseline != INSUFFICIENT for _, e in rows[k]) for k in required))
     candidates = []
     for cutoff in grid:
         metrics = report(rows, lambda e: rule(e, cutoff))
         if metrics["positive"]["target"]:
-            candidates.append((loss(metrics), -metrics["positive"]["target"],
+            candidates.append((loss(metrics, cuts), -metrics["positive"]["target"],
                                metrics["half"]["accepted"], -cutoff))
     check(candidates)
     return -min(candidates)[-1]
@@ -123,18 +124,27 @@ def equal_duration(rows):
 
 
 def compare(model, rows):
-    threshold = select(rows, decide, [i / 100 for i in range(101)])
+    grid = [i / 100 for i in range(101)]
+    threshold = select(rows, decide, grid)
     ticks = select(rows, duration, range(1, 1 + max(e.slots for _, e in rows["positive"])))
-    model["threshold"] = threshold
+    # Exploratory follow-up. Retain both original rules and their measurements.
+    # Hold the timer fixed, then balance half, late and held interruptions.
+    def hybrid(e, cutoff):
+        return decide(e, cutoff, ticks)
+
+    joint = select(rows, hybrid, grid, cuts=("half", "threeQuarter", "heldHalf"))
+    model.update(threshold=joint, minimumTicks=ticks)
     policies = {"baseline": lambda e: e.baseline, "identity": lambda e: e.identity,
-                "duration": lambda e: duration(e, ticks), "combined": lambda e: decide(e, threshold)}
+                "duration": lambda e: duration(e, ticks), "motion": lambda e: decide(e, threshold),
+                "combined": lambda e: hybrid(e, joint)}
     metrics = {name: report(rows, policy) for name, policy in policies.items()}
     per_class = {}
     for label in model["classifier"]["labels"]:
         group = [(target, e) for target, e in rows["positive"] if target == label]
         check(group)
         per_class[label] = {name: count(group, policy) for name, policy in policies.items()}
-    return dict(tuning=metrics, threshold=threshold, durationTicks=ticks, perClass=per_class,
+    return dict(tuning=metrics, threshold=joint, motionThreshold=threshold, durationTicks=ticks,
+                perClass=per_class,
                 equalDuration=equal_duration(rows))
 
 

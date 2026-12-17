@@ -19,7 +19,7 @@ class MotionTests(unittest.TestCase):
         baseline, _ = train(pairs)
         training = [(a.label, a.signer, array(_timeline(seq))) for a, seq in pairs if a.part == "train"]
         cls.model = experiment.fit(training, baseline)
-        cls.model["threshold"] = .5
+        cls.model.update(threshold=.5, minimumTicks=1)
         cls.pairs = pairs
 
     def test_json_and_repeated_attempts(self):
@@ -92,6 +92,14 @@ class MotionTests(unittest.TestCase):
         for broken in ([], [("516", Evidence(INSUFFICIENT, INSUFFICIENT, None, 0))]):
             with self.assertRaises(ValueError):
                 experiment.select(dict(rows, half=broken), decide, [.5])
+
+    def test_joint_rule_requires_both_duration_and_terminal_evidence(self):
+        full = Evidence("516", "516", .9, 24)
+        self.assertEqual(decide(full, .5, 24), "516")
+        self.assertEqual(decide(full._replace(slots=23), .5, 24), INCOMPLETE)
+        self.assertEqual(decide(full._replace(ending=.49), .5, 24), INCOMPLETE)
+        self.assertEqual(decide(full._replace(ending=None), .5, 24), INSUFFICIENT)
+        self.assertEqual(decide(full._replace(identity=UNKNOWN), .5, 24), UNKNOWN)
 
     def test_duration_matched_scores(self):
         full = Evidence("516", "516", .75, 24)

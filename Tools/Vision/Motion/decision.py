@@ -51,12 +51,12 @@ def inspect(baseline, classifier, detector, frames):
     return Evidence(original, label, completion.score(detector, sequence), len(frames))
 
 
-def decide(evidence, threshold):
+def decide(evidence, threshold, minimum_ticks=1):
     if evidence.identity in REJECTIONS:
         return evidence.identity
     if evidence.ending is None or not np.isfinite(evidence.ending):
         return INSUFFICIENT
-    if evidence.ending < threshold:
+    if evidence.slots < minimum_ticks or evidence.ending < threshold:
         return INCOMPLETE
     return evidence.identity
 
@@ -65,4 +65,4 @@ def predict(model, sequence):
     """Read a JSON checkpoint and a single validated sequence of 64-slot windows."""
     evidence = inspect(model["baseline"], model["classifier"], model["detector"],
                        temporal._timeline(sequence))
-    return decide(evidence, model["threshold"])
+    return decide(evidence, model["threshold"], model["minimumTicks"])
