@@ -182,7 +182,11 @@ def develop(manifest, folder, frozen):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    class Parser(argparse.ArgumentParser):
+        def error(self, message):
+            super().error("Expected a manifest, sequences, frozen baseline and a new output directory.")
+
+    parser = Parser(description=__doc__)
     for name in ("manifest", "sequences", "frozen", "output"):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()

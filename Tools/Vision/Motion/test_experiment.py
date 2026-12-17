@@ -1,5 +1,7 @@
 """Synthetic comparisons of the deploy-independent decision stages."""
 import json
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -21,6 +23,14 @@ class MotionTests(unittest.TestCase):
         cls.model = experiment.fit(training, baseline)
         cls.model.update(threshold=.5, minimumTicks=1)
         cls.pairs = pairs
+
+    def test_cli_does_not_echo_unexpected_private_paths(self):
+        extra = "/synthetic/private-signer"
+        result = subprocess.run([sys.executable, "-B", experiment.__file__, "a", "b", "c", "d", extra],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn(extra, result.stderr + result.stdout)
+        self.assertIn("Expected a manifest", result.stderr)
 
     def test_json_and_repeated_attempts(self):
         checkpoint = json.loads(json.dumps(self.model, allow_nan=False))
