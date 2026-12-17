@@ -3,252 +3,172 @@ import LearningFeature
 import SwiftUI
 
 struct QuizView: View {
-    @EnvironmentObject private var appViewModel: AppViewModel
-    @State private var questions: [QuizQuestion] = []
-    @State private var selectedAnswers: [UUID: UUID] = [:]
-    @State private var isLoading = true
-    @State private var generation = 0
-    @State private var didSubmit = false
-    @State private var submissionID = UUID()
-    @State private var generationProgress = 0.0
-    @State private var currentGenerationStep = 0
-
-    private var correctCount: Int {
-        questions.filter { question in
-            guard let selectedID = selectedAnswers[question.id] else { return false }
-            return question.answers.first(where: { $0.id == selectedID })?.isCorrect == true
-        }.count
-    }
+    @EnvironmentObject private var app: AppViewModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scene
+    @StateObject private var host = QuizAttemptHost()
+    @AccessibilityFocusState private var focusedFeedback: QuizAttempt.Prompt.ID?
 
     var body: some View {
         ZStack {
             LiquidGlassBackground()
-
-            ScrollView(showsIndicators: false) {
+            ScrollView {
                 VStack(spacing: 18) {
-                    if isLoading {
-                        QuizGenerationProgressView(
-                            progress: generationProgress,
-                            currentStep: currentGenerationStep,
-                            steps: QuizGenerationProgressView.defaultSteps
-                        )
-                            .padding(.horizontal, 20)
-                            .transition(.blurReplace.combined(with: .opacity))
-                    } else if questions.isEmpty {
-                        QuizUnavailableView(action: requestQuiz)
-                    } else {
-                        quizSummary
-                            .padding(.horizontal, 20)
-
-                        ForEach(questions) { question in
-                            questionCard(question)
-                                .padding(.horizontal, 20)
-                        }
-
-                        controls
-                            .padding(.horizontal, 20)
-                    }
+                    content
                 }
-                .padding(.bottom, 28)
+                .padding(20)
             }
-            .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
+            .scrollBounceBehavior(.basedOnSize)
+            .id(host.screen)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if case .answering(let id) = host.screen {
+                Button {
+                    host.submit(id, in: app)
+                } label: {
+                    Text(Texts.QuizPage.submit)
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(LiquidGlassTheme.accent)
+                .disabled(!host.canSubmit)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(.regularMaterial)
+            }
         }
         .navigationTitle(Texts.QuizPage.title)
-        .navigationBarTitleDisplayMode(.large)
-        .task(id: generation) {
-            guard isLoading else { return }
-            await regenerateQuiz()
-        }
-    }
-
-    private var quizSummary: some View {
-        LiquidGlassCard {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Label("\(questions.count) \(Texts.QuizPage.tasks)", systemImage: "list.bullet.clipboard.fill")
-                    Spacer()
-                    Label("\(correctCount)/\(questions.count)", systemImage: "checkmark.circle.fill")
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(LiquidGlassTheme.foreground)
-
-                LiquidGlassProgressView(value: questions.isEmpty ? 0 : Double(correctCount) / Double(questions.count), tint: LiquidGlassTheme.success)
-
-                if didSubmit {
-                    Text(Texts.QuizPage.submitted)
-                        .font(.caption)
-                        .foregroundStyle(LiquidGlassTheme.success)
-                }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Закрыть", systemImage: "xmark", action: close)
             }
         }
-    }
-
-    private func questionCard(_ question: QuizQuestion) -> some View {
-        LiquidGlassCard {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text(question.type.title)
-                        .font(.caption.bold())
-                        .foregroundStyle(LiquidGlassTheme.accent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(Color.white.opacity(0.14), in: Capsule())
-                    Spacer()
-                    if didSubmit {
-                        Image(systemName: isQuestionCorrect(question) ? "checkmark.seal.fill" : "xmark.seal.fill")
-                            .foregroundStyle(isQuestionCorrect(question) ? LiquidGlassTheme.success : LiquidGlassTheme.secondaryAccent)
-                    }
-                }
-
-                Text(question.prompt)
-                    .font(.headline)
-                    .foregroundStyle(LiquidGlassTheme.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if question.type == .performGesture {
-                    performGestureAction(question)
-                } else {
-                    answerList(question)
-                }
-
-                Label(question.hint, systemImage: "lightbulb.fill")
-                    .font(.caption)
-                    .foregroundStyle(LiquidGlassTheme.mutedForeground)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        .onChange(of: scene, initial: true) { _, phase in
+            if phase == .active, host.screen == .idle { prepare() }
+            if phase == .background { host.interrupt() }
         }
+        .onDisappear { host.close() }
     }
 
-    private func answerList(_ question: QuizQuestion) -> some View {
-        VStack(spacing: 10) {
-            ForEach(question.answers) { answer in
-                Button {
-                    guard !didSubmit else { return }
-                    selectedAnswers[question.id] = answer.id
-                } label: {
-                    HStack {
-                        Text(answer.title)
-                            .font(.subheadline.weight(.semibold))
-                        Spacer()
-                        if selectedAnswers[question.id] == answer.id {
-                            Image(systemName: "checkmark.circle.fill")
-                        }
-                    }
-                    .foregroundStyle(LiquidGlassTheme.foreground)
-                    .padding(12)
-                    .background(answerBackground(question: question, answer: answer), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(Color.white.opacity(0.18), lineWidth: 1)
-                    }
+    @ViewBuilder private var content: some View {
+        switch host.screen {
+        case .idle, .preparing:
+            LiquidGlassCard {
+                VStack(spacing: 14) {
+                    ProgressView()
+                    Text(Texts.QuizPage.generationTitle).font(.title2.bold())
+                    Text("Подбираем вопросы по пройденному материалу. Всё работает без интернета.")
+                    Text("Тест можно закрыть в любой момент.").font(.callout)
                 }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private func performGestureAction(_ question: QuizQuestion) -> some View {
-        Button {
-            guard !didSubmit, let answer = question.answers.first else { return }
-            selectedAnswers[question.id] = answer.id
-        } label: {
-            Label(selectedAnswers[question.id] == question.answers.first?.id ? Texts.QuizPage.performed : Texts.QuizPage.markReady, systemImage: "camera.fill")
-                .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .foregroundStyle(LiquidGlassTheme.foreground)
-                .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .multilineTextAlignment(.center)
+            }
+            LiquidGlassButton(title: "Закрыть", systemImage: "xmark", action: close)
+        case .unavailable:
+            QuizUnavailableView(action: prepare)
+        case .interrupted:
+            message("Тест прерван", "Оценка не выставлена. Попробуйте ещё раз, когда будете готовы.")
+            LiquidGlassButton(title: "Повторить", systemImage: "arrow.clockwise", action: prepare)
+            returnButton
+        case .answering:
+            Text("Ответов \(host.answered) из \(host.prompts.count)")
+                .font(.headline)
+            LiquidGlassProgressView(value: Double(host.answered) / Double(host.prompts.count))
+                .accessibilityHidden(true)
+            ForEach(Array(host.prompts.enumerated()), id: \.element.id) { index, prompt in
+                questionCard(prompt, index: index)
+            }
+        case .saveFailed(let id):
+            message("Не удалось сохранить результат", "Повторите сохранение. Отвечать заново не нужно.")
+            LiquidGlassButton(title: "Повторить сохранение", systemImage: "arrow.clockwise") {
+                host.retrySave(id, in: app)
+            }
+            Button("Выйти без сохранения", role: .destructive, action: close)
+                .frame(minHeight: 44)
+        case let .result(correct, total):
+            message("Тест завершён", "Правильных ответов — \(correct) из \(total)")
+            LiquidGlassButton(title: Texts.QuizPage.newQuiz, systemImage: "arrow.clockwise", action: prepare)
+            returnButton
         }
-        .buttonStyle(.plain)
     }
 
-    private var controls: some View {
-        VStack(spacing: 12) {
-            LiquidGlassButton(title: didSubmit ? Texts.QuizPage.newQuiz : Texts.QuizPage.submit, systemImage: didSubmit ? "arrow.clockwise.circle.fill" : "checkmark.circle.fill", tint: didSubmit ? LiquidGlassTheme.secondaryAccent : LiquidGlassTheme.accent) {
-                if didSubmit {
-                    requestQuiz()
-                } else {
-                    submitQuiz()
+    private func prepare() {
+        focusedFeedback = nil
+        host.prepare(in: app)
+    }
+
+    private func close() {
+        host.close()
+        dismiss()
+    }
+
+    private var returnButton: some View {
+        Button("Вернуться к урокам", action: close)
+            .frame(minHeight: 44)
+    }
+
+    private func message(_ title: String, _ detail: String) -> some View {
+        LiquidGlassCard {
+            VStack(spacing: 12) {
+                Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                Text(detail)
+            }
+            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center)
+        }
+    }
+
+    private func questionCard(_ prompt: QuizAttempt.Prompt, index: Int) -> some View {
+        LiquidGlassCard {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Вопрос \(index + 1) из \(host.prompts.count)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Text(prompt.text)
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(prompt.choices) { choice in
+                    let selected = prompt.feedback?.selectedID == choice.id
+                    Button {
+                        if host.choose(choice.id, for: prompt.id) {
+                            focusedFeedback = prompt.id
+                        }
+                    } label: {
+                        HStack {
+                            Text(choice.title)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                            if selected { Image(systemName: "circle.inset.filled").accessibilityHidden(true) }
+                        }
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(selected ? LiquidGlassTheme.accent.opacity(0.22) : Color.secondary.opacity(0.1),
+                                    in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .disabled(prompt.feedback != nil)
+                }
+                if let feedback = prompt.feedback,
+                   let selected = prompt.choices.first(where: { $0.id == feedback.selectedID }),
+                   let correct = prompt.choices.first(where: { $0.id == feedback.correctID }) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Ваш ответ — \(selected.title)")
+                        Text(feedback.isCorrect ? "Верно" : "Неверно").bold()
+                        if !feedback.isCorrect { Text("Правильный ответ — \(correct.title)") }
+                        Text(feedback.explanation)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityFocused($focusedFeedback, equals: prompt.id)
                 }
             }
         }
-    }
-
-    private func answerBackground(question: QuizQuestion, answer: QuizAnswer) -> Color {
-        if didSubmit, answer.isCorrect {
-            return LiquidGlassTheme.success.opacity(0.28)
-        }
-
-        if selectedAnswers[question.id] == answer.id {
-            return LiquidGlassTheme.accent.opacity(0.30)
-        }
-
-        return Color.white.opacity(0.11)
-    }
-
-    private func isQuestionCorrect(_ question: QuizQuestion) -> Bool {
-        guard let selectedID = selectedAnswers[question.id] else { return false }
-        return question.answers.first(where: { $0.id == selectedID })?.isCorrect == true
-    }
-
-    private func submitQuiz() {
-        guard !isLoading, !didSubmit, !questions.isEmpty else { return }
-        didSubmit = appViewModel.submitQuiz(
-            questions: questions, selectedAnswerIDs: selectedAnswers, attemptID: submissionID
-        ) != nil
-    }
-
-    private func requestQuiz() {
-        isLoading = true
-        generation += 1
-    }
-
-    private func regenerateQuiz() async {
-        didSubmit = false
-        submissionID = UUID()
-        selectedAnswers = [:]
-        generationProgress = 0
-        currentGenerationStep = 0
-
-        await updateGenerationProgress(step: 0, progress: 0.16)
-        await updateGenerationProgress(step: 1, progress: 0.34)
-        await updateGenerationProgress(step: 2, progress: 0.58)
-
-        guard !Task.isCancelled else { return }
-        let context = appViewModel.quizGenerationContext
-        guard let lesson = GestureRepository.lessons.last(where: {
-            context.completedLearningNodeIDs.contains($0.id)
-        }) else {
-            questions = []
-            isLoading = false
-            return
-        }
-        let prepared = await appViewModel.container.quizGenerationService.generateQuiz(
-            topic: lesson.id, gestures: appViewModel.gestures, context: context
-        )
-
-        guard !Task.isCancelled else { return }
-        await updateGenerationProgress(step: 3, progress: 0.92)
-        guard !Task.isCancelled else { return }
-        guard LearningQuizSessionViewModel.canPlay(prepared) else {
-            questions = []
-            isLoading = false
-            return
-        }
-        await updateGenerationProgress(step: 3, progress: 1.0)
-        guard !Task.isCancelled else { return }
-        questions = prepared
-        isLoading = false
-    }
-
-    @MainActor
-    private func updateGenerationProgress(step: Int, progress: Double) async {
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.84)) {
-            currentGenerationStep = step
-            generationProgress = progress
-        }
-
-        try? await Task.sleep(nanoseconds: 260_000_000)
     }
 }
 
