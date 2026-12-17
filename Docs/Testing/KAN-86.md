@@ -37,3 +37,11 @@ The fixture records dimensions at instruction opening (`size`), Start (`startSiz
 Each time is a monotonic elapsed millisecond offset within one attempt. Compare **B minus A** within completed pairs of equal initial and final dimensions. Record unmatched or interrupted pairs and missing observations separately. Retain the order to examine learning effects. Preparation ends on Start. Help counts are the lengths of the help event arrays. Stop discovery runs from cue to Stop. Early Stop leaves discovery unknown. Each overlap flag contributes 1 for covered or 0 for clear. Unknown input leaves that difference null. Do not average missing values as zero.
 
 Run `node --test Tools/Research/study.test.js` and `node --check Tools/Research/layout.js` from the repository root. These fixtures exercise the protocol and local references. Before participant use, verify both orders, focus order, scrolling and Stop reachability at 100%, 150% and 200% text, reduced motion, resize and VoiceOver on the selected host. Repeat with a real opt-in preview on the [approved device matrix](KAN-78.md) before drawing physical visibility conclusions.
+
+## Synthetic layout checks before a study
+
+Run `xcrun swift -swift-version 6 Tools/Research/LayoutCheck.swift` from the repository root on macOS with Xcode. The test renders the isolated exercise card in an offscreen WebKit view. It uses the study stylesheet and an inert reference slot. It does not start a trial, open the camera, play a recording or collect participant data.
+
+The test compares A and B at 320 × 568 and 402 × 874 CSS pixels with text at 100%, 150% and 200%. It checks hint placement, horizontal fit, minimum target size, the fixed Stop control and equal positions for the reference and controls across each pair. The scroll region can be taller than the visible area. Manually check that a learner can reach and understand the content.
+
+On Xcode 27.3, all 12 configurations passed these checks. The overlay intersected the **simulated hand target** in six of six A layouts and zero of six B layouts. Neither variant overlapped the reference slot. This is a property of the fixed target geometry. Do not count it as an observation of a person's hands or a preference for a layout. No participant trials were included.
