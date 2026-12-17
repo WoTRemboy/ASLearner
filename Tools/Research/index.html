@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' file:; img-src 'self' file:; script-src 'self' file:; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Maya · Practice layout study</title>
+  <link rel="stylesheet" href="study.css">
+  <script defer src="study.js"></script>
+  <script defer src="layout.js"></script>
+</head>
+<body>
+<main>
+  <div id="banner" role="status" hidden>Dry run · Synthetic session · No participant</div>
+  <section id="setup">
+    <small>KAN-86 &nbsp; / &nbsp; Practice layout study</small>
+    <h1>Two ways to show a hint</h1>
+    <p>Use one device for both trials. Ask before opening the task. After Start, resize once, check both targets and mark the spoken stop cue.</p>
+    <div class="settings">
+      <label>Device class
+        <select id="device"><option>Desktop host</option><option>Phone</option><option>Tablet host</option></select>
+      </label>
+      <label>Text size
+        <select id="scale"><option value="100">100%</option><option value="150">150%</option><option value="200">200%</option></select>
+      </label>
+      <label>Order
+        <select id="order"><option>AB</option><option>BA</option></select>
+      </label>
+    </div>
+    <button id="dry" lang="en">Dry run · synthetic data only</button>
+    <article lang="ru">
+      <h2>Два коротких задания</h2>
+      <p>Посмотрите пример и попробуйте оба варианта интерфейса. Когда ведущий попросит, остановите упражнение. Мы изучаем удобство экрана. Правильность жеста не оценивается.</p>
+      <p>Камера и микрофон выключены. В памяти вкладки останутся случайные коды, размеры экрана, время действий и отметки о перекрытиях. Ведущий увидит их после опыта. Можно прервать участие и удалить данные в любой момент.</p>
+      <label class="consent"><input type="checkbox" id="consent" autocomplete="off">Я понимаю условия и согласен участвовать добровольно.</label>
+      <button class="primary" id="begin" disabled>Открыть первое задание</button>
+    </article>
+  </section>
+  <section id="session" hidden>
+    <div id="fixture" lang="ru">
+      <header><button id="close">Закрыть</button><strong>Привет!</strong><button id="help" aria-expanded="false" aria-controls="detail">Помощь</button></header>
+      <div id="content" tabindex="0" role="region" aria-label="Пример и подсказка">
+        <h2 id="instruction" tabindex="-1">Самопроверка без оценки</h2>
+        <div id="preview"><span>Макет камеры</span><span id="target">Область рук</span></div>
+        <p id="hint" tabindex="0">Открытая ладонь поднимается к лицу и слегка покачивается. Посмотрите, как меняется расстояние между пальцами.</p>
+        <div id="sample">
+          <img id="maya" alt="Майя показывает жест «Привет!». Черновой пример." hidden>
+          <span id="still">Майя<br>«Привет!»</span>
+        </div>
+        <button id="play" aria-pressed="false">Показать пример</button>
+        <p>Черновой пример · РЖЯ</p>
+        <p id="detail" tabindex="-1" hidden></p>
+      </div>
+      <footer><button class="primary" id="action">Начать</button></footer>
+    </div>
+    <aside>
+      <small id="progress"></small>
+      <h2>Observer</h2>
+      <p>Wait for Start. Resize the fixture and inspect each target after it settles.</p>
+      <button id="resize">Resize fixture</button>
+      <fieldset id="visibility" disabled>
+        <legend>Hint overlap after resize</legend>
+        <label>Hand target <select id="hands"></select></label>
+        <label>Maya reference <select id="reference"></select></label>
+      </fieldset>
+      <p>Say <span lang="ru">«Остановите упражнение»</span> as you press the button or Shift + S.</p>
+      <button id="cue">Mark stop cue</button>
+      <button id="interrupt">Mark incomplete</button>
+    </aside>
+  </section>
+  <section id="between" lang="ru" hidden>
+    <small>01 / 02</small>
+    <h2>Первое задание завершено</h2>
+    <p>Во втором задании действия те же. Начните, когда будете готовы.</p>
+    <button class="primary" id="next">Открыть второе задание</button>
+  </section>
+  <section id="report" hidden>
+    <small id="status"></small>
+    <h1>Observer record</h1>
+    <p id="summary"></p>
+    <pre id="record" tabindex="0"></pre>
+    <p>Times are in milliseconds from instruction opening. Null means unobserved. Clear before the next participant.</p>
+  </section>
+  <button id="clear" lang="ru" hidden>Завершить и удалить данные</button>
+  <p class="notes">Maya 6 · 476-a &nbsp; / &nbsp; Simulation only &nbsp; / &nbsp; <a href="../../ASLearner/Resources/Maya/MayaCredits.txt">Slovo credits</a> · <a href="../../ASLearner/Resources/Maya/Slovo-license-ru.pdf">Licence</a></p>
+</main>
+</body>
+</html>
