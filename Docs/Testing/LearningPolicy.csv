@@ -1,0 +1,29 @@
+case,pool,state,conflict,expected_plan,expected_reasons,event,expected_effect
+cold,ABCDE,U U U U U,,ABC,first first first,,
+learner_one,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,B independent correct,first review of B in 24h
+learner_two,ABCDE,W12 W12 M-12 U U,,CDE,revisit first first,C independent miss,C last miss now
+legacy_total_only,ABCDE,U U U U U,,ABC,first first first,,
+current_course_empty,,- - - - -,,none,none,,no quiz or grade
+only_two,AB,U U - - -,,none,none,,no quiz or grade
+unrelated_miss,ABC,U U U - -,,ABC,first first first,foreign lesson error on C,ignore foreign error
+changed_revision,ABCDE,U D-2 W20 U U,,BAD,due first first,old miss on A,ignore obsolete revision
+two_errors,ABCDE,D-5 M-24 W6 M-48 U,,DBA,revisit revisit due,A correct at first due check,next review of A in 72h
+queue_rotation,ABCDE,M-48 M-24 M-12 D-3 U,,ABD,revisit revisit due,A and B miss again,C leads next batch
+all_missed,ABCDE,M-1 M-2 M-3 M-4 M-5,,EDC,revisit revisit revisit,,
+due_boundary,ABCDE,D0 D-1 D-5 U U,,CBA,due due due,A correct at three-day review,next review of A in 168h
+all_early,ABCDE,W10 W3 W6 W50 W70,,BCA,early early early,B correct early,B still due in 3h
+tie_break,ABCDE,M-5 M-5 D-2 D-2 U,,ABC,revisit revisit due,,
+option_collision,ABCDE,U U U U U,AB,ACD,first first first,,
+no_valid_triple,ABC,U U U - -,AC,none,none,,no quiz or grade
+assisted,ABCDE,U U M-8 U U,,CAB,revisit first first,C explanation then correct,C remains a miss
+cancelled,ABCDE,M-1 W3 W6 W50 W70,,ABC,revisit early early,close before commit,unchanged
+retry_save,ABCDE,U U U U U,,ABC,first first first,failed save then retry same ID then duplicate,one update only
+stale_callback,ABCDE,U U U U U,,ABC,first first first,old answer after replacement attempt,unchanged
+missing_weights,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,no model available,serve reserved BDE
+invalid_proposal,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,author proposes BDD,serve reserved BDE
+camera_skip,ABCDE,U U U U U,,ABC,first first first,separate course camera skip,no receptive or production evidence
+maintenance,ABE,W12 D0 - - W6,,BEA,due early early,B correct at seven-day review,next review of B in 168h
+variant_one_recent,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,A mode with B1 seen last,choose B2
+variant_two_recent,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,A mode with B2 seen last and B1 unseen,choose B1
+variant_authored,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,B mode proposes B1 D1 E1,serve B1 D1 E1
+variant_veto,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,C mode vetoes B1 D1 E1 for recent_repeat,serve reserved B2 D1 E1

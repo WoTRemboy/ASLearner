@@ -8,6 +8,8 @@ A beginner can study an approved sign offline, practise with the camera or skip 
 
 Jira project **KAN** tracks ownership, status, rank and sprint membership. This snapshot records the planned scope. Use the bracketed IDs to reconcile changes with Jira. The 38 planning items comprise 19 stories and 19 standalone tasks. Each story has two subtasks. Count effort at the planning item level only.
 
+The [on-device learning agents backlog](LearningAgents.md) tracks a separate pilot for understanding signs and revisiting mistakes. The [proposed teaching policy](../Requirements/LearningPolicy.md) includes worked examples and replay cases.
+
 ## First sprint proposal
 
 **Sprint 1 · Shared lesson screens** aims to demonstrate the same independently built instruction screen in theory and practice. The sprint is prepared for planning. Dates, capacity and estimates remain open.
