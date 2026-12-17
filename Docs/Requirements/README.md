@@ -38,6 +38,8 @@ On 17 December 2026 the owner added [guided phrase recognition](../Backlog/Phras
 
 Future candidates include two-way translation, open-ended continuous signing, a larger vocabulary and support for additional devices. Evaluate translation separately in each direction before defining acceptance criteria. Model training and research on learning effectiveness are distinct from everyday product operation.
 
+On 17 December 2026 the owner prioritised understanding signs and revisiting mistakes in the [on-device learning pilot](LearningPolicy.md). Evaluate independent signing separately once a valid RSL assessment is available. The proposed timing, exercises and local agent roles are tracked under [E12](../Backlog/LearningAgents.md) outside the release 1 baseline.
+
 ## Shared vocabulary
 
 - **Eligible** means the learner may start the step. A skip can grant access without granting completion.
