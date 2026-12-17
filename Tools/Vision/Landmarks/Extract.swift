@@ -30,7 +30,7 @@ struct Reference: Decodable {
         return try JSONDecoder().decode([Reference].self, from: references)
     }
 
-    func extract(from url: URL) async throws -> Timeline {
+    func extract(from url: URL, observe: ((Int, CVPixelBuffer, Sample) throws -> Void)? = nil) async throws -> Timeline {
         try Self.verify(Data(contentsOf: url), expected: sha256)
         let asset = AVURLAsset(url: url)
         let tracks = try await asset.loadTracks(withMediaType: .video)
@@ -57,7 +57,9 @@ struct Reference: Decodable {
                 let delta = CMTimeConvertScale(pts - origin, timescale: 1_000_000, method: .default)
                 guard delta.isNumeric else { throw InputError.video }
                 let signals = try detector.read(image, mirrored: false)
-                try timeline.append(Sample(timeUS: delta.value, signals: signals))
+                let sample = Sample(timeUS: delta.value, signals: signals)
+                try timeline.append(sample)
+                try observe?(timeline.samples.count - 1, image, sample)
             }
         }
         guard reader.status == .completed, timeline.samples.count == frames, frames > 0
@@ -75,7 +77,7 @@ private struct SequenceFile: Encodable {
     let timeline: Timeline
 }
 
-#if !LANDMARK_TESTS
+#if !LANDMARK_TESTS && !PARITY_PACK
 @main
 #endif
 enum Extract {

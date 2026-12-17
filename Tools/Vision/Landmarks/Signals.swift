@@ -19,7 +19,7 @@ struct Landmark: Codable, Equatable {
     }
 }
 
-struct Signals: Encodable, Equatable {
+struct Signals: Codable, Equatable {
     static let hand: [VNHumanHandPoseObservation.JointName] = [
         .wrist, .thumbCMC, .thumbMP, .thumbIP, .thumbTip,
         .indexMCP, .indexPIP, .indexDIP, .indexTip,
@@ -48,13 +48,13 @@ struct Signals: Encodable, Equatable {
     }
 }
 
-struct Sample: Encodable, Equatable {
+struct Sample: Codable, Equatable {
     let timeUS: Int64
     let signals: Signals
 }
 
 /// Keep PTS relative to the first frame. Each window indexes its samples, with nil indicating padding or a gap.
-struct Timeline: Encodable {
+struct Timeline: Codable {
     enum Failure: Error { case invalidTimestamp }
     static let step: Int64 = 40_000
     static let width = 64
