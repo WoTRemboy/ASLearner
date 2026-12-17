@@ -30,6 +30,8 @@ public struct QuizScore: Codable, Identifiable, Hashable, Sendable {
     public let date: Date
     public let correctAnswers: Int
     public let totalQuestions: Int
+    /// Absent on legacy and standalone scores. Neither implies a pending camera reward.
+    public internal(set) var course: CourseQuiz?
 
     public init(id: UUID = UUID(), date: Date, correctAnswers: Int, totalQuestions: Int) {
         self.id = id

@@ -98,3 +98,59 @@ public struct ProgressService: Sendable {
         return ids
     }
 }
+
+extension ProgressService {
+    /// Store the validated answers before practice. A passing grade can earn its own badge.
+    public func record(
+        _ submission: QuizSubmission, target: GestureType, evidence: EvidenceKind,
+        nominalXP: Int, in original: ProgressState
+    ) -> RewardTransition? {
+        guard nominalXP >= 0, !submission.id.step.rawValue.isEmpty,
+              !original.containsQuizEvent(submission.id.id) else { return nil }
+        var score = QuizScore(id: submission.id.id, date: now(), correctAnswers: submission.correct,
+                              totalQuestions: submission.total)
+        score.course = CourseQuiz(step: submission.id.step, answerTime: submission.elapsed,
+                                  target: target, requiresMotion: evidence == .motion, nominalXP: nominalXP)
+        var progress = original
+        progress.quizScores.append(score)
+        if let badge = Self.quizBadge(for: score) { progress.unlockedAchievementIDs.insert(badge) }
+        return withoutXP(progress, from: original)
+    }
+
+    /// The host supplies its active submission and exercise independently of the incoming camera callback.
+    public func record(
+        _ result: PracticeResult, for active: QuizSubmissionID, activeAttempt: ExerciseAttempt,
+        in original: ProgressState
+    ) -> RewardTransition? {
+        let attempt = result.attempt
+        guard attempt == activeAttempt, attempt.origin == .quiz(active),
+              !original.containsQuizEvent(attempt.id),
+              let index = original.quizScores.firstIndex(where: { $0.id == active.id }),
+              var quiz = original.quizScores[index].course, quiz.step == active.step,
+              quiz.target == attempt.target, quiz.requiresMotion == (attempt.requiredEvidence == .motion),
+              quiz.checks.last?.outcome != .accepted else { return nil }
+
+        var progress = original
+        switch result.outcome {
+        case .skipped:
+            quiz.append(.skipped, attemptID: attempt.id)
+            progress.quizScores[index].course = quiz
+            return withoutXP(progress, from: original)
+        case .assessed(.accepted, _):
+            guard quiz.nominalXP >= 0, !progress.xp.addingReportingOverflow(quiz.nominalXP).overflow else { return nil }
+            quiz.append(.accepted, attemptID: attempt.id)
+            progress.quizScores[index].course = quiz
+            progress.recognizedGestures.insert(quiz.target)
+            return apply(.node(quiz.step, kind: .quiz, gesture: nil, xp: quiz.nominalXP), to: progress)
+        default:
+            return nil
+        }
+    }
+
+    private func withoutXP(_ progress: ProgressState, from original: ProgressState) -> RewardTransition {
+        RewardTransition(
+            progress: progress, gainedXP: 0, didLevelUp: false, isReplay: false, streakUpdate: nil,
+            newAchievementIDs: progress.unlockedAchievementIDs.subtracting(original.unlockedAchievementIDs)
+        )
+    }
+}
