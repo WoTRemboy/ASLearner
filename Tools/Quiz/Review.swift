@@ -54,6 +54,47 @@ private enum Fixture: String, CaseIterable, DraftProviding {
 
 private enum Failure: Error { case input, mismatch(String, Fixture) }
 
+// Editorial proposals for the pinned Maya takes. Never feed them to SignReview or QuizGenerator.
+private enum ProposedCopy {
+    static let hint = "Вспомните положение рук в начале примера и проследите за движением до конца."
+    static let cues = [
+        "528-b": "Кончики пальцев обеих рук сходятся под углом. После паузы они расходятся.",
+        "553-b": "Большой и указательный пальцы опускаются к раскрытой ладони другой руки. Кисть поворачивается, и движение повторяется.",
+        "727-b": "Кисть несколько раз поворачивается. Согнутый указательный палец остаётся рядом с большим.",
+        "818-b": "Кисть заслоняет кончики пальцев другой руки, затем отходит в сторону и немного вперёд.",
+        "856-a": "Ладони поднимаются, разворачиваются и сходятся перед собой. Пальцы остаются рядом.",
+        "722-b": "Указательные пальцы сходятся над большими и остаются вытянутыми, когда руки расходятся.",
+        "548-a": "Сложенные вместе ладони раскрываются к себе. Это движение повторяется.",
+        "695-a": "Пальцы подняты и обращены к лицу. Они несколько раз проходят перед глазом.",
+        "682-b": "Верхний кулак скользит по нижней кисти туда и обратно.",
+        "509-a": "Направленный вниз указательный палец описывает небольшую дугу, замирает и сгибается при отведении руки.",
+        "555-a": "К зрителю обращена тыльная сторона кисти. Указательный палец выпрямляется вверх.",
+        "621-b": "Указательный и средний пальцы расходятся под углом. Остальные пальцы остаются согнутыми.",
+        "707-b": "Указательный и средний пальцы разведены. К ним добавляется отведённый в сторону большой палец.",
+        "737-b": "Пальцы расходятся веером. Большой палец остаётся за ладонью.",
+        "602-a": "Кисть раскрывается, все пальцы расходятся в стороны. Перед опусканием рука слегка поворачивается."
+    ]
+
+    static func cue(for sign: GestureModel, lesson: String) throws -> String {
+        guard let take = sign.clip, let cue = cues[take], cue != sign.executionDescription
+        else { throw Failure.input }
+        guard cue.contains(where: \.isLetter), hint.contains(where: \.isLetter)
+        else { throw Failure.input }
+        let words = (cue + " " + hint).lowercased().split { !$0.isLetter }
+        let stems: [String]
+        switch lesson {
+        case "rsl-beginner-home": stems = ["ключ", "откры", "закры"]
+        case "rsl-beginner-school": stems = ["книг", "страниц"]
+        case "rsl-beginner-numbers": stems = ["один", "одн", "два", "две", "двух", "три", "трёх", "четыр", "пят"]
+        default: throw Failure.input
+        }
+        guard !words.contains(where: { word in stems.contains { word.hasPrefix($0) } }),
+              !cue.contains(where: \.isNumber), !hint.contains(where: \.isNumber)
+        else { throw Failure.input }
+        return cue
+    }
+}
+
 private struct CSV {
     var rows: [[String]]
 
@@ -99,6 +140,12 @@ private struct Review {
         "Credited source", "Copy check", "Variants and ambiguity", "Reviewer notes", "Evidence reference"
     ]])
     private var audit = CSV(rows: [["Lesson", "Sign", "Fixture", "Source", "Validation", "Fallback reason"]])
+    private var proposals = CSV(rows: [[
+        "Language review", "Quiz review", "Lesson", "Sign", "Label", "Take", "Credited source",
+        "Original key", "Proposed prompt", "Neutral hint", "Proposed key", "Alternative 1",
+        "Alternative 2", "Alternative 3", "Alternative IDs", "Reviewer notes", "Evidence reference"
+    ]])
+    private var proposedTakes = Set<String>()
 
     private mutating func check(_ topic: GestureRepository.Topic, register: String) async throws {
         let signs = topic.signs
@@ -160,6 +207,19 @@ private struct Review {
                                   original, alternate, question.hint, sign.executionDescription]
                     let ids = alternatives[index].map(\.id).joined(separator: " ")
                     worksheet.rows.append(prefix + choices + [ids, sources[index], Self.copyCheck(lesson), "", "", ""])
+
+                    if !Self.copyCheck(lesson).isEmpty {
+                        guard let take = sign.clip, proposedTakes.insert(take).inserted else { throw Failure.input }
+                        let options = try ([sign] + alternatives[index]).map {
+                            try ProposedCopy.cue(for: $0, lesson: lesson)
+                        }
+                        let normalized = options.map { $0.lowercased().filter(\.isLetter) }
+                        guard Set(normalized).count == 4 else { throw Failure.input }
+                        let prompt = "Какое описание подходит к примеру «\(sign.russianName)»?"
+                        let proposal = ["Pending", "Pending", lesson, sign.id, sign.russianName, take,
+                                        sources[index], sign.executionDescription, prompt, ProposedCopy.hint]
+                        proposals.rows.append(proposal + options + [ids, "", ""])
+                    }
                 }
             }
         }
@@ -181,10 +241,14 @@ private struct Review {
         let register = try String(contentsOfFile: "Docs/Content/SlovoRegister.md", encoding: .utf8)
         var review = Review()
         for topic in topics { try await review.check(topic, register: register) }
+        guard review.proposedTakes.count == 15, review.proposedTakes == Set(ProposedCopy.cues.keys)
+        else { throw Failure.input }
         let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         try review.worksheet.write(directory.appendingPathComponent("Review.csv"))
         try review.audit.write(directory.appendingPathComponent("Fixtures.csv"))
+        try review.proposals.write(directory.appendingPathComponent("CopyProposals.csv"))
+        print("\(review.proposedTakes.count) editorial proposals pending separate review")
         print("\(review.worksheet.rows.count - 1) pending questions, \(review.audit.rows.count - 1) fixture checks")
     }
 }

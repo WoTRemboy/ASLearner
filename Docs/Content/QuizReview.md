@@ -24,6 +24,18 @@ The [script](../../Tools/Quiz/review.sh) verifies the register, credits, digest 
 3. Record the language decision and the separate quiz decision with reasons and a versioned evidence reference. Keep personal information outside the worksheet. A reviewer can request changes or reject an item. Keep rejected, disputed and incomplete items ineligible.
 4. No CSV is imported by the app. Future publication requires separate reviewed inputs and the [host checks](../Requirements/KAN-43.md#source-boundary). The live lessons remain ungraded.
 
+## Compare the 15 flagged questions in CopyProposals.csv
+
+Join each proposal to `Review.csv` by lesson, sign ID and take. Both decisions start pending. Each prompt asks about the specific example. A single neutral hint is shared by all rows. The worksheet shows the original key beside a proposed description. The three distractors use the same revised wording as their own proposed keys, in the original alternative ID order.
+
+| Lesson | Editorial change | Review focus |
+| --- | --- | --- |
+| Дома | Remove the key analogy and verbs that echo «Открыть» or «Закрыть». | Check the direction of travel, the relative positions of the hands and the sequence of actions. |
+| В школе | Remove the book and page comparison from every occurrence. | Check that the remaining description distinguishes hand shape, orientation and repetition. |
+| Счёт до пяти | Remove written answers from the options and retain observable finger positions. | Compare the thumb and finger positions across all choices. Check that no shortened cue also fits another number. |
+
+The tool checks exact take coverage, distinct choices, digits and selected Russian word stems in hints and options. Those checks cannot establish that the descriptions are equivalent or unambiguous. Verify each proposed key and its three alternatives against the pinned examples and any accepted variants. Record a separate decision with evidence. A changed cue would need a new source revision and another quiz review. The proposals remain outside the generator, the 450 fixture checks and the app.
+
 ## Read Fixtures.csv
 
 Each row identifies a question, a deterministic input, the selected source, a validation outcome and any fallback reason. The isolated tool supplies in-memory test references marked unreviewed, with only the exact cue as a test variant. It never issues a language decision or writes an approval. Empty history keeps comparisons in lesson order.
