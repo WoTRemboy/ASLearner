@@ -27,10 +27,15 @@ def variants(frames, source):
     yield "shuffled", shuffled
     for fraction, name in enumerate(("quarter", "half", "threeQuarter"), 1):
         cut = (len(frames) * fraction + 3) // 4
+        # Both window predictors trim trailing padding. A real all-masked frame
+        # is a tuple, so it remains present even if no joint was observed.
         prefix = frames[:cut]
+        while prefix and prefix[-1] is None:
+            prefix.pop()
         yield name, prefix
         if fraction == 2:
-            yield "heldHalf", prefix + [prefix[-1]] * (len(frames) - cut)
+            pivot = prefix[-1] if prefix else None
+            yield "heldHalf", prefix + [pivot] * (len(frames) - len(prefix))
 
 
 def fit(training, baseline):

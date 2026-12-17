@@ -55,6 +55,23 @@ class MotionTests(unittest.TestCase):
         self.assertEqual(v["heldHalf"][33:], [a[32]] * 32)
         self.assertEqual(_timeline([a[:64], a[64:] + [None] * 63]), a)
 
+    def test_cut_ending_in_grid_gap_matches_both_window_predictors(self):
+        from metrics import _windows
+        import temporal
+        for n, missing, name in ((56, 41, "threeQuarter"), (55, 27, "half")):
+            frames = _timeline(line(count=n))
+            frames[missing] = None
+            cases = dict(experiment.variants(frames, "test"))
+            clip = cases[name]
+            self.assertEqual(len(clip), missing)
+            evidence = decision.inspect(self.model["baseline"], self.model["classifier"],
+                                        self.model["detector"], clip)
+            windows = _windows(frames[:missing + 1])
+            self.assertEqual(evidence.baseline, temporal.predict(self.model["baseline"], windows))
+            self.assertEqual(decide(evidence, .5), predict(self.model, windows))
+            frames[missing] = (None,) * 59
+            self.assertEqual(len(dict(experiment.variants(frames, "test"))[name]), missing + 1)
+
     def test_train_and_test_cannot_be_scored_as_tuning(self):
         a, seq = self.pairs[0]
         for part in ("test", "train"):
