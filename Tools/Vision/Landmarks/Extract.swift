@@ -77,7 +77,7 @@ private struct SequenceFile: Encodable {
     let timeline: Timeline
 }
 
-#if !LANDMARK_TESTS && !PARITY_PACK
+#if !LANDMARK_TESTS && !PARITY_PACK && !DEVELOPMENT_PACK
 @main
 #endif
 enum Extract {
