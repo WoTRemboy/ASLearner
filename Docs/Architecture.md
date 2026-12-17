@@ -6,6 +6,43 @@
 
 The [requirements baseline](Requirements/README.md) defines the Russian Sign Language training scope. Start with [the migration plan](MigrationPlan.md) for the first change and its acceptance criteria.
 
+## On-device learning architecture for E12
+
+[Implementation backlog](Backlog/LearningAgents.md#implementation-tasks) · [Target graph and rollout](MigrationPlan.md#on-device-learning-migration) · [Learner evidence](Requirements/LearnerEvidence.md) · [Batch contract](Requirements/ExerciseGeneration.md)
+
+**Target design, 17 December 2026.** The first pilot helps a learner understand an unlabelled sign and revisit earlier mistakes. Three new SwiftPM libraries will separate coordination, reviewed teaching material and learning decisions. Each has its own product, target and tests inside ASLearnerKit. The checked [production graph](#production-build-graph) remains the baseline until each target ships. The proposed graph has nine libraries and 17 direct dependencies including the app. These are in-process roles on the phone. The Codex teams that develop and review the software are separate.
+
+### Module boundaries
+
+| Planned library | Direct first-party imports | Owns | Must stay outside |
+| --- | --- | --- | --- |
+| AgentCore | None | Typed `Agent`, immutable `AgentContext`, `AgentMessage`, one `AgentOrchestrator` per active batch and `InferenceBudget`. Correlate replies, limit admission and reject obsolete work. | RSL content, SwiftUI, model vendors, grading, storage and networking. |
+| KnowledgeBase | LearningDomain | `RSLKnowledge`, `LessonKnowledge`, `ExerciseTemplates`, `ApprovedVariants` and `DistractorRules`. Validate host-supplied versioned descriptors and return eligible teaching combinations. | Mutable learner history, media loading, language approval decisions and evaluation probes. |
+| LearningIntelligence | AgentCore, KnowledgeBase, LearningDomain | Six roles, a host-facing planning interface and an injected local proposal provider. Coordinate validation and return one plan or a recoverable exit. | Persistence, SwiftUI, camera control, native model handles and reward mutations. |
+
+The app adds just one direct import, LearningIntelligence. Keep its public signatures in LearningIntelligence and LearningDomain types. Neither AgentCore nor KnowledgeBase types should escape through that interface. Existing library dependencies remain unchanged. In particular, LearningProgress and LearningFeature never import the planner. The host passes immutable values between them.
+
+### Who owns each decision
+
+| Owner | Input and permitted output |
+| --- | --- |
+| LearningProgress and LearningDomain | `LearnerProfile` contains revision-specific `SkillEvidence` and `ReviewSchedule` in LearningProgress. A pure reducer updates these values. LearningDomain defines the read-only projection, attempt and outcome values passed by the host. |
+| LearningAnalyst | Classify the projected evidence for one completed lesson at the frozen start time. Supply local reasons and variant recency ranks. An old total alone gives no item history. |
+| CurriculumPlanner | Choose the first valid ordered triple and a complete control plan. Freeze the approved prompt and option draw and eligible clip tuples before any model call. |
+| ExerciseGenerator | Request at most one author proposal. Only per-batch aliases, reasons and coarse recency cross the inference boundary. |
+| ExerciseReviewer | Optionally check the validated pick in a separate context of the same local model. Accept or veto a supported recent repeat. No rewriting or independent language approval. |
+| ExerciseValidator | In Swift check the entire tuple before review and release, including exact revisions, answer validity and joint eligibility. Verify the veto. Use the complete valid control on model failure. A stale attempt releases nothing. |
+| MayaTutor | Return neutral playback references before the first choice. After lock return the reviewed answer, explanation and recurrence reason. Defer cross-sign feedback to the summary. LearningFeature renders the interaction. |
+
+### One attempt from start to save
+
+1. The app verifies the selected lesson, freezes the profile epoch, base sequence and pool revision, and supplies teaching descriptors and a minimal evidence projection. Only a qualified reviewer may confer RSL approval. The [candidate register](Content/ReceptiveCandidates.csv) currently supplies no approved teaching material. No valid triple means study, retry or exit, with no inference or grade.
+2. The planner reserves three signs. The host alone creates a fresh attempt-local map between aliases and catalogue identities. The app injects a bounded provider through [AppContainer](../ASLearner/Core/AppContainer.swift). Its private adapter resolves model picks and passes candidates for Swift validation. The provider cannot retrieve the learner profile, keys, media or stable identifiers from a model request.
+3. AgentCore admits optional work against one monotonic deadline. Mode A uses rules, B allows a single proposal and C allows a proposal followed by a veto check. Missing weights, a busy runtime or just one valid tuple bypass inference. Keep native execution busy while a cancelled call drains on the [serial runtime](../ASLearner/Services/LocalLLM/LlamaCppRuntime.swift). Drop late replies. A cancelled or superseded session, revoked approval or reset invalidates even the control.
+4. The host releases at most one validated plan and binds the actual presented variants. LearningFeature locks each first response. Recheck the active token and catalogue before display and commit. A complete batch can update the local evidence through one atomic [host snapshot](../ASLearner/Services/Gamification/ProgressStore.swift) write. An assisted item keeps its row unchanged. No tutor role can write progress, activate the camera, call a remote service or change a course reward.
+
+Keep the existing [QuizGeneration](Testing/KAN-19.md) library and [graded host](../ASLearner/Features/Quiz/QuizAttemptHost.swift) on the course route. The optional pilot must bypass the [per-question adapter](../ASLearner/Services/QuizGeneration/AdaptiveQuizGenerationService.swift), which uses movement descriptions and different model inputs. Share the native runtime under bounded admission, with separate contexts and no raw prompts, answers or completions in the pilot record or logs.
+
 ## Why start with instruction screens?
 
 The industrial placement report, *Adaptive Interface and Information Screens for Yandex Disk on iOS*, describes a reusable screen that receives content from its host and returns a user choice. The host decides when to present the screen and what the choice means. Sections 4.1–4.5 and Figure 6 describe that boundary. Section 7 and Figure 15 apply the idea to the first sign practice exercise.

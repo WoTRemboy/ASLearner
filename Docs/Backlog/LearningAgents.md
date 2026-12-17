@@ -4,6 +4,14 @@
 
 The product owner prioritised sign comprehension and revisiting mistakes on 17 December 2026. The first question is whether a learner can choose a sign's meaning later, including on a different reviewed example. The second is whether extra model calls improve that outcome enough to justify their cost. Start with a deterministic control that works without weights. Independent production belongs to a separate assessment.
 
+## Design for the pilot
+
+- [Exercise catalogue and review gates](../Requirements/ExerciseDesign.md) and [five provisional candidates](../Content/ReceptiveCandidates.csv) for KAN-117.
+- [Per-skill evidence and storage](../Requirements/LearnerEvidence.md) and [worked session traces](../Testing/LearnerSessions.csv) for KAN-118.
+- [Local batch and veto examples](../Requirements/ExerciseGeneration.md) for KAN-119.
+
+These proposals cover content preparation and implementation design. Human review, runtime tests and learner evaluation remain open.
+
 ## Delivery plan
 
 These are additional discovery and implementation items. The first release Must counts and current sprint remain unchanged. Jira tracks live status and priorities under `learning-agents` and `rsl-ml`. Dependencies apply to delivery. Synthetic preparation can begin earlier.
@@ -13,8 +21,8 @@ These are additional discovery and implementation items. The first release Must 
 | [LA-01 · KAN-115](https://tverpokhdeb.atlassian.net/browse/KAN-115) | Evidence for each sign and skill | Product and Research | None |
 | [LA-02 · KAN-116](https://tverpokhdeb.atlassian.net/browse/KAN-116) | Selection and scheduling cases | Product and QA | LA-01 |
 | [LA-03 · KAN-117](https://tverpokhdeb.atlassian.net/browse/KAN-117) | Reviewed clips, alternatives and held-out examples | Product, Art and RSL reviewer | LA-01 |
-| [LA-04 · KAN-118](https://tverpokhdeb.atlassian.net/browse/KAN-118) | Local per-skill evidence and restoration | iOS and Architecture | LA-01, [KAN-66](https://tverpokhdeb.atlassian.net/browse/KAN-66) |
-| [LA-05 · KAN-119](https://tverpokhdeb.atlassian.net/browse/KAN-119) | Bounded local roles and three planning modes | Models and iOS | LA-02 |
+| [LA-04 · KAN-118](https://tverpokhdeb.atlassian.net/browse/KAN-118) | Per-skill projection, snapshot migration and restoration | iOS and Architecture | LA-01, [KAN-66](https://tverpokhdeb.atlassian.net/browse/KAN-66) |
+| [LA-05 · KAN-119](https://tverpokhdeb.atlassian.net/browse/KAN-119) | Integrated acceptance of six roles and three planning modes | Models and iOS | LA-02, LA-27 |
 | [LA-06 · KAN-120](https://tverpokhdeb.atlassian.net/browse/KAN-120) | Adversarial replay and safety checks | Independent QA | LA-05 |
 | [LA-07 · KAN-121](https://tverpokhdeb.atlassian.net/browse/KAN-121) | Cost and quality comparison on iPhone | Models and QA | LA-06 |
 | [LA-08 · KAN-122](https://tverpokhdeb.atlassian.net/browse/KAN-122) | Optional review with Maya | UX, iOS and QA | LA-03, LA-04, LA-06, LA-07, [KAN-44](https://tverpokhdeb.atlassian.net/browse/KAN-44) |
@@ -22,19 +30,47 @@ These are additional discovery and implementation items. The first release Must 
 
 The first two deliverables are design work. [KAN-58](https://tverpokhdeb.atlassian.net/browse/KAN-58) owns general mistake review. LA-04 extends it with comparable skill evidence. Language approval and ambiguity review stay with [KAN-23](https://tverpokhdeb.atlassian.net/browse/KAN-23), [KAN-54](https://tverpokhdeb.atlassian.net/browse/KAN-54) and a qualified reviewer. LA-03 adds the receptive format and transfer bank. Keep [isolated signing](https://tverpokhdeb.atlassian.net/browse/KAN-98) and [phrases](Phrases.md) independent. Neither is a prerequisite for visual comprehension.
 
+## Implementation tasks
+
+All 18 technical tasks sit directly under [KAN-114](https://tverpokhdeb.atlassian.net/browse/KAN-114). The table records planned priorities and **direct** prerequisites. Each dependency is a Jira Blocks link from the prerequisite to its consumer. Follow the [module boundaries](../Architecture.md#on-device-learning-architecture-for-e12) and [migration checkpoints](../MigrationPlan.md#on-device-learning-migration) when preparing changes.
+
+| Task | Deliverable | Priority | Depends on |
+| --- | --- | --- | --- |
+| [LA-10 · KAN-124](https://tverpokhdeb.atlassian.net/browse/KAN-124) | Add the AgentCore SwiftPM library and isolated tests | High | None |
+| [LA-11 · KAN-125](https://tverpokhdeb.atlassian.net/browse/KAN-125) | Define Agent, AgentContext and typed AgentMessage contracts | High | LA-10 |
+| [LA-12 · KAN-126](https://tverpokhdeb.atlassian.net/browse/KAN-126) | Coordinate one active batch with AgentOrchestrator | High | LA-11 |
+| [LA-13 · KAN-127](https://tverpokhdeb.atlassian.net/browse/KAN-127) | Bound inference admission, time and memory with InferenceBudget | High | LA-11 |
+| [LA-14 · KAN-128](https://tverpokhdeb.atlassian.net/browse/KAN-128) | Add the KnowledgeBase SwiftPM library and catalogue boundary | High | None |
+| [LA-15 · KAN-129](https://tverpokhdeb.atlassian.net/browse/KAN-129) | Index reviewed RSLKnowledge and LessonKnowledge by revision | High | LA-14 |
+| [LA-16 · KAN-130](https://tverpokhdeb.atlassian.net/browse/KAN-130) | Validate ExerciseTemplates, ApprovedVariants and DistractorRules | High | LA-15 |
+| [LA-17 · KAN-131](https://tverpokhdeb.atlassian.net/browse/KAN-131) | Add LearningIntelligence and its host-facing interface | High | LA-11, LA-14 |
+| [LA-18 · KAN-132](https://tverpokhdeb.atlassian.net/browse/KAN-132) | Project sign and skill evidence with LearningAnalyst | High | LA-17, LA-01 |
+| [LA-19 · KAN-133](https://tverpokhdeb.atlassian.net/browse/KAN-133) | Reserve the next three eligible signs with CurriculumPlanner | High | LA-18, LA-16, LA-02 |
+| [LA-20 · KAN-134](https://tverpokhdeb.atlassian.net/browse/KAN-134) | Constrain ExerciseGenerator to one teaching clip proposal | Medium | LA-17 |
+| [LA-21 · KAN-135](https://tverpokhdeb.atlassian.net/browse/KAN-135) | Restrict ExerciseReviewer to a supported veto | Medium | LA-20 |
+| [LA-22 · KAN-136](https://tverpokhdeb.atlassian.net/browse/KAN-136) | Enforce complete plan validity in ExerciseValidator | High | LA-19, LA-20 |
+| [LA-23 · KAN-137](https://tverpokhdeb.atlassian.net/browse/KAN-137) | Produce reviewed feedback references with MayaTutor | Medium | LA-17, LA-15 |
+| [LA-24 · KAN-138](https://tverpokhdeb.atlassian.net/browse/KAN-138) | Connect a bounded local llama.cpp provider in the app | Medium | LA-13, LA-17 |
+| [LA-25 · KAN-139](https://tverpokhdeb.atlassian.net/browse/KAN-139) | Route typed messages across the six learning roles | High | LA-12, LA-19, LA-21, LA-22, LA-23 |
+| [LA-26 · KAN-140](https://tverpokhdeb.atlassian.net/browse/KAN-140) | Implement comparable local planning modes A, B and C | Medium | LA-24, LA-25 |
+| [LA-27 · KAN-141](https://tverpokhdeb.atlassian.net/browse/KAN-141) | Exercise the integrated learning pipeline with synthetic sessions | High | LA-26 |
+
+**Parallel work.** Begin AgentCore and KnowledgeBase independently. KAN-66 can prepare the separate storage track for KAN-118. Only one change at a time should update the shared manifest and graph checks. Use test doubles to keep the planner independent of both learner data and unapproved content. LA-27 supplies integration evidence to LA-05. LA-06 owns the subsequent independent challenge. LA-08 brings together approved material, durable storage and the optional learner interface.
+
 ## Who decides what
 
-This is a proposed division of responsibilities inside the app. No new build target, model installation or autonomous background service is required for the design. The [current generator](../../Packages/ASLearnerKit/Sources/QuizGeneration/QuizGenerator.swift) requests a draft per item. The pilot needs a batch proposal behind that boundary.
+The planned AgentCore library coordinates six LearningIntelligence roles. KnowledgeBase limits the eligible material. The host keeps the [current generator](../../Packages/ASLearnerKit/Sources/QuizGeneration/QuizGenerator.swift) for graded questions. The separate pilot can assemble a batch without installing weights.
 
 | Role | Decision and permitted output |
 | --- | --- |
-| Orchestrator, Swift | Freeze the completed lesson, content versions, current attempt and cutoff. Release one validated plan or a recoverable exit. Invalidate work on cancellation. |
-| Learning analyst, Swift | Supply only batch-local slot and variant aliases, reason codes and coarse exposure ranks. Remap aliases per batch. Keep stable IDs, times, raw answers, video and learner history outside prompts. |
-| Planner, Swift | Reserve the three signs and their priority order. Supply one canonical plan and only approved alternatives for each slot. |
-| Author, optional local model | Propose a reviewed variant per slot. For example choose a different reviewed teaching clip for the same meaning on a delayed review. Held-out evaluation clips are never available. |
-| Reviewer, optional second call | Flag repeated examples or an unsuitable combination with a fixed reason code. May veto only. A second pass by the same model provides no independent language approval. |
-| Independent validator, Swift | Resolve IDs against the frozen pool. Check slot identity, revisions, uniqueness, eligibility, one correct key, current attempt and deadline. A model cannot override a failure. |
-| Maya, presentation | Show the selected clip and, after the first choice, the approved explanation. Explain recurrence using the reason code. Keep release decisions, rewards and camera control outside these roles. |
+| Host app | Freeze lesson, pool revision and evidence at start. Map fresh batch aliases to stable IDs privately. Bind the released plan and commit eligible evidence once. |
+| AgentOrchestrator, Swift | Correlate typed messages with the active token. Enforce the cutoff, release one validated plan or a recoverable exit and invalidate cancelled work. |
+| LearningAnalyst, Swift | Project reason codes and coarse exposure ranks from revision-specific evidence. Keep stable IDs, times, raw answers, video and learner history outside prompts. |
+| CurriculumPlanner, Swift | Reserve the three signs and their priority order. Supply one canonical plan and only approved alternatives for each slot. |
+| ExerciseGenerator, optional local author | Propose a reviewed variant per slot. For example choose a different reviewed teaching clip for the same meaning on a delayed review. Held-out evaluation clips are never available. |
+| ExerciseReviewer, optional second call | Accept the proposal or veto a recent repeat with a feasible replacement. A second pass by the same model provides no independent language approval. |
+| ExerciseValidator, Swift | Check the host-resolved IDs against the frozen pool. Check slot identity, revisions, uniqueness, eligibility, one correct key, current attempt and deadline. A model cannot override a failure. |
+| MayaTutor, Swift | Return neutral playback references and, after the first choice, the approved explanation for LearningFeature to render. Explain recurrence using the reason code. Keep release decisions, rewards and camera control outside these roles. |
 
 ## A falsifiable comparison
 
