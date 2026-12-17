@@ -1,7 +1,9 @@
 import Foundation
 
 /// A separate, development-only executable. The reference and phone CLIs keep their original pins.
+#if !HOLDOUT
 @main
+#endif
 enum Development {
     // Canonical KAN-99 assignment including source hashes, signer groups and course labels.
     static let cohortSHA = "4ed2b9617cef90a4b1b04444f4da7f578bb64178715493fdbcca50a185c74590"
