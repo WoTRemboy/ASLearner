@@ -210,9 +210,17 @@ def paired(old, new, original, replacement):
     return delta
 
 
+def stable(labels):
+    """Require three consecutive predictions of the same ID for a diagnostic control."""
+    if len(labels) < 3 or labels[-1] in REJECTIONS:
+        return None
+    return labels[-1] if labels[-1] == labels[-2] == labels[-3] else None
+
+
 def scan_restart(reference, detector, tuning, original, replacement, supported):
     """Count sources emitting an ID at any observed tick after the pause through 75%."""
-    flags = {"original": [], "plain": [], "candidate": []}
+    flags = {"original": [], "plain": [], "candidate": [], "stable": []}
+    endings = {"positive": [], "resumed": []}
     observations = 0
     for row, frames in tuning:
         check(row.part == "tuning")
@@ -221,20 +229,35 @@ def scan_restart(reference, detector, tuning, original, replacement, supported):
         middle = (len(frames) + 1) // 2
         end = (3 * len(frames) + 3) // 4
         # The inserted pose depends only on the midpoint. No suffix is sent to a predictor.
-        paused = dict(probes(frames))["pause" + str(PAUSE)]
+        clips = dict(probes(frames))
+        paused = clips["pause" + str(PAUSE)]
+        labels = []
         emitted = {key: False for key in flags}
         for stop in range(middle + 1, end + 1):
             if frames[stop - 1] is None:
+                labels.clear()
                 continue
             sample = paused + frames[middle:stop]
             pair = evidence(reference, detector, sample)
             observations += 1
             emitted["original"] |= original(pair[0]) not in REJECTIONS
             emitted["plain"] |= replacement(pair[1]) not in REJECTIONS
-            emitted["candidate"] |= supported(pair) not in REJECTIONS
+            labels.append(supported(pair))
+            emitted["candidate"] |= labels[-1] not in REJECTIONS
+            emitted["stable"] |= stable(labels) is not None
         for name in flags:
             flags[name].append(emitted[name])
+        for key, clip in (("positive", frames), ("resumed", clips["resumed"])):
+            last = [supported(evidence(reference, detector, clip[:n])) if clip[n - 1] is not None else None
+                    for n in range(max(1, len(clip) - 2), len(clip) + 1)]
+            endings[key].append((row.label, stable(last)))
+
+    def final_counts(cases):
+        return dict(target=sum(label == choice for label, choice in cases),
+                    wrong=sum(choice is not None and label != choice for label, choice in cases))
+
     return dict(total=len(flags["candidate"]), observations=observations,
+                stableEnds={k: final_counts(v) for k, v in endings.items()},
                 changes=changes(flags["original"], flags["candidate"]),
                 **{name: sum(values) for name, values in flags.items()})
 

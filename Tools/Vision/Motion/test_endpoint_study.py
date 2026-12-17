@@ -114,11 +114,19 @@ class EndpointStudyTests(unittest.TestCase):
             result = study.scan_restart(None, None, [(row, frames)], lambda e: decide(e, .5),
                                         lambda e: decide(e, .5), lambda pair: decide(pair[1], .5))
         self.assertEqual(result, dict(total=1, observations=9, original=1, plain=0,
-                                      candidate=0, changes=dict(gained=0, lost=1)))
+                                      candidate=0, stable=0, changes=dict(gained=0, lost=1),
+                                      stableEnds={k: dict(target=0, wrong=0) for k in ("positive", "resumed")}))
         self.assertEqual(seen.call_args_list[0].args[2], frames[:20] + [frames[19]] * 8 + frames[20:21])
-        self.assertEqual(seen.call_args_list[-1].args[2], frames[:20] + [frames[19]] * 8 + frames[20:30])
+        self.assertEqual(seen.call_args_list[8].args[2], frames[:20] + [frames[19]] * 8 + frames[20:30])
         with self.assertRaises(ValueError):
             study.scan_restart(None, None, [(row._replace(part="test"), frames)], None, None, None)
+
+    def test_stability_needs_three_adjacent_identical_ids(self):
+        for gap in (None, INCOMPLETE, UNKNOWN, INSUFFICIENT, "901"):
+            self.assertIsNone(study.stable(["516", gap, "516"]))
+        self.assertIsNone(study.stable([UNKNOWN] * 3))
+        self.assertIsNone(study.stable(["516"] * 2))
+        self.assertEqual(study.stable(["901"] + ["516"] * 3), "516")
 
     def test_wrong_early_calls_and_swapped_sources_do_not_cancel(self):
         def pair(guess):
