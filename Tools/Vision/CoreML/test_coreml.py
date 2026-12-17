@@ -57,6 +57,40 @@ class PolicyTests(unittest.TestCase):
             ranks = core.ranks(cuts, np.full(65, x))
             self.assertEqual(model.predict({"ranks": ranks})["value"], expected)
 
+    def test_independent_policy_check(self):
+        reference = dict(threshold=.43, minimumTicks=21)
+        model = dict(threshold=.55, resumeFloor=.45)
+        parity.check_policy(reference, model)
+        for item in (reference, model):
+            for field in item:
+                with unittest.mock.patch.dict(item, {field: 0}), self.assertRaises(ValueError):
+                    parity.check_policy(reference, model)
+
+    def test_exact_identity_tie_preserves_previous_trace_without_accepting(self):
+        frames = [[(.1 + .01 * t, .5)] * 59 for t in range(24)]
+        cfg = dict(center=np.zeros(19), spread=np.ones(19), thresholds=dict(
+            background_ratio=1.5, maximum_roughness=.08, minimum_margin=0.))
+        api = core.Predictor(cfg, Mock(), Mock())
+        api.net.predict.return_value = dict(costs=np.ones((317, 1)), identities=np.ones((1, 50)),
+                                            previous=np.array([[.75]]))
+        patch = unittest.mock.patch.object
+        with patch(core, "embedding", return_value=np.zeros((1, 1000))), \
+                patch(core, "rank", return_value=("A", .5, .01, 2.)), \
+                patch(core.endpoint, "_features", return_value=np.zeros(65)), \
+                patch(core.endpoint, "resumed", return_value=True):
+            evidence = api.inspect(frames).evidence
+        previous = decision.Evidence("A", temporal.UNKNOWN, .75, len(frames))
+        self.assertEqual(evidence, (previous, previous, True))
+        self.assertEqual(core.classify(evidence), temporal.UNKNOWN)
+        api.trees.predict.assert_not_called()
+
+    def test_missing_numeric_comparisons_block_parity(self):
+        counts = dict(costs=507517, identity=80050, v3=1088, v4=1088)
+        parity.check_coverage(counts)
+        for field in counts:
+            with self.assertRaises(ValueError):
+                parity.check_coverage(dict(counts, **{field: counts[field] - 1}))
+
     def test_exact_score_tolerance(self):
         from collections import Counter
         stats = {k: Counter() for k in ("count", "maxAbsolute", "outside")}
@@ -85,6 +119,31 @@ class PolicyTests(unittest.TestCase):
 
 
 class BundleTests(unittest.TestCase):
+    def test_incompatible_types_fail_before_inference(self):
+        array = core.ct.proto.FeatureTypes_pb2.ArrayFeatureType
+        features = core.ct.proto.Model_pb2.Model()
+        features.neuralNetwork.SetInParent()
+        for collection, shapes in ((features.description.input, core.INPUTS),
+                                   (features.description.output, core.OUTPUTS)):
+            for name, shape in shapes.items():
+                item = collection.add(name=name)
+                item.type.multiArrayType.shape.extend(shape)
+                item.type.multiArrayType.dataType = array.FLOAT32
+        tree, _ = core.ending({"trees": [[0, .5, 1., -2.]]})
+        patch = unittest.mock.patch.object
+        with patch(core, "verify") as verify, patch(core.ct.models, "MLModel") as compile_model:
+            def invoke():
+                verify.return_value = ([spec.SerializeToString() for spec in (features, tree)], {})
+                return core.available(None, None)
+            self.assertIsNotNone(invoke())
+            compile_model.reset_mock()
+            features.description.input[0].type.multiArrayType.dataType = array.DOUBLE
+            self.assertIsNone(invoke())
+            features.description.input[0].type.multiArrayType.dataType = array.FLOAT32
+            tree.description.output[0].type.int64Type.SetInParent()
+            self.assertIsNone(invoke())
+            compile_model.assert_not_called()
+
     def test_corrupt_missing_and_incompatible(self):
         with tempfile.TemporaryDirectory() as path:
             base = Path(path).resolve()

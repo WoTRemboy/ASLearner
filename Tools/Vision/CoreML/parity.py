@@ -44,9 +44,15 @@ def compare_numbers(metrics, key, reference, observed):
     metrics["outside"][key] += int((error > TOLERANCE).sum())
 
 
-def decisions(pair):
+def check_policy(reference, model):
+    check(reference["minimumTicks"] == CONTRACT["minimum"])
+    check(reference["threshold"] == CONTRACT["previous"])
+    check(model["threshold"] == CONTRACT["full"])
+    check(model["resumeFloor"] == CONTRACT["resume"])
+
+
+def decisions(pair, label):
     previous, current, resumed = pair
-    label = classify(pair)
     passed = decision.decide(previous, CONTRACT["previous"], CONTRACT["minimum"]) not in decision.REJECTIONS
     return dict(admission=previous.baseline, identity=current.identity, resumed=resumed,
                 previous=passed, useLowerCutoff=passed and resumed,
@@ -55,7 +61,13 @@ def decisions(pair):
                 final=label, rejection=label in decision.REJECTIONS)
 
 
+def check_coverage(counts):
+    # This suite is fixed to one source revision and one development cohort.
+    check(dict(counts) == dict(costs=507517, identity=80050, v3=1088, v4=1088))
+
+
 def compare(reference, model, predictor, tuning):
+    check_policy(reference, model)
     groups = defaultdict(Counter)
     metrics = {key: Counter() for key in ("count", "maxAbsolute", "outside", "changes")}
     bank = [p for _, rows in core.prototypes(reference["baseline"]) for p in rows]
@@ -64,7 +76,10 @@ def compare(reference, model, predictor, tuning):
         row["count"] += 1
         expected = prior.evidence(reference, model["detector"], frames)
         observed = predictor.inspect(frames)
-        old, new = decisions(expected), decisions(observed.evidence)
+        original = prior.guarded(expected, model["threshold"], model["resumeFloor"],
+                                 reference["threshold"], reference["minimumTicks"])
+        old = decisions(expected, original)
+        new = decisions(observed.evidence, classify(observed.evidence))
         for key in old:
             metrics["changes"][key] += int(old[key] != new[key])
         row["differentFinal"] += int(old["final"] != new["final"])
@@ -73,8 +88,11 @@ def compare(reference, model, predictor, tuning):
                 row[side + "_" + result["final"]] += 1
             else:
                 row[side + "_emitted"] += 1
+        desc = temporal._descriptor(frames)
+        has_motion = desc is not None and desc[1] > 1e-6 and desc[2] != 0
+        check((observed.costs is not None) == has_motion)
+        check(has_motion or observed.scores is None)
         if observed.costs is not None:
-            desc = temporal._descriptor(frames)
             vec = desc[0]
             source = temporal._score(reference["baseline"]["prototypes"], desc)
             native = core.rank(predictor.cfg, observed.costs, desc[2])
@@ -101,7 +119,7 @@ def compare(reference, model, predictor, tuning):
                                               "sevenEighths", "terminalLoss")}
     expected_groups.update(absent=2, background=50, ticks20=126, ticks21=126, ticks22=123)
     check({k: row["count"] for k, row in groups.items()} == expected_groups)
-    check(set(metrics["count"]) == {"costs", "identity", "v3", "v4"})
+    check_coverage(metrics["count"])
     metrics["groups"] = groups
     metrics["pass"] = not any(metrics["changes"].values()) and not any(metrics["outside"].values())
     return metrics

@@ -197,6 +197,13 @@ def verify(folder, trusted_sha):
     return data, cfg
 
 
+def check_arrays(items, shapes, dtype):
+    check(len(items) == len(shapes))
+    check({f.name: tuple(f.type.multiArrayType.shape) for f in items} == shapes)
+    check(all(f.type.WhichOneof("Type") == "multiArrayType" and f.type.multiArrayType.dataType == dtype
+              for f in items))
+
+
 def load(folder, trusted_sha):
     toolchain()
     payloads, cfg = verify(folder, trusted_sha)
@@ -204,10 +211,12 @@ def load(folder, trusted_sha):
     specs = [ct.proto.Model_pb2.Model.FromString(b) for b in payloads]
     check(specs[0].WhichOneof("Type") == "neuralNetwork")
     check(specs[1].WhichOneof("Type") == "treeEnsembleRegressor")
-    for items, shapes in [(specs[0].description.input, INPUTS), (specs[0].description.output, OUTPUTS),
-                          (specs[1].description.input, {"ranks": (65,)})]:
-        check({f.name: tuple(f.type.multiArrayType.shape) for f in items} == shapes)
-    check(len(specs[1].description.output) == 1 and specs[1].description.output[0].name == "value")
+    array = ct.proto.FeatureTypes_pb2.ArrayFeatureType
+    check_arrays(specs[0].description.input, INPUTS, array.FLOAT32)
+    check_arrays(specs[0].description.output, OUTPUTS, array.FLOAT32)
+    check_arrays(specs[1].description.input, {"ranks": (65,)}, array.DOUBLE)
+    output = specs[1].description.output
+    check(len(output) == 1 and output[0].name == "value" and output[0].type.WhichOneof("Type") == "doubleType")
     return Predictor(cfg, *(ct.models.MLModel(s, compute_units=ct.ComputeUnit.CPU_ONLY) for s in specs))
 
 
@@ -306,10 +315,14 @@ class Predictor:
         old = decision.Evidence(label, identity, None, len(frames))
         current = old
         resumed = False
-        if identity not in decision.REJECTIONS and row is not None:
+        if label not in decision.REJECTIONS and scores is not None and row is not None:
             old = old._replace(ending=out["previous"].item())
-            logit = self.trees.predict({"ranks": ranks(self.cfg["cuts"], row)})["value"]
-            check(np.isfinite(logit))
-            current = old._replace(ending=float(completion._sigmoid(logit)))
+            # On a tied identity the reference keeps the v3 trace, skips
+            # v4 inference and still rejects the attempt.
+            current = old
+            if identity not in decision.REJECTIONS:
+                logit = self.trees.predict({"ranks": ranks(self.cfg["cuts"], row)})["value"]
+                check(np.isfinite(logit))
+                current = old._replace(ending=float(completion._sigmoid(logit)))
             resumed = endpoint.resumed(seq)
         return Trace((old, current, resumed), costs, scores)
