@@ -1,0 +1,21 @@
+scenario,action,id,start_h,answer_h,plan,choices,seq,after
+review,commit,s1,0,0,ABC,+x+,1,24@24 M 24@24 U U
+review,fail,s2,12,12,BDE,++h,1,24@24 M 24@24 U U
+review,retry,s2,12,12,BDE,++h,2,24@24 24@36 24@24 24@36 U
+review,duplicate,s2,12,12,BDE,++h,2,24@24 24@36 24@24 24@36 U
+review,commit,s3,24,24,ACE,+++,3,72@96 24@36 72@96 24@36 24@48
+review,commit,s4,35,37,BDE,+++,4,72@96 24@36 72@96 24@36 24@48
+review,commit,s5,38,38,BDE,+xh,5,72@96 72@110 72@96 M 24@48
+review,commit,s6,96,96,DEA,h++,6,168@264 72@110 72@96 M 72@168
+review,stale,s2,12,12,BDE,++h,6,168@264 72@110 72@96 M 72@168
+review,commit,s7,97,97,DCB,+++,7,168@264 72@110 168@265 24@121 72@168
+review,retireB,,,,,,7,168@264 U 168@265 24@121 72@168
+review,commit,s8,110,110,BDE,hhh,8,168@264 U 168@265 24@121 72@168
+review,reset,,,,,,0,U U U U U
+review,stale,s1,0,0,ABC,+x+,0,U U U U U
+rotation,commit,t1,0,0,ABC,xxx,1,M M M U U
+rotation,commit,t2,1,1,ABD,xxx,2,M M M M U
+rotation,commit,t3,2,2,CAE,xxx,3,M M M M M
+rotation,commit,t4,3,3,BDA,++x,4,M 24@27 M 24@27 M
+rotation,commit,t5,4,4,CEB,+hx,5,M M 24@28 24@27 M
+rotation,cancel,t6,5,5,EAD,+,5,M M 24@28 24@27 M

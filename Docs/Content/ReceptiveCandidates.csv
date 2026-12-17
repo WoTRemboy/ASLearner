@@ -1,0 +1,6 @@
+family,lesson_id,sign_id,study_take,label,options_1,options_2,options_3,options_4,review_revision,unlabelled_clip,variants,explanation,rights,rsl_decision,probe,eligible
+A,rsl-beginner-family,slovo-516,516-b,Семья,ABCE,ACDE,ABDE,ABCD,draft1,missing,unknown,missing,pending,pending,missing,no
+B,rsl-beginner-family,slovo-901,901-a,Мать,ABCD,BCDE,ABCE,ABDE,draft1,missing,unknown,missing,pending,pending,missing,no
+C,rsl-beginner-family,slovo-521,521-b,Отец,BCDE,ABCE,ABCD,ACDE,draft1,missing,unknown,missing,pending,pending,missing,no
+D,rsl-beginner-family,slovo-604,604-b,Ребёнок,ABDE,ABCD,ACDE,BCDE,draft1,missing,unknown,missing,pending,pending,missing,no
+E,rsl-beginner-family,slovo-630,630-a,Друг,ACDE,ABDE,BCDE,ABCE,draft1,missing,unknown,missing,pending,pending,missing,no

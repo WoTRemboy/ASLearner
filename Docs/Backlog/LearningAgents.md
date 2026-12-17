@@ -4,6 +4,14 @@
 
 The product owner prioritised sign comprehension and revisiting mistakes on 17 December 2026. The first question is whether a learner can choose a sign's meaning later, including on a different reviewed example. The second is whether extra model calls improve that outcome enough to justify their cost. Start with a deterministic control that works without weights. Independent production belongs to a separate assessment.
 
+## Design for the pilot
+
+- [Exercise catalogue and review gates](../Requirements/ExerciseDesign.md) and [five provisional candidates](../Content/ReceptiveCandidates.csv) for KAN-117.
+- [Per-skill evidence and storage](../Requirements/LearnerEvidence.md) and [worked session traces](../Testing/LearnerSessions.csv) for KAN-118.
+- [Local batch and veto examples](../Requirements/ExerciseGeneration.md) for KAN-119.
+
+These proposals cover content preparation and implementation design. Human review, runtime tests and learner evaluation remain open.
+
 ## Delivery plan
 
 These are additional discovery and implementation items. The first release Must counts and current sprint remain unchanged. Jira tracks live status and priorities under `learning-agents` and `rsl-ml`. Dependencies apply to delivery. Synthetic preparation can begin earlier.
