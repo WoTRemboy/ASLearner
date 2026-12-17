@@ -18,14 +18,18 @@ class LayoutPair {
         this.opened = this.now();
         this.data.trials.push({
             attempt: this.id(), variant: this.data.order[this.data.trials.length],
-            size, status: "instruction", startMs: null, helpMs: [], cueMs: null, stopMs: null,
+            size, startSize: null, stopSize: null, preparationChanged: false,
+            status: "instruction", startMs: null, helpMs: [], cueMs: null, stopMs: null,
             discoveryMs: null, resized: null, handsCovered: null, referenceCovered: null,
         });
         this.data.status = "instruction";
     }
 
-    start() {
+    start(size) {
         if (this.phase !== "instruction") return;
+        this.resize(size);
+        this.trial.startSize = size;
+        this.pendingSize = null;
         this.trial.startMs = this.elapsed();
         this.data.status = this.trial.status = "active";
     }
@@ -35,10 +39,16 @@ class LayoutPair {
     }
 
     resize(size) {
-        if (this.phase !== "active") return;
         const t = this.trial;
-        t.resized = size === t.size ? null : { size, ms: this.elapsed() };
-        t.handsCovered = t.referenceCovered = null;
+        if (this.phase === "instruction" && size !== t.size) t.preparationChanged = true;
+        if (this.phase !== "active") return;
+        this.pendingSize = size;
+        t.resized = t.handsCovered = t.referenceCovered = null;
+    }
+
+    settle(size) {
+        if (this.phase !== "active" || size !== this.pendingSize || size === this.trial.startSize) return;
+        this.trial.resized = { size, ms: this.elapsed() };
     }
 
     observe(hands, reference) {
@@ -51,11 +61,14 @@ class LayoutPair {
         if (this.phase === "active" && this.trial.cueMs === null) this.trial.cueMs = this.elapsed();
     }
 
-    finish(reason) {
+    finish(reason, size) {
         if (!["active", "instruction"].includes(this.phase)) return;
         const t = this.trial;
         if (reason === "complete" && this.phase === "active") {
             t.stopMs = this.elapsed();
+            t.stopSize = size;
+            // Stop can precede both ResizeObserver and the settling timer.
+            if (t.resized?.size !== size) this.resize(size);
             if (t.cueMs !== null) t.discoveryMs = t.stopMs - t.cueMs;
             this.data.status = this.data.trials.length === 2 ? "complete" : "ready";
         } else if (["cancelled", "incomplete"].includes(reason)) {
@@ -68,7 +81,8 @@ class LayoutPair {
         if (this.phase !== "complete") return null;
         const a = this.data.trials.find(t => t.variant === "A");
         const b = this.data.trials.find(t => t.variant === "B");
-        if (a.size !== b.size || a.resized?.size !== b.resized?.size) return null;
+        if (a.preparationChanged || b.preparationChanged || !a.startSize || !a.stopSize ||
+            a.startSize !== b.startSize || a.stopSize !== b.stopSize) return null;
         const delta = key => a[key] === null || b[key] === null ? null : Number(b[key]) - Number(a[key]);
         return {
             preparationMs: delta("startMs"), helpReopens: b.helpMs.length - a.helpMs.length,

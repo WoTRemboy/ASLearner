@@ -22,15 +22,17 @@ Open [the local study](../../Tools/Research/index.html) in a modern desktop brow
 | Event | Expected state and record |
 | --- | --- |
 | Consent and open task | New random pair and attempt IDs. Instruction opens at zero elapsed time. |
-| First Start | Keep preparation latency. Change action to Stop. |
+| First Start | Capture the current fixture dimensions and preparation latency. Change action to Stop. |
 | Help | Open the same instructions. Only openings while active count. Closing and scrolling leave the attempt active. |
 | Observer cue | Keep the first active cue only. |
-| Stop | End timing once. Offer the second instruction separately or show the record. |
+| Stop | Capture final dimensions and end timing immediately, even during resize. Offer the next instruction or show the record. |
 | Close | Report cancellation separately. No continuation of that pair. |
 | Hidden tab, missing image or observer interruption | Mark the current trial incomplete. Start a fresh pair if appropriate. |
 | Delete data or leave page | Discard the in-memory record. No resume, XP or app state changes. |
 
 ## AC2 · Interpret the record
+
+The fixture records dimensions at instruction opening (`size`), Start (`startSize`) and Stop (`stopSize`). Exclude a pair if the opening dimensions differ from Start, if any resize is observed during preparation even when reversed, or if the two trials have different Start or Stop sizes. A resize during practice immediately clears the old flags. Only after 250 ms at the new dimensions can the observer enter new flags. If Stop precedes that point, the record still includes the actual final dimensions. Both overlap flags remain unknown.
 
 Each time is a monotonic elapsed millisecond offset within one attempt. Compare **B minus A** within completed pairs of equal initial and final dimensions. Record unmatched or interrupted pairs and missing observations separately. Retain the order to examine learning effects. Preparation ends on Start. Help counts are the lengths of the help event arrays. Stop discovery runs from cue to Stop. Early Stop leaves discovery unknown. Each overlap flag contributes 1 for covered or 0 for clear. Unknown input leaves that difference null. Do not average missing values as zero.
 

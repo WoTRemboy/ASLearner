@@ -63,7 +63,7 @@ function openTask() {
 
 function finish(status) {
     if (!["instruction", "active"].includes(pair?.phase)) return;
-    pair.finish(status);
+    pair.finish(status, size());
     playback(false);
     resetFlags();
     if (pair.phase === "ready") {
@@ -75,7 +75,7 @@ function finish(status) {
     byId("status").textContent = pair.data.mode + " · " + pair.data.order + " · " + pair.phase;
     byId("summary").textContent = delta
         ? "B minus A. Positive values mean longer times, more help requests or more overlap in B."
-        : "No comparison. The pair ended early or the recorded dimensions differ.";
+        : "No comparison. The pair ended early, a preparation size changed or trial dimensions differ.";
     byId("record").textContent = JSON.stringify({ ...pair.data, deltaBMinusA: delta }, null, 2);
     show("report");
     byId("record").focus({ preventScroll: true });
@@ -127,7 +127,7 @@ byId("play").onclick = () => playback(maya.hidden);
 maya.onerror = () => finish("incomplete");
 action.onclick = () => {
     if (pair.phase === "active") return finish("complete");
-    pair.start();
+    pair.start(size());
     help(false);
     action.textContent = "Остановить";
     action.classList.add("stop");
@@ -138,11 +138,12 @@ resize.onclick = () => {
     resize.disabled = true;
 };
 new ResizeObserver(() => {
-    if (pair?.phase !== "active") return;
+    if (!["instruction", "active"].includes(pair?.phase)) return;
+    pair.resize(size());
+    if (pair.phase !== "active") return;
     resetFlags();
-    pair.resize(pair.trial.size);
     settle = setTimeout(() => {
-        pair.resize(size());
+        pair.settle(size());
         byId("visibility").disabled = !pair.trial.resized;
     }, 250);
 }).observe(fixture);
