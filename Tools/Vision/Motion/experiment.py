@@ -4,6 +4,7 @@ import argparse
 import os
 import platform
 from collections import Counter, defaultdict
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -79,11 +80,12 @@ def report(rows, policy):
 
 def loss(metrics, cuts=("half",)):
     pos = metrics["positive"]
-    error = (pos["total"] - pos["target"] + .1 * pos["wrong"]) / pos["total"]
-    error += .5 * sum(metrics[k]["accepted"] / metrics[k]["total"] for k in cuts) / len(cuts)
-    return error + sum(weight * metrics[name]["accepted"] / metrics[name]["total"]
-                       for name, weight in (("stationary", .2),
-                                            ("shuffled", .3), (BACKGROUND, .5)))
+    # Integer tenths keep the tie-break independent of floating-point rounding.
+    cost = Fraction(10 * (pos["total"] - pos["target"]) + pos["wrong"], pos["total"])
+    cost += sum(Fraction(5 * metrics[k]["accepted"], len(cuts) * metrics[k]["total"]) for k in cuts)
+    cost += sum(Fraction(weight * metrics[k]["accepted"], metrics[k]["total"])
+                for k, weight in (("stationary", 2), ("shuffled", 3), (BACKGROUND, 5)))
+    return cost / 10
 
 
 def duration(evidence, ticks):

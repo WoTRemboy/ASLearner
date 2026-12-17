@@ -119,6 +119,16 @@ class MotionTests(unittest.TestCase):
         self.assertEqual(matched["half"], dict(pairs=2, higher=1, tied=1))
         self.assertEqual(matched["threeQuarter"]["pairs"], 0)
 
+    def test_mathematically_tied_losses_prefer_more_correct(self):
+        def attempts(high, low, wrong=0):
+            scores = [("516", .8)] * high + [("516", .6)] * low + [("901", .6)] * wrong
+            scores += [("516", .1)] * (128 - len(scores))
+            return [("516", Evidence("516", label, score, 30)) for label, score in scores]
+
+        rows = dict(positive=attempts(100, 1, 2), half=attempts(15, 1),
+                    shuffled=attempts(1, 1), stationary=attempts(0, 0), no_event=attempts(0, 0))
+        self.assertEqual(experiment.select(rows, decide, [.5, .75]), .5)
+
     def test_variant_counts_and_threshold_tie_break(self):
         full = Evidence("516", "516", .75, 35)
         early = Evidence("516", "516", .25, 18)
