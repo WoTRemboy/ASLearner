@@ -1,0 +1,100 @@
+"""Synthetic comparisons of the deploy-independent decision stages."""
+import json
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+import decision
+import experiment
+from decision import Evidence, INCOMPLETE, INSUFFICIENT, UNKNOWN, array, decide, predict
+from temporal import _timeline, train
+from test_temporal import data, line
+
+
+class MotionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pairs = data()
+        baseline, _ = train(pairs)
+        training = [(a.label, a.signer, array(_timeline(seq))) for a, seq in pairs if a.part == "train"]
+        cls.model = experiment.fit(training, baseline)
+        cls.model["threshold"] = .5
+        cls.pairs = pairs
+
+    def test_json_and_repeated_attempts(self):
+        checkpoint = json.loads(json.dumps(self.model, allow_nan=False))
+        self.assertNotIn("synthetic-", json.dumps(checkpoint))
+        self.assertEqual(predict(checkpoint, line()), "516")
+        self.assertEqual(predict(checkpoint, line(-1)), "901")
+        self.assertEqual(predict(checkpoint, line(count=8)), INSUFFICIENT)
+        self.assertEqual(predict(checkpoint, line(0)), UNKNOWN)
+        self.assertEqual(predict(checkpoint, line()), "516")
+
+    def test_ties_terminal_dropout_and_controlled_threshold(self):
+        with patch("decision.recognition.score", return_value={"516": .7, "901": .7}):
+            self.assertEqual(predict(self.model, line()), UNKNOWN)
+        with patch("decision.completion.score", return_value=.49):
+            self.assertEqual(predict(self.model, line()), INCOMPLETE)
+        lost = list(line()[0])
+        lost[29] = (None,) * 59
+        self.assertEqual(predict(self.model, [lost]), INSUFFICIENT)
+        for value in (None, float("nan"), float("inf")):
+            self.assertEqual(decide(Evidence("516", "901", value, 20), .5), INSUFFICIENT)
+        self.assertEqual(decide(Evidence("516", "901", .5, 20), .5), "901")
+
+    def test_cross_window_prefix_is_independent_of_suffix(self):
+        a = _timeline(line(count=33)) + _timeline(line(count=32))
+        b = a[:33] + _timeline(line(-1, count=32))
+        a[6] = b[6] = None
+        v, w = (dict(experiment.variants(seq, "test")) for seq in (a, b))
+        self.assertEqual([len(v[k]) for k in ("quarter", "half", "threeQuarter")], [17, 33, 49])
+        for key in ("half", "heldHalf"):
+            self.assertEqual(v[key], w[key])
+            self.assertTrue(np.isnan(array(v[key])[6]).all())
+        self.assertEqual(v["heldHalf"][33:], [a[32]] * 32)
+        self.assertEqual(_timeline([a[:64], a[64:] + [None] * 63]), a)
+
+    def test_train_and_test_cannot_be_scored_as_tuning(self):
+        a, seq = self.pairs[0]
+        for part in ("test", "train"):
+            with self.assertRaises(ValueError):
+                experiment.score_cases(self.model, [(a._replace(part=part), seq)])
+
+    def test_compare_does_not_change_identity_or_use_an_all_reject_rule(self):
+        rows = experiment.score_cases(self.model, [(a, s) for a, s in self.pairs if a.part == "tuning"])
+        model = dict(self.model)
+        result = experiment.compare(model, rows)
+        self.assertEqual(result, experiment.compare(model, rows))
+        self.assertEqual(result["tuning"]["identity"]["positive"]["target"], 4)
+        self.assertEqual(result["tuning"]["combined"]["positive"]["target"], 4)
+        self.assertEqual(result["tuning"]["combined"]["stationary"]["accepted"], 0)
+        self.assertEqual(set(result["perClass"]), {"516", "901"})
+        with self.assertRaises(ValueError):
+            experiment.select(rows, decide, [2.])
+        for broken in ([], [("516", Evidence(INSUFFICIENT, INSUFFICIENT, None, 0))]):
+            with self.assertRaises(ValueError):
+                experiment.select(dict(rows, half=broken), decide, [.5])
+
+    def test_duration_matched_scores(self):
+        full = Evidence("516", "516", .75, 24)
+        cuts = [("516", full._replace(ending=v)) for v in (.25, .75, None)]
+        rows = dict(positive=[("516", full)], half=cuts, threeQuarter=[("516", full._replace(slots=25))])
+        matched = experiment.equal_duration(rows)
+        self.assertEqual(matched["half"], dict(pairs=2, higher=1, tied=1))
+        self.assertEqual(matched["threeQuarter"]["pairs"], 0)
+
+    def test_variant_counts_and_threshold_tie_break(self):
+        full = Evidence("516", "516", .75, 35)
+        early = Evidence("516", "516", .25, 18)
+        wrong = Evidence("516", "901", .5, 30)
+        unknown = Evidence(UNKNOWN, UNKNOWN, None, 22)
+        rows = dict(positive=[("516", full), ("516", wrong)], half=[("516", early)],
+                    stationary=[("516", unknown)], shuffled=[("516", unknown)],
+                    no_event=[("no_event", unknown)])
+        self.assertEqual(experiment.select(rows, decide, [.25, .5, .7, .75]), .75)
+        metrics = experiment.report(rows, lambda e: decide(e, .75))
+        self.assertEqual(metrics["positive"]["incomplete"], 1)
+        self.assertEqual(metrics["half"]["accepted"], 0)
+        self.assertEqual(metrics["no_event"]["unrecognized"], 1)
+        self.assertEqual(experiment.loss(metrics), .5)
