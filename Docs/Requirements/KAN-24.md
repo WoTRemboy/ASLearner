@@ -52,6 +52,25 @@ python3 -B Tools/Vision/audit_slovo.py "$RECORDS" --annotations "$ANNOTATIONS"
 
 Before evaluation, group recordings by signer and duplicate content across all labels. Reserve any signers used in reference selection for development. Set aside a separate tuning group and independently verify the frozen holdout. For each approved target, compare held-out positives with reviewer-selected confusable signs, no-sign clips and stationary or interrupted motion. Multiple candidate labels can be valid variants, so another label alone cannot establish a negative example. No classifier ran on these clips and no device metrics were collected.
 
+## Candidate signer split · slovo-split-v1
+
+Use the [offline planner](../../Tools/Vision/split_slovo.py) to reproduce the candidate after the audit above. Set `MAYA_RECORDS` to the private production reference export directory. Its `Clips.json` includes the selected and alternate takes. The pilot selection is in `$RECORDS/Local.csv`. Both exports are pinned by SHA-256 in the planner. Missing or changed inputs stop the run.
+
+```sh
+python3 -B Tools/Vision/split_slovo.py "$RECORDS" "$ANNOTATIONS" "$MAYA_RECORDS/Clips.json"
+python3 -B -m unittest discover -s Tools/Vision -v
+```
+
+1. Reassign **every** annotation, including unrelated signs and `no_event`, by signer. Original train/test flags locate archive members only. A repeated byte length and CRC-32 pair joins the signers transitively across indexed signs. Reserve every known production and pilot reference group for training, including all credited Maya takes.
+2. Place the remaining groups in ascending order of relevant clip count, breaking ties by group ID. Prefer filling missing classes, then a second independent group, then a smaller normalized squared deviation from a proposed 70/15/15 train/tuning/test target per class and for background. Resolve placement ties in train, test, tuning order. Revisit groups for up to 20 passes, retaining assignments on ties. This heuristic can leave classes missing or supported by a single signer.
+3. Inspect the three partitions for missing classes, single-signer classes and available background controls. `plan` returns assignments in original annotation order in memory. The CLI prints aggregate counts and a SHA-256 fingerprint of the partition names in that order, joined with LF and no final newline. Keep private inputs and assignments outside Git, logs and Jira. Reproduce the fingerprint with the pinned inputs before any downstream use.
+
+For KAN-99, inspect `by_class` for clip and distinct signer counts by course ID in each partition. Compare the separate `no_event` counts and signer totals. The planner uses deterministic ordering without a random seed. For missing or single-signer classes, seek additional independently reviewed examples from new signers. If coverage remains insufficient, keep those signs ungraded and report the gap. Do not relax reference locks to fill a quota.
+
+**Candidate only.** This repartition can move original training examples into evaluation. It cannot support a clean comparison to the published split or evaluate a model previously fitted to the original training set. Confirm all curation exposures, including any previews missing from both exports. Confirm signer identity consistency and independently check exact and near duplicates across all media, including background clips without archive fingerprints. Size and CRC alone cannot clear that check. If another link is discovered, reserve the full group and version a new split before training.
+
+Use training for fitting and tuning for choosing thresholds. Freeze the split and evaluation protocol before scoring the test set. Sparse signer support, unreviewed controls and unverified source independence preclude release claims. No model, grade or camera behaviour changes here.
+
 ## Release evidence still needed
 
 - **AC1 open.** For each [source take](../../ASLearner/Resources/Maya/MayaCredits.txt), record the class ID and reference revision, reviewer decision, accepted variants, required hands, orientation, location, motion and facial or body signals. Link the exact assessor version and configuration, decision window, thresholds, gap rules and approved positive and negative clips. Keep private recordings and signer identities outside Git.
