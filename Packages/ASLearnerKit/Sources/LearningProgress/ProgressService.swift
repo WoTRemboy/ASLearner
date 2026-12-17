@@ -117,12 +117,14 @@ extension ProgressService {
         return withoutXP(progress, from: original)
     }
 
-    /// The host supplies its active submission independently of the incoming camera callback.
+    /// The host supplies its active submission and exercise independently of the incoming camera callback.
     public func record(
-        _ result: PracticeResult, for active: QuizSubmissionID, in original: ProgressState
+        _ result: PracticeResult, for active: QuizSubmissionID, activeAttempt: ExerciseAttempt,
+        in original: ProgressState
     ) -> RewardTransition? {
         let attempt = result.attempt
-        guard attempt.origin == .quiz(active), !original.containsQuizEvent(attempt.id),
+        guard attempt == activeAttempt, attempt.origin == .quiz(active),
+              !original.containsQuizEvent(attempt.id),
               let index = original.quizScores.firstIndex(where: { $0.id == active.id }),
               var quiz = original.quizScores[index].course, quiz.step == active.step,
               quiz.target == attempt.target, quiz.requiresMotion == (attempt.requiredEvidence == .motion),

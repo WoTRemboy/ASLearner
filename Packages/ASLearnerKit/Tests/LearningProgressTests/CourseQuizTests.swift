@@ -39,7 +39,7 @@ struct CourseQuizTests {
         #expect(saved.progress.quizScores.first?.course?.answerTime == 9.25)
         #expect(saved.progress.pendingQuizReward(for: step) == nil)
         let skip = try check(.quiz(key), skip: true)
-        let skipped = try #require(service.record(skip, for: key, in: saved.progress))
+        let skipped = try #require(service.record(skip, for: key, activeAttempt: skip.attempt, in: saved.progress))
         let state = try reload(skipped.progress)
         #expect(skipped.gainedXP == 0)
         #expect(state.pendingQuizReward(for: step) == .quiz(key, xp: 25))
@@ -48,11 +48,11 @@ struct CourseQuizTests {
         #expect(state.recognizedGestures.isEmpty && state.unlockedAchievementIDs.isEmpty)
         #expect(state.streak == 0 && state.completedLearningNodeIDs.isEmpty)
         let stale = try check(.quiz(key), id: skip.attempt.id)
-        #expect(service.record(stale, for: key, in: state) == nil)
+        #expect(service.record(stale, for: key, activeAttempt: stale.attempt, in: state) == nil)
         #expect(service.record(answers, target: .yes, evidence: .motion, nominalXP: 25, in: state) == nil)
 
         let success = try check(.quiz(key))
-        let credited = try #require(service.record(success, for: key, in: state))
+        let credited = try #require(service.record(success, for: key, activeAttempt: success.attempt, in: state))
         let restored = try reload(credited.progress)
         #expect(credited.gainedXP == 25)
         #expect(restored.pendingQuizReward(for: step) == nil)
@@ -62,8 +62,25 @@ struct CourseQuizTests {
         #expect(restored.meanQuizScore == Double(correct) / 3)
         #expect(restored.recognizedGestures == [.yes])
         #expect(restored.streak == 1)
-        #expect(service.record(success, for: key, in: restored) == nil)
-        #expect(service.record(skip, for: key, in: restored) == nil)
+        #expect(service.record(success, for: key, activeAttempt: success.attempt, in: restored) == nil)
+        #expect(service.record(skip, for: key, activeAttempt: skip.attempt, in: restored) == nil)
+    }
+
+    @Test func cancelledAttemptCannotPayDuringSameSubmissionRetry() throws {
+        let key = QuizSubmissionID(step: step)
+        let state = try record(submit(key, 2), in: ProgressState()).progress
+        let delayed = try check(.quiz(key))
+        let cancelled = try #require(PracticeResult(attempt: delayed.attempt, outcome: .cancelled))
+        #expect(service.record(cancelled, for: key, activeAttempt: delayed.attempt, in: state) == nil)
+
+        let retry = ExerciseAttempt(origin: .quiz(key), target: .yes, requiredEvidence: .motion)
+        #expect(service.record(delayed, for: key, activeAttempt: retry, in: state) == nil)
+        let current = try check(.quiz(key), id: retry.id)
+        let change = try #require(service.record(current, for: key, activeAttempt: retry, in: state))
+        #expect(change.gainedXP == 25)
+        #expect(change.progress.quizScores.count == 1)
+        #expect(change.progress.quizScores.first?.course?.checks.first?.attemptID == retry.id)
+        #expect(service.record(current, for: key, activeAttempt: retry, in: change.progress) == nil)
     }
 
     @Test func retakesKeepIndependentScoresAndOneStepReward() throws {
@@ -74,7 +91,7 @@ struct CourseQuizTests {
             let graded = try record(submit(key, counts.0, of: counts.1), in: state)
             #expect(graded.newAchievementIDs == (index == 2 ? ["quiz-master"] : []))
             let outcome = try check(.quiz(key), skip: index == 2)
-            let result = try #require(service.record(outcome, for: key, in: graded.progress))
+            let result = try #require(service.record(outcome, for: key, activeAttempt: outcome.attempt, in: graded.progress))
             #expect(result.gainedXP == (index == 0 ? 25 : 0))
             state = try reload(result.progress)
             #expect(state.pendingQuizReward(for: step) == nil)
@@ -99,7 +116,7 @@ struct CourseQuizTests {
             check(.course(step)), check(.dictionary), check(.quiz(other)), check(.quiz(key), target: .no),
             check(.quiz(key), method: .pose), check(.quiz(key), id: key.id)
         ] {
-            #expect(service.record(result, for: key, in: state) == nil)
+            #expect(service.record(result, for: key, activeAttempt: result.attempt, in: state) == nil)
         }
     }
 }
