@@ -19,7 +19,7 @@ class LayoutPair {
         this.data.trials.push({
             attempt: this.id(), variant: this.data.order[this.data.trials.length],
             size, startSize: null, stopSize: null, preparationChanged: false,
-            status: "instruction", startMs: null, helpMs: [], cueMs: null, stopMs: null,
+            status: "instruction", startMs: null, playback: [], helpMs: [], cueMs: null, stopMs: null,
             discoveryMs: null, resized: null, handsCovered: null, referenceCovered: null,
         });
         this.data.status = "instruction";
@@ -32,6 +32,12 @@ class LayoutPair {
         this.pendingSize = null;
         this.trial.startMs = this.elapsed();
         this.data.status = this.trial.status = "active";
+    }
+
+    toggleExample() {
+        if (this.phase === "instruction" || this.phase === "active") {
+            this.trial.playback.push(this.phase);
+        }
     }
 
     help() {
@@ -82,7 +88,8 @@ class LayoutPair {
         const a = this.data.trials.find(t => t.variant === "A");
         const b = this.data.trials.find(t => t.variant === "B");
         if (a.preparationChanged || b.preparationChanged || !a.startSize || !a.stopSize ||
-            a.startSize !== b.startSize || a.stopSize !== b.stopSize) return null;
+            a.startSize !== b.startSize || a.stopSize !== b.stopSize ||
+            a.playback.join() !== b.playback.join()) return null;
         const delta = key => a[key] === null || b[key] === null ? null : Number(b[key]) - Number(a[key]);
         return {
             preparationMs: delta("startMs"), helpReopens: b.helpMs.length - a.helpMs.length,

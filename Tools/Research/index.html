@@ -16,7 +16,7 @@
   <section id="setup">
     <small>KAN-86 &nbsp; / &nbsp; Practice layout study</small>
     <h1>Two ways to show a hint</h1>
-    <p>Use one device for both trials. Ask before opening the task. After Start, resize once, check both targets and mark the spoken stop cue.</p>
+    <p>Use one device for both trials. Ask before opening the task. After Start, resize once, check both targets and mark the agreed stop cue. Use the same accessible signal in both trials.</p>
     <div class="settings">
       <label>Device class
         <select id="device"><option>Desktop host</option><option>Phone</option><option>Tablet host</option></select>
@@ -31,8 +31,8 @@
     <button id="dry" lang="en">Dry run · synthetic data only</button>
     <article lang="ru">
       <h2>Два коротких задания</h2>
-      <p>Посмотрите пример и попробуйте оба варианта интерфейса. Когда ведущий попросит, остановите упражнение. Мы изучаем удобство экрана. Правильность жеста не оценивается.</p>
-      <p>Камера и микрофон выключены. В памяти вкладки останутся случайные коды, размеры экрана, время действий и отметки о перекрытиях. Ведущий увидит их после опыта. Можно прервать участие и удалить данные в любой момент.</p>
+      <p>Посмотрите пример и попробуйте оба варианта интерфейса. Заранее выберите вместе с ведущим удобный сигнал, например карточку «Стоп». По сигналу остановите упражнение. Мы изучаем удобство экрана. Правильность жеста не оценивается.</p>
+      <p>Камера и микрофон выключены. В памяти вкладки останутся случайные коды, размеры экрана, время действий, переключения показа примера и отметки о перекрытиях. Ведущий увидит их после опыта. Можно прервать участие и удалить данные в любой момент.</p>
       <label class="consent"><input type="checkbox" id="consent" autocomplete="off">Я понимаю условия и согласен участвовать добровольно.</label>
       <button class="primary" id="begin" disabled>Открыть первое задание</button>
     </article>
@@ -64,7 +64,7 @@
         <label>Hand target <select id="hands"></select></label>
         <label>Maya reference <select id="reference"></select></label>
       </fieldset>
-      <p>Say <span lang="ru">«Остановите упражнение»</span> as you press the button or Shift + S.</p>
+      <p>Give the agreed signal (e.g. a <span lang="ru">«Стоп»</span> card) and press the button or Shift + S at the same time.</p>
       <button id="cue">Mark stop cue</button>
       <button id="interrupt">Mark incomplete</button>
     </aside>

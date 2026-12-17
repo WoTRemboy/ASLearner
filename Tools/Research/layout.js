@@ -75,7 +75,7 @@ function finish(status) {
     byId("status").textContent = pair.data.mode + " · " + pair.data.order + " · " + pair.phase;
     byId("summary").textContent = delta
         ? "B minus A. Positive values mean longer times, more help requests or more overlap in B."
-        : "No comparison. The pair ended early, a preparation size changed or trial dimensions differ.";
+        : "No comparison. The pair ended early, a preparation size changed, trial dimensions differ or playback differed.";
     byId("record").textContent = JSON.stringify({ ...pair.data, deltaBMinusA: delta }, null, 2);
     show("report");
     byId("record").focus({ preventScroll: true });
@@ -123,7 +123,10 @@ byId("begin").onclick = () => enter(false);
 byId("dry").onclick = () => enter(true);
 byId("next").onclick = openTask;
 byId("help").onclick = () => help(byId("detail").hidden);
-byId("play").onclick = () => playback(maya.hidden);
+byId("play").onclick = () => {
+    pair.toggleExample();
+    playback(maya.hidden);
+};
 maya.onerror = () => finish("incomplete");
 action.onclick = () => {
     if (pair.phase === "active") return finish("complete");
