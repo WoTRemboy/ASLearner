@@ -57,6 +57,37 @@ class TrainingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             train.verify(self.data, self.rows, self.pin)
 
+    def test_isolated_workers_join_in_manifest_order(self):
+        from extract import assemble
+        parts = self.root / "parts"
+        parts.mkdir()
+        for i in range(2):
+            child = parts / str(i)
+            child.mkdir(mode=0o700)
+            self.path(i).rename(child / self.path(i).name)
+        self.marker.unlink()
+        from unittest.mock import patch
+        with patch("extract.COHORT", self.pin):
+            assemble(parts, self.data, self.rows, 2)
+        hashes, _ = train.verify(self.data, self.rows, self.pin)
+        self.assertEqual(2, len(hashes))
+
+    def test_wrong_worker_or_wrong_timeline_never_completes(self):
+        from extract import assemble
+        parts = self.root / "parts"
+        child = parts / "0"
+        child.mkdir(mode=0o700, parents=True)
+        self.marker.unlink()
+        self.path(1).rename(child / self.path(1).name)
+        with self.assertRaises(ValueError):
+            assemble(parts, self.data, self.rows, 2)
+        self.assertFalse(self.marker.exists())
+        self.path(0).rename(child / self.path(0).name)
+        (child / self.path(0).name).write_bytes(b"{}")
+        with self.assertRaises(KeyError):
+            assemble(parts, self.data, self.rows, 1)
+        self.assertFalse(self.marker.exists())
+
     def test_recheck_payload_before_decode(self):
         hashes, _ = train.verify(self.data, self.rows, self.pin)
         self.assertEqual(2, len(list(train.samples(self.data, self.rows, hashes))))
