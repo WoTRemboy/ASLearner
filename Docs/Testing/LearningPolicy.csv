@@ -23,3 +23,7 @@ missing_weights,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,no model availab
 invalid_proposal,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,author proposes BDD,serve reserved BDE
 camera_skip,ABCDE,U U U U U,,ABC,first first first,separate course camera skip,no receptive or production evidence
 maintenance,ABE,W12 D0 - - W6,,BEA,due early early,B correct at seven-day review,next review of B in 168h
+variant_one_recent,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,A mode with B1 seen last,choose B2
+variant_two_recent,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,A mode with B2 seen last and B1 unseen,choose B1
+variant_authored,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,B mode proposes B1 D1 E1,serve B1 D1 E1
+variant_veto,ABCDE,W12 M-12 W12 U U,,BDE,revisit first first,C mode vetoes B1 D1 E1 for recent_repeat,serve reserved B2 D1 E1

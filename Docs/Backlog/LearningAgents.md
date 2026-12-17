@@ -29,7 +29,7 @@ This is a proposed division of responsibilities inside the app. No new build tar
 | Role | Decision and permitted output |
 | --- | --- |
 | Orchestrator, Swift | Freeze the completed lesson, content versions, current attempt and cutoff. Release one validated plan or a recoverable exit. Invalidate work on cancellation. |
-| Learning analyst, Swift | Reduce committed events to slot IDs, due states, prior approved variant exposure and reason codes. No raw answer text, video, identifiers or full history go into a prompt. |
+| Learning analyst, Swift | Supply only batch-local slot and variant aliases, reason codes and coarse exposure ranks. Remap aliases per batch. Keep stable IDs, times, raw answers, video and learner history outside prompts. |
 | Planner, Swift | Reserve the three signs and their priority order. Supply one canonical plan and only approved alternatives for each slot. |
 | Author, optional local model | Propose a reviewed variant per slot. For example choose a different reviewed teaching clip for the same meaning on a delayed review. Held-out evaluation clips are never available. |
 | Reviewer, optional second call | Flag repeated examples or an unsuitable combination with a fixed reason code. May veto only. A second pass by the same model provides no independent language approval. |
@@ -42,11 +42,11 @@ Hold the profile, pool, mandatory signs, allowed variants, answer validity, expo
 
 | Mode | Model requests per batch | What can differ |
 | --- | ---: | --- |
-| A · Local rules | 0 | Deterministic reviewed variants, preferring the least recently used, then stable ID. |
+| A · Local rules | 0 | Prefer unseen teaching variants, then the least recently used, breaking ties by stable variant ID inside Swift. |
 | B · One proposal | At most 1 | One local model selects eligible variants for the whole batch. |
 | C · Author and reviewer | At most 2 | Same author proposal as B during paired replay, followed by a serial veto check in an isolated context. |
 
-For a reserved plan B, D, E, a proposal such as B2, D1, E1 can be resolved if each variant is approved for its slot. B2, D1, D2, a changed answer key or an unknown revision invalidates the proposal. Fall back to the reserved plan. An interrupted or obsolete attempt returns nothing. Recheck eligibility before display. Use one shared provisional five-second draft budget, with no model retries or unbounded debate. This budget covers the batch. [NFR-09](../Requirements/NonFunctional.md) measures request time and total preparation separately.
+For a reserved plan B, D, E, a proposal such as B2, D1, E1 can be resolved if each variant is approved for its slot. A duplicate slot, a changed answer key or an unknown revision invalidates the proposal. Validate the author output before sending it to the reviewer. On rejection, veto, malformed output or timeout, serve the reserved plan. A reviewer can return only `accept` or a veto code such as `recent_repeat`. An interrupted or obsolete attempt returns nothing. Recheck eligibility before display. Use one shared provisional five-second draft budget, with no model retries or unbounded debate. This budget covers the batch. [NFR-09](../Requirements/NonFunctional.md) measures request time and total preparation separately.
 
 The [local runtime](../../ASLearner/Services/LocalLLM/LlamaCppRuntime.swift) currently queues calls serially. A cancelled caller may stop waiting while inference finishes. Bound admission and drop stale work. With missing weights use mode A. With only one approved variant per item all modes must produce the same plan. Skip model calls in that case. This is a useful negative control.
 
