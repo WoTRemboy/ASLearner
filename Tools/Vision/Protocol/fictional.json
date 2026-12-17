@@ -1,0 +1,25 @@
+{
+  "budget": 600,
+  "session": {
+    "version": "isolated-attempts-v1",
+    "stop": 36000,
+    "pairs": [2],
+    "windows": [
+      {"kind": "rest", "start": 0},
+      {"kind": "complete", "start": 100, "onset_latest": 140, "end_min": 900, "end_max": 980, "label": "A"},
+      {"kind": "complete", "start": 1700, "onset_latest": 1720, "end_min": 2300, "end_max": 2340, "label": "A"},
+      {"kind": "complete", "start": 2500, "onset_latest": 2520, "end_min": 3300, "end_max": 3360, "label": "B"},
+      {"kind": "aborted", "start": 4000},
+      {"kind": "unrelated", "start": 4700},
+      {"kind": "unresolved", "start": 5400},
+      {"kind": "rest", "start": 6100}
+    ]
+  },
+  "events": [
+    {"at": 1100, "label": "A"},
+    {"at": 3400, "label": "A"},
+    {"at": 3500, "label": "B"},
+    {"at": 4200, "label": "A"},
+    {"at": 9000, "label": "A"}
+  ]
+}
