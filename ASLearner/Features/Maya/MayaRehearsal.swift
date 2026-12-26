@@ -9,6 +9,7 @@ struct MayaRehearsal: View {
     @EnvironmentObject private var app: AppViewModel
     @StateObject private var camera = CameraFrameProvider()
     private var motion: RehearsalMotion { .shared }
+    @AppStorage(CameraLandmarks.preference) private var showLandmarks = false
     @State private var requested = false
     @State private var closing = false
 
@@ -22,9 +23,10 @@ struct MayaRehearsal: View {
                             .font(.headline)
                         if requested {
                             Color.black
-                                .aspectRatio(4 / 3, contentMode: .fit)
+                                .aspectRatio(showLandmarks ? 9 / 16 : 4 / 3, contentMode: .fit)
+                                .frame(maxHeight: showLandmarks ? 370 : nil)
                                 .overlay {
-                                    CameraPreviewView(previewLayer: camera.previewLayer)
+                                    CameraPreviewView(camera: camera)
                                     if !camera.isRunning { ProgressView().tint(.white) }
                                 }
                                 .clipShape(.rect(cornerRadius: 22))
@@ -55,6 +57,7 @@ struct MayaRehearsal: View {
                     if requested {
                         stop()
                     } else {
+                        camera.previewLayer.videoGravity = showLandmarks ? .resizeAspect : .resizeAspectFill
                         requested = true
                         motion.prepare(for: sign, catalogue: app.container.gestures, camera: camera,
                                        factory: app.container.makeRehearsalMotion())

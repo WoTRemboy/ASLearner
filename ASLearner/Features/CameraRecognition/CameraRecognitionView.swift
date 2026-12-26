@@ -81,7 +81,7 @@ struct CameraRecognitionView: View {
                 }
 
             if recognitionViewModel.isScanning {
-                CameraPreviewView(previewLayer: recognitionViewModel.cameraProvider.previewLayer)
+                CameraPreviewView(camera: recognitionViewModel.cameraProvider)
                     .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
             }
 

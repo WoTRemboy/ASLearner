@@ -51,7 +51,7 @@ struct LiveGestureCameraPanel: View {
             toggleScanning: recognition.toggleScanning
         ) {
             if recognition.isScanning {
-                CameraPreviewView(previewLayer: recognition.cameraProvider.previewLayer)
+                CameraPreviewView(camera: recognition.cameraProvider)
             }
         } illustration: {
             if Image.GestureScheme.assetName(for: gesture.type) != nil {

@@ -13,6 +13,7 @@ nonisolated struct MotionSample: @unchecked Sendable {
     let image: CVPixelBuffer
     let timeUS: Int64
     let mirrored: Bool
+    var reportLandmarks: (@Sendable ([MotionPoint?]?) -> Void)?
 
     init?(_ sample: CMSampleBuffer, mirrored: Bool, rotation: CGFloat) {
         let pts = CMSampleBufferGetPresentationTimeStamp(sample)
@@ -44,6 +45,7 @@ actor LocalMotionProcessor: MotionProcessing {
 
     func predict(_ frame: MotionSample) throws -> String? {
         let points = try vision.read(frame.image, mirrored: frame.mirrored)
+        frame.reportLandmarks?(points)
         return try stream.push(points, timeUS: frame.timeUS) { [scorer] prefix in
             try scorer.score(MotionFeatures.extract(prefix))
         }
@@ -124,10 +126,11 @@ final class RehearsalMotion {
         camera.motionFrame = { [weak self] sample, mirrored, rotation in
             guard let self, self.session == id, self.camera?.isActive == true,
                   !self.busy, let processor = self.processor else { return }
-            guard let frame = MotionSample(sample, mirrored: mirrored, rotation: rotation) else {
+            guard var frame = MotionSample(sample, mirrored: mirrored, rotation: rotation) else {
                 self.cancel()
                 return
             }
+            frame.reportLandmarks = self.camera?.landmarks.reporter(for: frame)
             self.busy = true
             Task { [weak self] in
                 guard self?.session == id else { self?.finishWork(); return }

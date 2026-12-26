@@ -244,6 +244,8 @@ final class Texts {
     }
 
     enum SettingsPage {
+        static let landmarkTitle = "Точки и связи"
+        static let landmarkHint = "Показывать на камере точки рук, лица и корпуса"
         static let title = "Настройки"
         static let learning = "Обучение"
         static let recognition = "Практика"
