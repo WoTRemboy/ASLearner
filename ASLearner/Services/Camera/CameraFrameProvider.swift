@@ -40,6 +40,7 @@ nonisolated private final class CaptureRequest: Sendable {
 }
 
 final class CameraFrameProvider: NSObject, ObservableObject {
+    let landmarks = CameraLandmarks()
     let session: AVCaptureSession
     let previewLayer: AVCaptureVideoPreviewLayer
 
@@ -116,6 +117,7 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     // The system permission alert can temporarily make a scene inactive.
     // Never touch hardware under the alert. Background or Stop clears the request.
     func setActive(_ active: Bool) {
+        if !active { landmarks.reset() }
         isActive = active
         if active { resolvePermission() }
         else if !isAwaitingPermission { motionStopped?() }
@@ -135,6 +137,7 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     }
 
     func stop(completion: (() -> Void)? = nil) {
+        landmarks.reset()
         motionStopped?()
         guard request != nil || completion != nil else { return }
         request?.cancel()
@@ -162,6 +165,9 @@ final class CameraFrameProvider: NSObject, ObservableObject {
             guard let self, self.request === id, self.isRunning else { return }
             // Keep the previous attempt hidden until the new receiver gets a frame.
             if self.previewLayer.isHidden { self.previewLayer.isHidden = false }
+            if self.isActive, self.motionFrame == nil {
+                self.landmarks.consume(sample, mirrored: connection.isVideoMirrored, rotation: connection.videoRotationAngle)
+            }
             motionFrame?(sample, connection.isVideoMirrored, connection.videoRotationAngle)
             frameHandler?(sample, time)
         }
@@ -202,6 +208,10 @@ final class CameraFrameProvider: NSObject, ObservableObject {
                 guard ready else {
                     self.fail(CameraFrameProviderError.noCamera, request: id)
                     return
+                }
+                if let connection = self.previewLayer.connection, connection.isVideoRotationAngleSupported(90),
+                   connection.videoRotationAngle != 90 {
+                    connection.videoRotationAngle = 90
                 }
                 self.isRunning = true
                 self.onReady?()

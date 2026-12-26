@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @AppStorage(CameraLandmarks.preference) private var showLandmarks = false
+
     var body: some View {
         ZStack {
             LiquidGlassBackground()
@@ -19,7 +21,8 @@ struct SettingsView: View {
                         title: Texts.SettingsPage.recognition,
                         rows: [
                             .init(title: Texts.SettingsPage.cameraMode, value: Texts.SettingsPage.cameraModeValue, systemImage: "camera.viewfinder")
-                        ]
+                        ],
+                        showsLandmarkToggle: true
                     )
 
                     settingsSection(
@@ -37,7 +40,7 @@ struct SettingsView: View {
         .navigationBarTitleDisplayMode(.large)
     }
 
-    private func settingsSection(title: String, rows: [SettingsRow.Model]) -> some View {
+    private func settingsSection(title: String, rows: [SettingsRow.Model], showsLandmarkToggle: Bool = false) -> some View {
         LiquidGlassCard {
             VStack(alignment: .leading, spacing: 14) {
                 Text(title)
@@ -47,10 +50,21 @@ struct SettingsView: View {
                 ForEach(rows) { row in
                     SettingsRow(model: row)
 
-                    if row.id != rows.last?.id {
+                    if row.id != rows.last?.id || showsLandmarkToggle {
                         Divider()
                             .overlay(Color.white.opacity(0.14))
                     }
+                }
+
+                if showsLandmarkToggle {
+                    Toggle(isOn: $showLandmarks) {
+                        SettingsRow(model: .init(title: Texts.SettingsPage.landmarkTitle,
+                                                 value: Texts.SettingsPage.landmarkHint,
+                                                 systemImage: "hand.raised.fingers.spread"))
+                    }
+                    .tint(LiquidGlassTheme.accent)
+                    .accessibilityLabel(Texts.SettingsPage.landmarkTitle)
+                    .accessibilityHint(Texts.SettingsPage.landmarkHint)
                 }
             }
         }
@@ -80,6 +94,7 @@ private struct SettingsRow: View {
                     .font(Font.largeTitle3(.semibold))
                     .foregroundStyle(LiquidGlassTheme.foreground)
                 Text(model.value)
+                    .fixedSize(horizontal: false, vertical: true)
                     .font(Font.caption())
                     .foregroundStyle(LiquidGlassTheme.mutedForeground)
             }
