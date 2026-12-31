@@ -7,9 +7,18 @@ enum CameraFrameProviderError: LocalizedError {
     case permissionDenied
     case restricted
     case interrupted
+    case multitaskingUnavailable
     case noCamera
     case cannotAddInput
     case cannotAddOutput
+
+    static func interruption(_ notification: Notification) -> Self {
+        let reason = notification.userInfo?[AVCaptureSessionInterruptionReasonKey] as? NSNumber
+        if reason?.intValue == AVCaptureSession.InterruptionReason.videoDeviceNotAvailableWithMultipleForegroundApps.rawValue {
+            return .multitaskingUnavailable
+        }
+        return .interrupted
+    }
 
     var errorDescription: String? {
         switch self {
@@ -19,6 +28,8 @@ enum CameraFrameProviderError: LocalizedError {
             Texts.CameraPage.restricted
         case .interrupted:
             Texts.CameraPage.interrupted
+        case .multitaskingUnavailable:
+            Texts.CameraPage.multitaskingUnavailable
         case .noCamera:
             Texts.CameraPage.noCamera
         case .cannotAddInput:
@@ -228,8 +239,8 @@ final class CameraFrameProvider: NSObject, ObservableObject {
             .merge(with: center.publisher(for: AVCaptureSession.runtimeErrorNotification, object: session),
                    center.publisher(for: AVCaptureSession.didStopRunningNotification, object: session))
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.fail(CameraFrameProviderError.interrupted, request: id)
+            .sink { [weak self] notification in
+                self?.fail(CameraFrameProviderError.interruption(notification), request: id)
             }
     }
 
@@ -284,6 +295,11 @@ final class CameraFrameProvider: NSObject, ObservableObject {
             }
         }
 
+        // Enable side-by-side use only for devices that advertise support.
+        // The scene still stops capture on inactivity, backgrounding or Stop.
+        if session.isMultitaskingCameraAccessSupported {
+            session.isMultitaskingCameraAccessEnabled = true
+        }
         isConfigured = true
     }
 }

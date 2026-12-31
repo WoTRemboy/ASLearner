@@ -35,6 +35,7 @@ struct ProfileView: View {
                 .padding(.bottom, 28)
             }
         }
+        .accessibilityHidden(showsDictionary)
         .navigationTitle(Texts.ProfilePage.title)
         .navigationBarTitleDisplayMode(.large)
         .fullScreenCover(isPresented: $showsDictionary) {

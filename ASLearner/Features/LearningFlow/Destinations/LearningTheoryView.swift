@@ -40,6 +40,7 @@ struct LearningTheoryView: View {
         .modifier(ProgressSaveAlert(retry: completeTask, allowsExit: true))
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
+        .accessibilityHidden(showingMaya)
         .environment(\.mayaPracticeVisibility, $showingMaya)
         .onChange(of: showingMaya) {
             if showingMaya { session.stopTimer() }

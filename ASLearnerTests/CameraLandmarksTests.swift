@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import Testing
 import UIKit
 @testable import ASLearner
@@ -8,6 +9,59 @@ struct CameraLandmarksTests {
     private let provider = CameraFrameProvider(authorization: { .notDetermined }, requestPermission: { _ in
         Issue.record("Changing the overlay must never ask for camera access")
     })
+
+    @Test func visionUsesUprightCoordinatesAndReturnsUnmirroredBufferPoints() {
+        // Transform an asymmetric point with Core Image, independently of
+        // the app's inverse formula. Core Image's origin is bottom left.
+        let image = CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: 160, height: 240))
+        let source = MotionPoint(x: 0.125, y: 0.625)
+        for horizon: CGFloat in [-90, 0, 90, 180, 270, 360] {
+            let rotation = LandmarkRotation(horizon: horizon, bufferAngle: 90)
+            for mirrored in [false, true] {
+                let orientation = rotation.orientation(mirrored: mirrored)
+                let pixel = CGPoint(x: (mirrored ? 1 - source.x : source.x) * image.extent.width,
+                                    y: (1 - source.y) * image.extent.height)
+                let upright = pixel.applying(image.orientationTransform(for: orientation))
+                let extent = image.oriented(orientation).extent
+                let normalized = MotionPoint(x: (upright.x - extent.minX) / extent.width,
+                                             y: 1 - (upright.y - extent.minY) / extent.height)
+                #expect(rotation.bufferPoint(normalized) == source)
+            }
+        }
+        #expect(LandmarkRotation(horizon: 0, bufferAngle: 90).orientation(mirrored: false) == .left)
+        #expect(LandmarkRotation(horizon: 180, bufferAngle: 90).orientation(mirrored: false) == .right)
+    }
+
+    @Test func rotationDropsPreviousDetectionWithoutRestartingCapture() async throws {
+        let view = LandmarkView()
+        let landmarks = provider.landmarks
+        landmarks.attach(view)
+        let frame = try sample()
+        let first = try #require(landmarks.reporter(for: frame))
+        let points = [MotionPoint?](repeating: MotionPoint(x: 0.125, y: 0.625), count: 59)
+        landmarks.orient(view, horizon: 0)
+        first(points)
+        await drain()
+        #expect(view.frameData == nil)
+        let next = try #require(landmarks.reporter(for: frame))
+        landmarks.orient(view, horizon: 360)
+        next(points)
+        await drain()
+        #expect(view.frameData?.points == points)
+        landmarks.orient(view, horizon: 180)
+        #expect(view.frameData == nil)
+        #expect(provider.session.inputs.isEmpty)
+    }
+
+    @Test func cameraGuidanceOnlyAsksForFullScreenWhenRequiredByTheSystem() {
+        func reason(_ reason: AVCaptureSession.InterruptionReason) -> CameraFrameProviderError {
+            .interruption(Notification(name: AVCaptureSession.wasInterruptedNotification,
+                                       userInfo: [AVCaptureSessionInterruptionReasonKey: reason.rawValue]))
+        }
+        #expect(reason(.videoDeviceNotAvailableWithMultipleForegroundApps) == .multitaskingUnavailable)
+        #expect(reason(.videoDeviceInUseByAnotherClient) == .interrupted)
+        #expect(CameraFrameProviderError.interruption(Notification(name: AVCaptureSession.runtimeErrorNotification)) == .interrupted)
+    }
 
     @Test func portraitFitAndFillMirrorOnlyTheHorizontalAxis() {
         let frame = LandmarkFrame(points: [MotionPoint(x: 0.25, y: 0.375), nil, MotionPoint(x: .nan, y: 1)],

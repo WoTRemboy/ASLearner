@@ -222,7 +222,7 @@ struct LearningNodeCircle: View {
 
             if isSelected {
                 Circle()
-                    .stroke(Color.white.opacity(0.88), lineWidth: 4)
+                    .stroke(Color.LabelColors.blue, lineWidth: 3)
                     .frame(width: 84, height: 84)
                     .shadow(color: LiquidGlassTheme.accent.opacity(0.45), radius: 16, x: 0, y: 8)
             }
@@ -307,6 +307,7 @@ struct LearningNodeCircle: View {
 
 struct LearningNodeDetailCard: View {
     let node: LearningNode
+    let showsBadge: Bool
     let onStart: () -> Void
 
     private var symbolName: String {
@@ -320,23 +321,31 @@ struct LearningNodeDetailCard: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Image(systemName: symbolName)
-                .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 72, height: 72)
-                .background(node.status == .completed ? LiquidGlassTheme.success : LiquidGlassTheme.accent, in: Circle())
-                .overlay {
-                    Circle()
-                        .stroke(Color.white.opacity(0.46), lineWidth: 5)
-                }
-                .shadow(color: LiquidGlassTheme.accent.opacity(0.24), radius: 18, x: 0, y: 10)
-                .offset(y: 24)
-                .zIndex(1)
+            if showsBadge {
+                Image(systemName: symbolName)
+                    .font(.system(size: 34, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 72, height: 72)
+                    .background(node.status == .completed ? LiquidGlassTheme.success : LiquidGlassTheme.accent, in: Circle())
+                    .overlay {
+                        Circle()
+                            .stroke(Color.white.opacity(0.46), lineWidth: 5)
+                    }
+                    .shadow(color: LiquidGlassTheme.accent.opacity(0.24), radius: 18, x: 0, y: 10)
+                    .offset(y: 24)
+                    .zIndex(1)
+                    .accessibilityHidden(true)
+            }
 
             LiquidGlassCard(cornerRadius: 26, padding: 18) {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
+                            if !showsBadge {
+                                Image(systemName: symbolName)
+                                    .foregroundStyle(detailTint)
+                                    .accessibilityHidden(true)
+                            }
                             Text(node.type.title)
                                 .font(Font.caption(.bold))
                                 .foregroundStyle(detailTint)
@@ -384,6 +393,7 @@ struct LearningNodeDetailCard: View {
                         .buttonStyle(.plain)
                     }
                 }
+                .padding(.top, showsBadge ? 10 : 0)
                 .contentTransition(.numericText())
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

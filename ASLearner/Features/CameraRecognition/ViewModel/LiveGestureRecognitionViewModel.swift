@@ -159,7 +159,7 @@ final class LiveGestureRecognitionViewModel: ObservableObject {
         switch error as? CameraFrameProviderError {
         case .permissionDenied: reason = .denied
         case .restricted: reason = .restricted
-        case .interrupted: reason = .interrupted
+        case .interrupted, .multitaskingUnavailable: reason = .interrupted
         default: reason = .unavailable
         }
         invalidateRecognition(failure: reason)

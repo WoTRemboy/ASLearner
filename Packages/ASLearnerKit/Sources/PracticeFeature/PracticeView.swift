@@ -71,7 +71,7 @@ public struct PracticeWorkspace<Camera: View, Reference: View, Controls: View>: 
 
     public var body: some View {
         let panels = PracticePanels(accessible: typeSize.isAccessibilitySize,
-                                    referenceFirstWhenStacked: referenceFirstWhenStacked)
+                                    referenceFirstWhenStacked: referenceFirstWhenStacked && !active)
         VStack(spacing: 0) {
             GeometryReader { viewport in
                 let sideBySide = panels.isWide(viewport.size.width - 40)
@@ -91,6 +91,9 @@ public struct PracticeWorkspace<Camera: View, Reference: View, Controls: View>: 
                     .scrollBounceBehavior(.basedOnSize)
                     .onChange(of: active) { _, started in
                         if started { reader.scrollTo(Anchor.camera, anchor: .top) }
+                    }
+                    .onChange(of: sideBySide) {
+                        if active { reader.scrollTo(Anchor.camera, anchor: .top) }
                     }
                 }
             }

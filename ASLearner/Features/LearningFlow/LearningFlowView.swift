@@ -36,6 +36,9 @@ struct LearningFlowView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
             }
+            // On iPad the presenting stack can remain in the accessibility
+            // hierarchy underneath the practice sheet, including lesson names.
+            .accessibilityHidden(mayaVisit != nil || viewModel.activeNode != nil || viewModel.isShowingSections)
             .navigationTitle(Texts.LearningFlowPage.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -95,12 +98,27 @@ struct LearningFlowView: View {
     /// The path keeps the same scroll view, transition sources and selection
     /// when the companion column folds into the top and bottom edges.
     private func path(_ mode: StudyLayout.Roadmap, proxy: ScrollViewProxy) -> some View {
+        VStack(spacing: 0) {
+            if mode == .stacked { moduleHeader.padding(.bottom, 8) }
+            markers(mode, proxy: proxy)
+            if mode == .stacked {
+                VStack(spacing: 8) {
+                    detail()
+                    jumpButton(proxy: proxy)
+                    progress
+                }
+                .padding(.vertical, 8)
+            }
+        }
+    }
+
+    private func markers(_ mode: StudyLayout.Roadmap, proxy: ScrollViewProxy) -> some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 16) {
                 if mode == .inline {
                     moduleHeader
                     progress
-                    detail.id("course.selection")
+                    detail().id("course.selection")
                 }
                 LearningRoadmap(model: viewModel) {
                     LearningPathLine()
@@ -125,24 +143,22 @@ struct LearningFlowView: View {
                 shouldShowCurrentLessonButton = show
             }
         }
-        .safeAreaInset(edge: .top) {
-            if mode == .stacked { moduleHeader.padding(.bottom, 8) }
-        }
         .safeAreaInset(edge: .bottom) {
-            if mode == .stacked {
-                VStack(spacing: 8) {
-                    detail
-                    jumpButton(proxy: proxy)
-                    progress
-                }
-                .padding(.bottom, 8)
-            } else if mode == .inline && !type.isAccessibilitySize {
+            if mode == .inline && !type.isAccessibilitySize {
                 jumpButton(proxy: proxy)
             }
         }
         .onChange(of: viewModel.detailNode?.id) { _, id in
-            guard id != nil, mode == .inline else { return }
-            revealSelection(using: proxy)
+            guard let id else { return }
+            if mode == .inline {
+                revealSelection(using: proxy)
+            } else if mode == .stacked {
+                Task { @MainActor in
+                    await Task.yield()
+                    guard viewModel.detailNode?.id == id else { return }
+                    proxy.scrollTo(id, anchor: .center)
+                }
+            }
         }
         .onChange(of: mode) { _, newMode in
             guard let selected = viewModel.detailNode else { return }
@@ -170,7 +186,7 @@ struct LearningFlowView: View {
                 moduleHeader
                 progress
                 if viewModel.detailNode != nil {
-                    detail
+                    detail(showsBadge: true)
                 } else {
                     VStack(spacing: 14) {
                         Image(systemName: "point.topleft.down.to.point.bottomright.curvepath.fill")
@@ -227,9 +243,9 @@ struct LearningFlowView: View {
         }
     }
 
-    @ViewBuilder private var detail: some View {
+    @ViewBuilder private func detail(showsBadge: Bool = false) -> some View {
         if let detail = viewModel.detailNode {
-            LearningNodeDetailCard(node: detail) {
+            LearningNodeDetailCard(node: detail, showsBadge: showsBadge) {
                 viewModel.startSelectedNodeAfterDetailDismissal()
             }
             .onAppear { markVisibleDetail() }

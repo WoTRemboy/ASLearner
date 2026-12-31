@@ -12,6 +12,7 @@ struct DictionaryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var searchText = ""
     @State private var selection: GestureType?
+    @State private var showingMaya = false
 
     var body: some View {
         let sections = GestureRepository.sections(matching: searchText, in: appViewModel.gestures, locale: locale)
@@ -34,6 +35,7 @@ struct DictionaryView: View {
             } detail: {
                 if let selection {
                     DictionaryDetailView(id: selection)
+                        .environment(\.mayaPracticeVisibility, $showingMaya)
                         .id(selection)
                 } else {
                     ZStack {
@@ -118,6 +120,7 @@ struct DictionaryView: View {
                 .scrollContentBackground(.hidden)
             }
         }
+        .accessibilityHidden(showingMaya)
         .navigationTitle(Texts.DictionaryPage.title)
         .navigationBarTitleDisplayMode(.large)
     }

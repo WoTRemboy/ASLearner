@@ -29,7 +29,8 @@ final class PreviewContainerView: UIView {
     private weak var landmarks: CameraLandmarks?
     private var overlay: LandmarkView?
     private var rotation: AVCaptureDevice.RotationCoordinator?
-    private var observation: NSKeyValueObservation?
+    private var previewObservation: NSKeyValueObservation?
+    private var captureObservation: NSKeyValueObservation?
     private var captureAngle: CGFloat = 0
     private var mirror = false
 
@@ -53,9 +54,9 @@ final class PreviewContainerView: UIView {
         }
     }
 
-    /// The detector and landmark projection share the original portrait
-    /// coordinates. Only rotate the rendered pair, without reconfiguring the
-    /// capture connection or guessing the device orientation from window size.
+    /// Preview rotation follows the display layer. Vision uses the capture
+    /// angle instead because interface rotation may be locked. Window size
+    /// alone cannot determine either angle.
     func updateRotation(isRunning: Bool) {
         guard isRunning else {
             clearRotation()
@@ -67,14 +68,18 @@ final class PreviewContainerView: UIView {
         mirror = connection.isVideoMirrored
         let coordinator = AVCaptureDevice.RotationCoordinator(device: input.device, previewLayer: layer)
         rotation = coordinator
-        observation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview) { [weak self] _, _ in
+        previewObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview) { [weak self] _, _ in
+            Task { @MainActor [weak self] in self?.setNeedsLayout() }
+        }
+        captureObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelCapture) { [weak self] _, _ in
             Task { @MainActor [weak self] in self?.setNeedsLayout() }
         }
         setNeedsLayout()
     }
 
     private func clearRotation() {
-        observation = nil
+        previewObservation = nil
+        captureObservation = nil
         rotation = nil
     }
 
@@ -101,6 +106,9 @@ final class PreviewContainerView: UIView {
         super.layoutSubviews()
         guard let preview, preview.superlayer === layer else { return }
         let target = rotation?.videoRotationAngleForHorizonLevelPreview ?? captureAngle
+        if let overlay, let rotation {
+            landmarks?.orient(overlay, horizon: rotation.videoRotationAngleForHorizonLevelCapture)
+        }
         // Mirroring has already been applied to the rendered image.
         let turns = ((target - captureAngle) / 90).rounded() * (mirror ? -1 : 1)
         let transform = CGAffineTransform(rotationAngle: turns * .pi / 2)

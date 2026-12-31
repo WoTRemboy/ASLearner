@@ -402,7 +402,7 @@ struct LearningStreakCelebrationPage: View {
     }
 
     private var streakWeekView: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             ForEach(streakDays) { day in
                 StreakDayCircle(day: day)
             }
@@ -451,18 +451,23 @@ private struct StreakDayCircle: View {
         VStack(spacing: 8) {
             Text(day.title)
                 .font(.caption.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(day.isToday ? LiquidGlassTheme.secondaryAccent : LiquidGlassTheme.mutedForeground)
 
             ZStack {
                 Circle()
                     .fill(circleFill)
-                    .frame(width: 42, height: 42)
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 42, maxHeight: 42)
                     .shadow(color: shadowColor, radius: day.isToday ? 14 : 8, x: 0, y: 6)
 
                 Image(systemName: day.isCompleted ? "checkmark" : "circle")
                     .font(.system(size: day.isCompleted ? 18 : 12, weight: .heavy))
                     .foregroundStyle(day.isCompleted ? .white : LiquidGlassTheme.mutedForeground.opacity(0.7))
             }
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: 42, maxHeight: 42)
             .overlay {
                 if day.isToday {
                     Circle()

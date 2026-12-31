@@ -1,4 +1,6 @@
 import AVFoundation
+import LearningDomain
+import PracticeFeature
 import SwiftUI
 import Testing
 @testable import ASLearner
@@ -110,6 +112,104 @@ struct AdaptiveWindowTests {
                 #expect(starts == 0)
                 #expect(app.snapshot == before)
             }
+        }
+    }
+
+    /// A mounted stand-in for a camera layer or a player. A second makeUIView
+    /// would indicate that a geometry change replaced a stateful surface.
+    private struct Surface: UIViewRepresentable {
+        let onMount: (UIView) -> Void
+
+        func makeUIView(context: Context) -> UIView {
+            let view = UIView()
+            view.isUserInteractionEnabled = false
+            onMount(view)
+            return view
+        }
+
+        func updateUIView(_ view: UIView, context: Context) {}
+
+        func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIView, context: Context) -> CGSize? {
+            proposal.replacingUnspecifiedDimensions()
+        }
+    }
+
+    @Test("Resizing a live attempt preserves both surfaces and keeps Stop out of the scrollable content",
+          arguments: [false, true])
+    func resize(referenceFirst: Bool) async throws {
+        let session = PracticeSession(origin: .dictionary, target: .yes, requiredEvidence: .pose, threshold: 0.9)
+        let attempt = session.begin()
+        session.cameraReady(for: attempt)
+        var cameras = [UIView]()
+        var references = [UIView]()
+        var action: UIView?
+        let screen = PracticeWorkspace(
+            active: session.activeAttempt != nil,
+            referenceFirstWhenStacked: referenceFirst
+        ) { _ in
+            Surface { cameras.append($0) }.frame(height: 120)
+        } reference: { _ in
+            Surface { references.append($0) }.frame(height: 510)
+        } controls: {
+            Button {
+                session.cancel()
+            } label: {
+                Text("Остановить").frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.plain)
+            .background { Surface { action = $0 } }
+        }
+        .dynamicTypeSize(.large)
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        let viewport = Viewport()
+        var coordinateSpace: UIView?
+        let host = UIHostingController(rootView: ResizeCanvas(viewport: viewport) {
+            screen.background { Surface { coordinateSpace = $0 } }
+        })
+        host.safeAreaRegions = []
+        window.rootViewController = host
+        window.isHidden = false
+
+        for size in [CGSize(width: 320, height: 520), CGSize(width: 1194, height: 790),
+                     CGSize(width: 500, height: 262), CGSize(width: 768, height: 1024)] {
+            viewport.size = size
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(80))
+            host.view.layoutIfNeeded()
+            let canvas = try #require(coordinateSpace)
+            #expect(abs(canvas.bounds.width - size.width) < 1)
+            #expect(abs(canvas.bounds.height - size.height) < 1)
+            let preview = try #require(cameras.first)
+            let reference = try #require(references.first)
+            let stop = try #require(action)
+            #expect(cameras.count == 1)
+            #expect(references.count == 1)
+            let cameraFrame = preview.convert(preview.bounds, to: canvas)
+            let referenceFrame = reference.convert(reference.bounds, to: canvas)
+            let stopFrame = stop.convert(stop.bounds, to: canvas)
+            #expect(cameraFrame.width > 0 && cameraFrame.width <= 461)
+            #expect(stopFrame.height >= 44)
+            #expect(stopFrame.maxY <= size.height + 1)
+            #expect(cameraFrame.minY >= -1)
+            #expect(stopFrame.minY > cameraFrame.maxY)
+            if size.width >= 760 {
+                #expect(cameraFrame.maxX < referenceFrame.minX)
+            } else {
+                #expect(cameraFrame.maxY < referenceFrame.minY)
+            }
+            #expect(session.phase == .scanning(attempt))
+            #expect(session.accepted == nil)
+        }
+    }
+
+    private struct ResizeCanvas<Content: View>: View {
+        let viewport: Viewport
+        @ViewBuilder let content: () -> Content
+
+        var body: some View {
+            content().frame(width: viewport.size.width, height: viewport.size.height)
         }
     }
 

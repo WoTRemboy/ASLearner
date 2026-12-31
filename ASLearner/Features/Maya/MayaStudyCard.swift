@@ -74,6 +74,7 @@ struct MayaStudyCard: View {
             }
             .padding(.top, beside ? 12 : 0)
         }
+        .accessibilityHidden(suspended)
         .onAppear { markVisibleSign() }
         .onChange(of: phase) { markVisibleSign() }
         .fullScreenCover(item: $visit, onDismiss: {
