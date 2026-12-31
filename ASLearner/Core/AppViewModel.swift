@@ -5,6 +5,8 @@ import LearningDomain
 import LearningProgress
 
 final class AppViewModel: ObservableObject {
+    private(set) lazy var mayaPractice = MayaPracticeHost(gestures: gestures)
+
     let container: AppContainer
     let learningFlow: LearningFlowViewModel
     private let course: any RestorableCourse

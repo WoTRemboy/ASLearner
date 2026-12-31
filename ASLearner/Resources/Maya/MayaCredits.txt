@@ -56,3 +56,13 @@ The project adapted the recorded movements to Maya’s illustrated hands, arms, 
 цена   ·   641-a   ·   train/ddac1ca3-f5a5-4710-bfab-60bcf5eb3122.mp4
 деньги   ·   744-b   ·   train/fcd269ef-dd9d-4ef6-88fc-2c6f0f29583a.mp4
 платить   ·   503-a   ·   train/61690980-9ace-43fa-ad60-1f1488c97c70.mp4
+
+Maya · Updated studies and unlabelled practice examples for Signa 1.12
+
+On 30 December 2026 the project revised hand poses and paths for nine Maya v6 studies. These are 901-a, 630-a, 760-b, 733-b, 566-b, 548-a, 695-a, 621-b and 653-a. The study for «Читать» (695-a) also has revised head movement. The labelled GIFs and the second practice export use the same revisions. The source takes, frame counts and timing remain unchanged. The other 41 studies retain their original poses.
+
+The 50 silent H.264 animations adapt the same training recordings under the Slovo terms above. Each MayaPractice-LL-SS.mp4 uses lesson LL (01 through 10) and position SS (01 through 05). Count the source rows above from 1. The row number is 5 × (LL − 1) + SS. For example, MayaPractice-03-02.mp4 corresponds to row 12, take 901-a.
+
+The practice animations preserve the Maya v6 character, illustrated hands, clothes, facial controls and 30 fps frame clock. They omit the written answer, study title, take code, draft badge, progress bar and GIF loop pause. No original performer footage or voice is included.
+
+These are ungraded draft examples pending independent RSL review. Show their provisional status outside the player. The examples share the teaching sources and cannot establish generalisation to unseen recordings. Preserve this attribution, the source list and Slovo-license-ru.pdf with the adaptations.

@@ -16,6 +16,11 @@ struct ProfileView: View {
                     overviewGrid
                         .padding(.horizontal, 20)
 
+                    if let host = appViewModel.mayaHost {
+                        MayaProfileEntry(host: host)
+                            .padding(.horizontal, 20)
+                    }
+
                     dictionaryLink
                         .padding(.horizontal, 20)
 
