@@ -169,7 +169,8 @@ struct PracticeRoom: View {
                 send(.close)
             }
         }
-        PracticeScroll(allowPin: !hasInlineChoices, scrollTo: session.route == .menu ? lastActivity : nil) {
+        PracticeScroll(allowPin: !hasInlineChoices, allowsSplit: allowsSplit,
+                       scrollTo: session.route == .menu ? lastActivity : nil) {
             heading
             content(send, close: close)
         } advance: {
@@ -200,6 +201,16 @@ struct PracticeRoom: View {
     private var hasInlineChoices: Bool {
         guard session.route == .task, let step = session.step else { return false }
         return step.kind == .pairs || (step.kind == .order && !lesson.practice.observation)
+    }
+
+    private var allowsSplit: Bool {
+        guard pending == nil, !session.confirming, !session.failed else { return false }
+        return switch session.route {
+        case .menu: true
+        case .task, .feedback, .inspect: session.movie != nil
+        case .summary: session.daily || !session.responses.isEmpty
+        case .receipt: false
+        }
     }
 
     private var barTitle: String {
@@ -307,14 +318,20 @@ struct PracticeRoom: View {
             case .menu:
                 menu(send)
             case .summary:
-                summaryHeader
-                if !session.responses.isEmpty { checkResult(send) }
-                summaryLinks(close: close)
-                if session.daily { dailySummary } else { summary(send) }
+                MayaColumns(spacing: 14) {
+                    summaryHeader
+                } second: {
+                    if !session.responses.isEmpty { checkResult(send) }
+                    summaryLinks(close: close)
+                    if session.daily { dailySummary } else { summary(send) }
+                }
             case .inspect(let id):
-                PracticePlayer(session: session, send: send)
-                Text(lesson.signs[id].cue)
-                Button("К разбору") { send(.back) }
+                MayaColumns(spacing: 14) {
+                    PracticePlayer(session: session, send: send)
+                } second: {
+                    Text(lesson.signs[id].cue)
+                    Button("К разбору") { send(.back) }
+                }
             case .receipt:
                 Text("Разбор откроется в конце серии.").foregroundStyle(Color.practiceHint)
             case .task, .feedback:
@@ -421,7 +438,19 @@ struct PracticeRoom: View {
             .environment(\.locale, Locale(identifier: "ru_RU"))
     }
 
-    @ViewBuilder private func menu(_ send: @escaping Send) -> some View {
+    private func menu(_ send: @escaping Send) -> some View {
+        MayaColumns(spacing: 14) {
+            guidedSession(send)
+        } second: {
+            group("Движение", [.study, .notice, .contrast, .order], .mayaTeal, send)
+            group("Узнавание", [.meaning, .reverse, .pairs, .description], .practiceAccent, send)
+            group("Память и контекст", [.album, .recall, .produce, .check], .mayaAmber, send)
+            Text("Учебные примеры ждут проверки специалистом РЖЯ. Прогресс курса не изменится.")
+                .font(.footnote).foregroundStyle(Color.practiceHint)
+        }
+    }
+
+    @ViewBuilder private func guidedSession(_ send: @escaping Send) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 PracticeIcon(symbol: "play.fill", color: .mayaTeal)
@@ -450,11 +479,6 @@ struct PracticeRoom: View {
             }
             .buttonStyle(.plain).accessibilityIdentifier("practice.today")
         }
-        group("Движение", [.study, .notice, .contrast, .order], .mayaTeal, send)
-        group("Узнавание", [.meaning, .reverse, .pairs, .description], .practiceAccent, send)
-        group("Память и контекст", [.album, .recall, .produce, .check], .mayaAmber, send)
-        Text("Учебные примеры ждут проверки специалистом РЖЯ. Прогресс курса не изменится.")
-            .font(.footnote).foregroundStyle(Color.practiceHint)
     }
 
     private func group(_ title: String, _ kinds: [PracticeKind], _ color: Color,

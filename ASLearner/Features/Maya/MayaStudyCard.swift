@@ -7,6 +7,7 @@ struct MayaStudyCard: View {
     var position: Int?
     var total: Int?
     var assessmentLabel: String?
+    var layout: StudyLayout?
     @State private var rehearsal = false
     @State private var credits = false
 
@@ -58,11 +59,38 @@ struct MayaStudyCard: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            MayaPlayer(sign: sign, suspended: suspended)
-                .id(sign.id)
-                .frame(maxWidth: position == nil ? 320 : 260)
-                .frame(maxWidth: .infinity)
+            // Both variants keep a single player and the same action owners.
+            // Swapping two complete cards would discard playback on every resize.
+            let beside = layout?.sideBySideExample == true
+            let panes = beside
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: 28))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            panes {
+                MayaPlayer(sign: sign, suspended: suspended)
+                    .id(sign.id)
+                    .frame(maxWidth: beside ? layout?.exampleWidth : (position == nil ? 320 : 260))
+                    .frame(maxWidth: beside ? nil : .infinity)
+                instructions
+            }
+            .padding(.top, beside ? 12 : 0)
+        }
+        .onAppear { markVisibleSign() }
+        .onChange(of: phase) { markVisibleSign() }
+        .fullScreenCover(item: $visit, onDismiss: {
+            practiceVisibility?.wrappedValue = false
+            markVisibleSign()
+            practiceFocused = true
+        }) { item in
+            MayaPracticeCover(visit: item)
+        }
+        .fullScreenCover(isPresented: $rehearsal) {
+            MayaRehearsal(sign: sign)
+        }
+        .sheet(isPresented: $credits) { MayaCredits() }
+    }
 
+    private var instructions: some View {
+        VStack(alignment: .leading, spacing: 16) {
             Text(sign.executionDescription)
                 .font(.body)
                 .lineSpacing(3)
@@ -95,23 +123,11 @@ struct MayaStudyCard: View {
             }
 
             LiquidGlassButton(title: "Повторить с камерой", systemImage: "camera.viewfinder",
-                              tint: LiquidGlassTheme.accent) {
+                              tint: Color.SupportColors.blue) {
                 rehearsal = true
             }
         }
-        .onAppear { markVisibleSign() }
-        .onChange(of: phase) { markVisibleSign() }
-        .fullScreenCover(item: $visit, onDismiss: {
-            practiceVisibility?.wrappedValue = false
-            markVisibleSign()
-            practiceFocused = true
-        }) { item in
-            MayaPracticeCover(visit: item)
-        }
-        .fullScreenCover(isPresented: $rehearsal) {
-            MayaRehearsal(sign: sign)
-        }
-        .sheet(isPresented: $credits) { MayaCredits() }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

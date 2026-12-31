@@ -67,7 +67,7 @@ struct ShopCenter: View {
     }
 
     private var content: some View {
-        ScrollView {
+        MayaPage(allowsSplit: quote == nil && memory.shop != nil) {
             VStack(alignment: .leading, spacing: 15) {
                 PracticeHeading(quote?.item.title ?? "Магазин")
                 if let wallet = memory.shop, let book = memory.history?.book {
@@ -86,9 +86,6 @@ struct ShopCenter: View {
                 Label("Черновик · Без оценки", systemImage: "info.circle")
                     .font(.footnote.bold()).foregroundStyle(Color.practiceHint)
             }
-            .frame(maxWidth: 540, alignment: .leading)
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 28)
-            .frame(maxWidth: .infinity)
         }
         .clipped().buttonStyle(PracticeButtonStyle()).id(quote?.id)
         .practiceBar(quote?.item.title ?? "Магазин", back: quote == nil ? "Назад" : "В магазин",
@@ -97,28 +94,31 @@ struct ShopCenter: View {
     }
 
     @ViewBuilder private func storefront(_ wallet: ShopState, book: Daybook, day: Int) -> some View {
-        if let notice {
-            Label(notice, systemImage: "checkmark.circle.fill").font(.headline)
-                .foregroundStyle(Color.practiceAccent).accessibilityIdentifier("shop.success")
-        }
-        purse(wallet)
-        if !wallet.canAct(on: day, book: book) {
-            Label("В памяти есть более поздняя запись. Проверьте дату устройства.", systemImage: "clock")
-        }
-        let tabs = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
-        tabs {
-            tab(false, "Витрина")
-            tab(true, "Мои вещи")
-        }
-        .padding(4).background(Color.practiceAccent.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
+        MayaColumns(spacing: 15) {
+            if let notice {
+                Label(notice, systemImage: "checkmark.circle.fill").font(.headline)
+                    .foregroundStyle(Color.practiceAccent).accessibilityIdentifier("shop.success")
+            }
+            purse(wallet)
+            if !wallet.canAct(on: day, book: book) {
+                Label("В памяти есть более поздняя запись. Проверьте дату устройства.", systemImage: "clock")
+            }
+        } second: {
+            let tabs = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+            tabs {
+                tab(false, "Витрина")
+                tab(true, "Мои вещи")
+            }
+            .padding(4).background(Color.practiceAccent.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
 
-        Button { inspect(.freeze, day: day) } label: {
-            freezeCard(wallet, book: book, day: day)
-        }.buttonStyle(.plain).accessibilityIdentifier("shop.item.freeze")
-        catalog("Фоны для цели", items: ShopItem.allCases.filter { $0.theme != nil }, wallet: wallet, day: day)
-        catalog("Аватары для лиги", items: ShopItem.allCases.filter { $0.avatar != nil }, wallet: wallet, day: day)
-        Text("Всё хранится в памяти практики этого устройства. Монеты нельзя купить за деньги или обменять на XP.")
-            .font(.footnote).foregroundStyle(Color.practiceHint)
+            Button { inspect(.freeze, day: day) } label: {
+                freezeCard(wallet, book: book, day: day)
+            }.buttonStyle(.plain).accessibilityIdentifier("shop.item.freeze")
+            catalog("Фоны для цели", items: ShopItem.allCases.filter { $0.theme != nil }, wallet: wallet, day: day)
+            catalog("Аватары для лиги", items: ShopItem.allCases.filter { $0.avatar != nil }, wallet: wallet, day: day)
+            Text("Всё хранится в памяти практики этого устройства. Монеты нельзя купить за деньги или обменять на XP.")
+                .font(.footnote).foregroundStyle(Color.practiceHint)
+        }
     }
 
     private func tab(_ mine: Bool, _ title: String) -> some View {

@@ -48,6 +48,9 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     @Published private(set) var isRunning = false
     @Published private(set) var errorMessage: String?
 
+    /// Read after returning from Settings without creating a capture request.
+    var currentAuthorizationStatus: AVAuthorizationStatus { authorization() }
+
     var frameHandler: CameraFrameHandler?
     var motionFrame: (@MainActor (CMSampleBuffer, Bool, CGFloat) -> Void)?
     var motionStopped: (() -> Void)?

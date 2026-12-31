@@ -32,7 +32,9 @@ struct SettingsView: View {
                         ]
                     )
                 }
+                .frame(maxWidth: StudyLayout.readingWidth)
                 .padding(.horizontal, 20)
+                .frame(maxWidth: .infinity)
                 .padding(.bottom, 28)
             }
         }
@@ -44,7 +46,7 @@ struct SettingsView: View {
         LiquidGlassCard {
             VStack(alignment: .leading, spacing: 14) {
                 Text(title)
-                    .font(Font.largeTitle3(.semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(LiquidGlassTheme.foreground)
 
                 ForEach(rows) { row in
@@ -91,11 +93,11 @@ private struct SettingsRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(model.title)
-                    .font(Font.largeTitle3(.semibold))
+                    .font(.headline)
                     .foregroundStyle(LiquidGlassTheme.foreground)
                 Text(model.value)
                     .fixedSize(horizontal: false, vertical: true)
-                    .font(Font.caption())
+                    .font(.subheadline)
                     .foregroundStyle(LiquidGlassTheme.mutedForeground)
             }
 

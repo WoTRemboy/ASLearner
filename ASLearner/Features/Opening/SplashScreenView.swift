@@ -38,7 +38,7 @@ struct SplashScreenView: View {
         .onAppear {
             Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in
                 withAnimation {
-                    id += 1
+                    id = 1
                 }
             }
         }
@@ -46,7 +46,7 @@ struct SplashScreenView: View {
 
     private var splashImage: some View {
         GeometryReader { proxy in
-            let imageSize = proxy.size.width / 1.5
+            let imageSize = min(300, min(proxy.size.width, proxy.size.height) / 1.5)
 
             Image.Splash.logo
                 .resizable()

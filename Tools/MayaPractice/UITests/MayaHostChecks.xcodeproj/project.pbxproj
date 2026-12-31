@@ -14,7 +14,7 @@
   A00000000000000000000008 = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MayaHostChecks.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
   A00000000000000000000009 = { isa = XCConfigurationList; buildConfigurations = (A0000000000000000000000B); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
   A0000000000000000000000A = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A0000000000000000000000C); runOnlyForDeploymentPostprocessing = 0; };
-  A0000000000000000000000B = { isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.wotremb.MayaHostChecks; PRODUCT_NAME = MayaHostChecks; TARGETED_DEVICE_FAMILY = 1; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+  A0000000000000000000000B = { isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.wotremb.MayaHostChecks; PRODUCT_NAME = MayaHostChecks; TARGETED_DEVICE_FAMILY = "1,2"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
   A0000000000000000000000C = { isa = PBXBuildFile; fileRef = A00000000000000000000007; };
  };
  rootObject = A00000000000000000000001;

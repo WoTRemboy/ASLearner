@@ -38,15 +38,17 @@ struct PracticeExercise: View {
     private func label(_ id: Int) -> String { session.lesson.signs[id].label }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: step.kind == .study ? 8 : 10) {
+        MayaExercisePanels(spacing: step.kind == .study ? 8 : 10) {
             // Do not include the lesson title. It may name the answer.
             if feedback {
                 explanation
             } else {
                 question
             }
+        } media: {
             if step.clips.count > 1 && (!feedback || step.kind != .reverse) { tabs }
             PracticePlayer(session: session, send: send)
+        } response: {
             if feedback {
                 if selfCheck {
                     if !session.complete { gate }

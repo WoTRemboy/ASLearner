@@ -26,8 +26,8 @@ struct LessonMapDetail: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+            MayaPage {
+                MayaColumns {
                     PracticeHeading(lesson.title)
                     HStack(spacing: 15) {
                         if !size.isAccessibilitySize {
@@ -57,6 +57,7 @@ struct LessonMapDetail: View {
                         .accessibilityFocused($focus, equals: .practice)
                         .id(MapFocus.practice)
                     if prioritizeComparison { comparison }
+                } second: {
                     VStack(alignment: .leading, spacing: 9) {
                         Text("Карточки жестов").font(.title3.bold()).accessibilityAddTraits(.isHeader)
                         signs
@@ -64,9 +65,6 @@ struct LessonMapDetail: View {
                     if !prioritizeComparison { comparison }
                     PracticeNotice(text: "Учебные примеры ждут проверки специалистом РЖЯ. Занятие не меняет прогресс курса.")
                 }
-                .frame(maxWidth: 540, alignment: .leading)
-                .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 28)
-                .frame(maxWidth: .infinity)
             }
             .task {
                 guard let returning else { return }

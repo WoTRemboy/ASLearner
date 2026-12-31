@@ -4,6 +4,7 @@ import SwiftUI
 
 struct LearningTheoryView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var type
     @EnvironmentObject private var app: AppViewModel
     @StateObject private var session: LearningTaskSessionViewModel
     @State private var streakUpdate: DayStreakUpdate?
@@ -92,41 +93,47 @@ struct LearningTheoryView: View {
 
     @ViewBuilder
     private var pageContent: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 22) {
-                if let streakUpdate {
-                    LearningStreakCelebrationPage(update: streakUpdate) {
-                        withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
-                            canContinueAfterStreak = true
+        GeometryReader { bounds in
+            let layout = StudyLayout(size: bounds.size, type: type)
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 22) {
+                    if let streakUpdate {
+                        LearningStreakCelebrationPage(update: streakUpdate) {
+                            withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
+                                canContinueAfterStreak = true
+                            }
+                        }
+                    } else if session.isResultPage {
+                        LearningTaskResultPage(
+                            percent: session.resultPercentCounter,
+                            isShowingContent: session.isShowingResultContent,
+                            title: "Урок",
+                            value: "\(node.status == .completed ? 0 : node.xpReward) XP",
+                            timeString: session.timeString,
+                            systemImage: "book.pages.fill"
+                        )
+                    } else {
+                        let block = infoBlocks[min(session.currentPageIndex, infoBlocks.count - 1)]
+                        if let example = block.example, let sign = app.gestures.first(where: { $0.type == example }) {
+                            MayaStudyCard(sign: sign, position: session.currentPageIndex + 1,
+                                          total: infoBlocks.count, layout: layout)
+                                .id(sign.id)
+                        } else {
+                            LearningTaskReferencePage(
+                                node: node, symbolName: block.symbolName, title: block.title,
+                                text: block.text, notes: block.notes
+                            )
                         }
                     }
-                } else if session.isResultPage {
-                    LearningTaskResultPage(
-                        percent: session.resultPercentCounter,
-                        isShowingContent: session.isShowingResultContent,
-                        title: "Урок",
-                        value: "\(node.status == .completed ? 0 : node.xpReward) XP",
-                        timeString: session.timeString,
-                        systemImage: "book.pages.fill"
-                    )
-                } else {
-                    let block = infoBlocks[min(session.currentPageIndex, infoBlocks.count - 1)]
-                    if let example = block.example, let sign = app.gestures.first(where: { $0.type == example }) {
-                        MayaStudyCard(sign: sign, position: session.currentPageIndex + 1, total: infoBlocks.count)
-                            .id(sign.id)
-                    } else {
-                        LearningTaskReferencePage(
-                            node: node, symbolName: block.symbolName, title: block.title,
-                            text: block.text, notes: block.notes
-                        )
-                    }
                 }
+                .frame(maxWidth: layout.sideBySideExample && !session.isResultPage ? StudyLayout.contentWidth : 620)
+                .padding(.horizontal, 20)
+                .frame(maxWidth: .infinity)
+                .padding(.top, layout.sideBySideExample ? 28 : 8)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
         }
-        .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
     }
 
     private func completeTask() {

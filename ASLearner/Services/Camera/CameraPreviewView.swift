@@ -4,7 +4,7 @@ import SwiftUI
 /// Only the view hierarchy changes when SwiftUI shows or hides the preview.
 /// Connecting a layer to a running or stopping session can wait on AVFoundation.
 struct CameraPreviewView: UIViewRepresentable {
-    let camera: CameraFrameProvider
+    @ObservedObject var camera: CameraFrameProvider
     @AppStorage(CameraLandmarks.preference) private var showLandmarks = false
 
     func makeUIView(context: Context) -> PreviewContainerView {
@@ -15,6 +15,7 @@ struct CameraPreviewView: UIViewRepresentable {
 
     func updateUIView(_ uiView: PreviewContainerView, context: Context) {
         uiView.mount(camera.previewLayer, landmarks: showLandmarks ? camera.landmarks : nil)
+        uiView.updateRotation(isRunning: camera.isRunning)
     }
 
     static func dismantleUIView(_ uiView: PreviewContainerView, coordinator: ()) {
@@ -27,6 +28,10 @@ final class PreviewContainerView: UIView {
 
     private weak var landmarks: CameraLandmarks?
     private var overlay: LandmarkView?
+    private var rotation: AVCaptureDevice.RotationCoordinator?
+    private var observation: NSKeyValueObservation?
+    private var captureAngle: CGFloat = 0
+    private var mirror = false
 
     func mount(_ layer: AVCaptureVideoPreviewLayer, landmarks: CameraLandmarks? = nil) {
         if preview !== layer {
@@ -40,12 +45,37 @@ final class PreviewContainerView: UIView {
         if let landmarks {
             let view = LandmarkView(frame: bounds)
             view.preview = layer
-            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             addSubview(view)
             overlay = view
             self.landmarks = landmarks
             landmarks.attach(view)
+            setNeedsLayout()
         }
+    }
+
+    /// The detector and landmark projection share the original portrait
+    /// coordinates. Only rotate the rendered pair, without reconfiguring the
+    /// capture connection or guessing the device orientation from window size.
+    func updateRotation(isRunning: Bool) {
+        guard isRunning else {
+            clearRotation()
+            return
+        }
+        guard rotation == nil, let connection = preview?.connection,
+              let input = connection.inputPorts.first?.input as? AVCaptureDeviceInput else { return }
+        captureAngle = connection.videoRotationAngle
+        mirror = connection.isVideoMirrored
+        let coordinator = AVCaptureDevice.RotationCoordinator(device: input.device, previewLayer: layer)
+        rotation = coordinator
+        observation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview) { [weak self] _, _ in
+            Task { @MainActor [weak self] in self?.setNeedsLayout() }
+        }
+        setNeedsLayout()
+    }
+
+    private func clearRotation() {
+        observation = nil
+        rotation = nil
     }
 
     private func removeOverlay() {
@@ -58,9 +88,11 @@ final class PreviewContainerView: UIView {
 
     func unmount() {
         removeOverlay()
+        clearRotation()
         // A retry may already have moved this layer to a new container.
         if preview?.superlayer === layer {
             preview?.removeFromSuperlayer()
+            preview?.setAffineTransform(.identity)
         }
         preview = nil
     }
@@ -68,9 +100,21 @@ final class PreviewContainerView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let preview, preview.superlayer === layer else { return }
+        let target = rotation?.videoRotationAngleForHorizonLevelPreview ?? captureAngle
+        // Mirroring has already been applied to the rendered image.
+        let turns = ((target - captureAngle) / 90).rounded() * (mirror ? -1 : 1)
+        let transform = CGAffineTransform(rotationAngle: turns * .pi / 2)
+        let size = turns.truncatingRemainder(dividingBy: 2) == 0
+            ? bounds.size : CGSize(width: bounds.height, height: bounds.width)
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        preview.frame = bounds
+        preview.bounds = CGRect(origin: .zero, size: size)
+        preview.position = center
+        preview.setAffineTransform(transform)
+        overlay?.bounds = preview.bounds
+        overlay?.center = center
+        overlay?.transform = transform
         CATransaction.commit()
     }
 }

@@ -25,6 +25,8 @@ struct LearningSectionsView: View {
                                 .padding(.horizontal, 20)
                         }
                     }
+                    .frame(maxWidth: StudyLayout.readingWidth)
+                    .frame(maxWidth: .infinity)
                     .padding(.top, 10)
                     .padding(.bottom, 28)
                 }

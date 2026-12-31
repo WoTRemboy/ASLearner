@@ -7,6 +7,7 @@ import UIKit
 struct LiveGestureCameraPanel: View {
     @StateObject private var recognition: LiveGestureRecognitionViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
 
     let gesture: GestureModel
     let title: String
@@ -31,24 +32,30 @@ struct LiveGestureCameraPanel: View {
     }
 
     var body: some View {
+        let action = recognition.cameraAction
         PracticeView(
             session: recognition.practice,
             title: title,
             instructions: gesture.executionDescription,
-            previewTitle: recognition.previewTitle,
+            previewTitle: recognition.cameraHeading,
             statusTitle: statusTitle,
-            feedback: recognition.feedback,
+            feedback: recognition.cameraHint,
             acceptedTitle: Texts.LearningFlowPage.gestureAccepted,
-            actionTitle: recognition.actionTitle,
+            actionTitle: action.title,
+            actionSymbol: action.icon,
+            allowsAction: action != .restricted,
             isScanning: recognition.isScanning,
             isPreparing: recognition.isPreparing,
-            accent: LiquidGlassTheme.accent,
+            accent: Color.SupportColors.blue,
             secondaryAccent: LiquidGlassTheme.secondaryAccent,
-            warning: LiquidGlassTheme.warning,
+            warning: .red,
             success: LiquidGlassTheme.success,
             foreground: LiquidGlassTheme.foreground,
             mutedForeground: LiquidGlassTheme.mutedForeground,
-            toggleScanning: recognition.toggleScanning
+            toggleScanning: {
+                guard scenePhase == .active, action == recognition.cameraAction else { return }
+                action.perform(on: recognition.cameraProvider, openURL: openURL, toggle: recognition.toggleScanning)
+            }
         ) {
             if recognition.isScanning {
                 CameraPreviewView(camera: recognition.cameraProvider)
@@ -59,7 +66,7 @@ struct LiveGestureCameraPanel: View {
                     .padding(.vertical, 6)
             }
         }
-        .disabled(stopRequest > 0)
+        .disabled(stopRequest > 0 || scenePhase != .active)
         .onChange(of: scenePhase, initial: true) { _, phase in
             recognition.updateActivity(phase)
         }
@@ -77,12 +84,6 @@ struct LiveGestureCameraPanel: View {
         .onChange(of: stopRequest, initial: true) { _, request in
             guard request > 0 else { return }
             recognition.stopBeforeTransition(completion: onStopCompleted)
-        }
-
-        if recognition.practice.failure == .denied, let url = URL(string: UIApplication.openSettingsURLString) {
-            Link(Texts.CameraPage.openSettings, destination: url)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .disabled(stopRequest > 0)
         }
     }
 

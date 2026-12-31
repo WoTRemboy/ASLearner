@@ -49,11 +49,11 @@ struct ModuleHeaderCard: View {
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text(module.title)
-                            .font(Font.title2(.bold))
+                            .font(.title3.bold())
                             .foregroundStyle(LiquidGlassTheme.foreground)
 
                         Text(module.description)
-                            .font(Font.body())
+                            .font(.subheadline)
                             .foregroundStyle(LiquidGlassTheme.mutedForeground)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -79,8 +79,8 @@ struct ModuleProgressDock: View {
                     Spacer()
                     Text("\(Int(progress * 100))%")
                 }
-                .font(Font.caption(.semibold))
-                .foregroundStyle(LiquidGlassTheme.mutedForeground)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(LiquidGlassTheme.foreground)
 
                 ModuleProgressBar(value: progress)
 
@@ -185,6 +185,8 @@ struct LearningNodeCircle: View {
             withAnimation(shouldPulse ? animation : nil) { pulse = shouldPulse }
         }
         .accessibilityLabel(accessibilityDescription)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("course.step.\(node.order)")
     }
 
     private var accessibilityDescription: String {
@@ -288,7 +290,7 @@ struct LearningNodeCircle: View {
     }
 
     private var iconColor: Color {
-        node.status == .locked ? Color.white.opacity(0.68) : .white
+        node.status == .locked ? Color.SupportColors.blue : .white
     }
 
     private var shadowColor: Color {
@@ -355,7 +357,7 @@ struct LearningNodeDetailCard: View {
                             .foregroundStyle(LiquidGlassTheme.foreground)
 
                         Text(node.status == .locked ? Texts.LearningFlowPage.lockedNode : node.subtitle)
-                            .font(Font.body())
+                            .font(.subheadline)
                             .foregroundStyle(LiquidGlassTheme.mutedForeground)
                             .fixedSize(horizontal: false, vertical: true)
                     }

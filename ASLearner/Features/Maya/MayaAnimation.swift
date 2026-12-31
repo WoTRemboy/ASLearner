@@ -135,7 +135,7 @@ struct MayaPlayer: View {
                     }
                 }
                 .clipShape(.rect(cornerRadius: 20))
-                .frame(maxWidth: 320)
+                .frame(maxWidth: 380)
             if !failed {
                 HStack(spacing: 14) {
                     Button {
@@ -159,6 +159,8 @@ struct MayaPlayer: View {
                     } label: {
                         Text(slow ? "0,5×" : "1×")
                             .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
                             .frame(width: 48, height: 44)
                     }
                     .accessibilityLabel("Скорость")
@@ -166,6 +168,7 @@ struct MayaPlayer: View {
                 }
                 .font(.headline)
                 .buttonStyle(.plain)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .disabled(playback == nil)
             }
         }

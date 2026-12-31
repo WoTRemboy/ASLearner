@@ -12,6 +12,8 @@ public struct RoadmapPosition: PreferenceKey {
 
 /// The course owns ordering, placement and selection. The app supplies the artwork.
 public struct LearningRoadmap<Line: View, Marker: View>: View {
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var model: LearningFlowViewModel
     private let line: Line
     private let marker: (LearningNode, Bool, Bool, @escaping () -> Void) -> Marker
@@ -29,11 +31,11 @@ public struct LearningRoadmap<Line: View, Marker: View>: View {
         let current = model.currentAvailableNodeID
         ZStack {
             Color.clear.contentShape(Rectangle()).onTapGesture {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
+                withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.86)) {
                     model.dismissSelectedNode()
                 }
             }
-            line.padding(.vertical, 52)
+            if !type.isAccessibilitySize { line.padding(.vertical, 52) }
             VStack(spacing: 16) {
                 ForEach(Array(model.nodes.enumerated()), id: \.element.id) { index, node in
                     row(node, isLeft: index.isMultiple(of: 2), isCurrent: node.id == current)
@@ -44,16 +46,20 @@ public struct LearningRoadmap<Line: View, Marker: View>: View {
 
     private func row(_ node: LearningNode, isLeft: Bool, isCurrent: Bool) -> some View {
         let button = marker(node, isCurrent, model.detailNode?.id == node.id) {
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.84)) {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.84)) {
                 model.select(node)
             }
         }
         return HStack(spacing: 0) {
-            if isLeft { button.frame(maxWidth: .infinity, alignment: .trailing) }
-            else { Color.clear.frame(maxWidth: .infinity) }
-            Spacer().frame(width: 42)
-            if isLeft { Color.clear.frame(maxWidth: .infinity) }
-            else { button.frame(maxWidth: .infinity, alignment: .leading) }
+            if type.isAccessibilitySize {
+                button.frame(maxWidth: .infinity)
+            } else {
+                if isLeft { button.frame(maxWidth: .infinity, alignment: .trailing) }
+                else { Color.clear.frame(maxWidth: .infinity) }
+                Spacer().frame(width: 42)
+                if isLeft { Color.clear.frame(maxWidth: .infinity) }
+                else { button.frame(maxWidth: .infinity, alignment: .leading) }
+            }
         }
         .frame(minHeight: 104)
         .id(node.id)

@@ -138,7 +138,9 @@ struct LearningQuizStepView: View {
                         currentStep: viewModel.currentGenerationStep,
                         steps: QuizGenerationProgressView.defaultSteps
                     )
+                    .frame(maxWidth: StudyLayout.readingWidth)
                     .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .transition(.blurReplace.combined(with: .opacity))
@@ -160,51 +162,56 @@ struct LearningQuizStepView: View {
 
     @ViewBuilder
     private func pageContent(for page: LearningQuizPage) -> some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 22) {
-                if let streakUpdate {
-                    LearningStreakCelebrationPage(update: streakUpdate) {
-                        withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
-                            canContinueAfterStreak = true
-                        }
-                    }
-                } else {
-                    switch page {
-                    case .generating:
-                        EmptyView()
-                    case .unavailable:
-                        QuizUnavailableView { generation += 1 }
-                    case .practice:
-                        if let recognition {
-                            let gesture = appViewModel.gesture(for: node.gestureId ?? .hello)
-                            LiveGestureCameraPanel(
-                                gesture: gesture,
-                                title: "Выполните «\(gesture.englishName)»",
-                                recognition: recognition,
-                                stopRequest: cameraStopRequest
-                            ) { result in
-                                guard outcome == nil, pendingCameraStopAction == nil else { return }
-                                outcome = .accepted(result)
-                                viewModel.completePractice()
-                            } onStopCompleted: {
-                                performPendingCameraStopAction()
+        if page == .practice, streakUpdate == nil, let recognition {
+            let gesture = appViewModel.gesture(for: node.gestureId ?? .hello)
+            LiveGestureCameraPanel(
+                gesture: gesture,
+                title: "Выполните «\(gesture.englishName)»",
+                recognition: recognition,
+                stopRequest: cameraStopRequest
+            ) { result in
+                guard outcome == nil, pendingCameraStopAction == nil else { return }
+                outcome = .accepted(result)
+                viewModel.completePractice()
+            } onStopCompleted: {
+                performPendingCameraStopAction()
+            }
+            .frame(maxWidth: 1_000)
+        } else {
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 22) {
+                    if let streakUpdate {
+                        LearningStreakCelebrationPage(update: streakUpdate) {
+                            withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
+                                canContinueAfterStreak = true
                             }
                         }
-                    case .question(let question):
-                        LearningQuizQuestionPage(question: question, viewModel: viewModel)
-                    case .result:
-                        if outcome?.skipped == true {
-                            SkippedPracticeResult(saved: didApplyCompletion)
+                    } else {
+                        switch page {
+                        case .generating:
+                            EmptyView()
+                        case .unavailable:
+                            QuizUnavailableView { generation += 1 }
+                        case .practice:
+                            EmptyView()
+                        case .question(let question):
+                            LearningQuizQuestionPage(question: question, viewModel: viewModel)
+                        case .result:
+                            if outcome?.skipped == true {
+                                SkippedPracticeResult(saved: didApplyCompletion)
+                            }
+                            LearningQuizResultPage(viewModel: viewModel, node: node)
                         }
-                        LearningQuizResultPage(viewModel: viewModel, node: node)
                     }
                 }
+                .frame(maxWidth: StudyLayout.readingWidth)
+                .padding(.horizontal, 20)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
         }
-        .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
     }
 
     private func advanceAfterCameraStops() {
@@ -342,19 +349,35 @@ private struct LearningQuizOptionView: View {
     }
 
     private var optionButton: some View {
-        Text(answer.title)
-            .font(.title3)
-            .padding()
-            .frame(maxWidth: .infinity)
-            .contentShape(.capsule)
-            .multilineTextAlignment(.center)
-            .glassEffect(.regular.interactive().tint(viewModel.answerTint(answer, for: question)))
-            .glassEffectID("learning-quiz-option", in: namespace)
-            .animation(.spring(response: 0.32, dampingFraction: 0.82), value: viewModel.selectedAnswers[question.id])
-            .onTapGesture {
-                viewModel.select(answer, for: question)
+        let selected = viewModel.selectedAnswers[question.id]
+        let chosen = selected == answer
+        return Button {
+            viewModel.select(answer, for: question)
+        } label: {
+            VStack(spacing: 8) {
+                Text(answer.title)
+                    .font(.title3)
+                    .fixedSize(horizontal: false, vertical: true)
+                if selected != nil && (chosen || answer.isCorrect) {
+                    Label(chosen ? (answer.isCorrect ? "Верно" : "Ваш ответ · Неверно") : "Правильный ответ",
+                          systemImage: answer.isCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        .font(.subheadline.bold())
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .sensoryFeedback(answer.isCorrect ? .impact : .warning, trigger: viewModel.selectedAnswers[question.id] == answer)
+            .padding()
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .multilineTextAlignment(.center)
+            .contentShape(.rect(cornerRadius: 22))
+            .glassEffect(.regular.interactive().tint(viewModel.answerTint(answer, for: question)),
+                         in: .rect(cornerRadius: 22))
+            .glassEffectID("learning-quiz-option", in: namespace)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .disabled(selected != nil)
+        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: selected)
+        .sensoryFeedback(answer.isCorrect ? .impact : .warning, trigger: chosen)
     }
 
     private var explanationView: some View {
@@ -372,6 +395,7 @@ private struct LearningQuizOptionView: View {
 
 private struct LearningQuizResultPage: View {
     @ObservedObject var viewModel: LearningQuizSessionViewModel
+    @Environment(\.dynamicTypeSize) private var type
     let node: LearningNode
     @Namespace private var namespace
 
@@ -381,10 +405,10 @@ private struct LearningQuizResultPage: View {
 
             Text("\(viewModel.resultPercentCounter)\(viewModel.isShowingResultContent ? "%" : "")")
                 .font(.system(size: 132, weight: .heavy, design: .rounded))
-                .minimumScaleFactor(0.62)
+                .minimumScaleFactor(0.44)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
-                .foregroundStyle(LiquidGlassTheme.mutedForeground.opacity(0.48))
+                .foregroundStyle(Color.SupportColors.blue)
                 .contentTransition(.numericText(value: Double(viewModel.resultPercentCounter)))
 
             if viewModel.isShowingResultContent {
@@ -398,8 +422,9 @@ private struct LearningQuizResultPage: View {
     }
 
     private var resultDetails: some View {
-        GlassEffectContainer {
-            HStack(spacing: 12) {
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        return GlassEffectContainer {
+            layout {
                 resultPill(
                     title: "Счёт",
                     value: "\(viewModel.quizScore)",

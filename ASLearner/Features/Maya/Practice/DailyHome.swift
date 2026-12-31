@@ -159,8 +159,8 @@ struct DailyHome: View {
     }
 
     private var today: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        MayaPage {
+            MayaColumns {
                 PracticeHeading("Практика на сегодня")
                 if let problem, path.details.isEmpty {
                     Label(problem, systemImage: "exclamationmark.triangle").font(.headline)
@@ -168,6 +168,7 @@ struct DailyHome: View {
                 TimelineView(.everyMinute) { context in
                     plan(at: context.date)
                 }
+            } second: {
                 Text("Ещё потренироваться").font(.title3.bold()).accessibilityAddTraits(.isHeader)
                 PracticeLink(icon: "map.fill", title: "Карта уроков",
                             detail: "10 уроков · 12 видов заданий", color: .mayaTeal) { openMap(.row) }
@@ -182,9 +183,6 @@ struct DailyHome: View {
                 memoryEntry
                 Text("Практика с Майей · 1.12").font(.footnote).foregroundStyle(Color.practiceHint)
             }
-            .frame(maxWidth: 540, alignment: .leading)
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 28)
-            .frame(maxWidth: .infinity)
         }
         .buttonStyle(PracticeButtonStyle())
         .practiceBar("Практика на сегодня", back: returnTitle, id: "maya.return", root: true, action: back)
@@ -192,53 +190,57 @@ struct DailyHome: View {
     }
 
     private var rewards: some View {
-        ScrollView {
+        MayaPage(allowsSplit: memory.history != nil) {
             VStack(alignment: .leading, spacing: 14) {
                 PracticeHeading("Награды")
                 if let state = memory.habits, let history = memory.history, let experience = memory.experience {
                     TimelineView(.everyMinute) { context in
                         if let day = ReviewSchedule.day(context.date, zone: .current) {
-                            Button { open(.habits) } label: {
-                                HabitBanner(state: state, experience: experience, book: history.book, today: day, shop: memory.shop)
-                            }.buttonStyle(.plain).accessibilityIdentifier("habit.open")
-                            if let wallet = memory.shop { ShopEntry(wallet: wallet) { open(.shop) } }
-                            Text("Задания и испытания").font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            QuestEntry(memory: memory) { open(.quests) }
-                            SeasonEntry(memory: memory) { open(.season) }
-                            LeagueEntry(board: memory.leagueBoard(day: day)) { open(.league) }
+                            MayaColumns(spacing: 14) {
+                                Button { open(.habits) } label: {
+                                    HabitBanner(state: state, experience: experience, book: history.book, today: day, shop: memory.shop)
+                                }.buttonStyle(.plain).accessibilityIdentifier("habit.open")
+                                if let wallet = memory.shop { ShopEntry(wallet: wallet) { open(.shop) } }
+                            } second: {
+                                Text("Задания и испытания").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                QuestEntry(memory: memory) { open(.quests) }
+                                SeasonEntry(memory: memory) { open(.season) }
+                                LeagueEntry(board: memory.leagueBoard(day: day)) { open(.league) }
+                            }
                         }
                     }
                 } else {
-                    VStack(alignment: .leading, spacing: 12) {
-                        PracticeIcon(symbol: "trophy.fill", color: .mayaAmber, size: 54)
-                        Text(memory.broken ? "Награды недоступны" :
-                             memory.paused ? "Награды на паузе" : "Награды за практику").font(.title2.bold())
-                        if memory.broken {
-                            Text("Не удалось открыть память практики. Сохранённые записи остались без изменений.")
-                            Button("Проверить память") { open(.memory) }
-                                .buttonStyle(PracticeButtonStyle(primary: true)).accessibilityIdentifier("rewards.memory")
-                        } else if memory.scheduleOnly && memory.enabled {
-                            Text("Добавьте календарь в разделе «Прогресс», чтобы получать награды за занятия.")
-                            Button("К прогрессу") { select(.progress, shortcut: true) }
-                                .buttonStyle(PracticeButtonStyle(primary: true))
-                        } else {
-                            Text(memory.paused ? "Включите память, чтобы вернуться к своим наградам." :
-                                 "Сохраняйте занятия, чтобы выполнять задания, получать опыт и собирать значки.")
-                            Button("Память практики") { open(.memory) }
-                                .buttonStyle(PracticeButtonStyle(primary: true)).accessibilityIdentifier("rewards.memory")
-                        }
-                    }.practiceCard()
+                    unavailableRewards
                 }
                 PracticeNotice(text: "Награды практики не меняют прогресс курса")
             }
-            .frame(maxWidth: 540, alignment: .leading)
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 28)
-            .frame(maxWidth: .infinity)
         }
         .buttonStyle(PracticeButtonStyle())
         .practiceBar("Награды", back: returnTitle, id: "rewards.back", root: true, action: back)
         .accessibilityAction(.escape, back)
+    }
+
+    private var unavailableRewards: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PracticeIcon(symbol: "trophy.fill", color: .mayaAmber, size: 54)
+            Text(memory.broken ? "Награды недоступны" :
+                 memory.paused ? "Награды на паузе" : "Награды за практику").font(.title2.bold())
+            if memory.broken {
+                Text("Не удалось открыть память практики. Сохранённые записи остались без изменений.")
+                Button("Проверить память") { open(.memory) }
+                    .buttonStyle(PracticeButtonStyle(primary: true)).accessibilityIdentifier("rewards.memory")
+            } else if memory.scheduleOnly && memory.enabled {
+                Text("Добавьте календарь в разделе «Прогресс», чтобы получать награды за занятия.")
+                Button("К прогрессу") { select(.progress, shortcut: true) }
+                    .buttonStyle(PracticeButtonStyle(primary: true))
+            } else {
+                Text(memory.paused ? "Включите память, чтобы вернуться к своим наградам." :
+                     "Сохраняйте занятия, чтобы выполнять задания, получать опыт и собирать значки.")
+                Button("Память практики") { open(.memory) }
+                    .buttonStyle(PracticeButtonStyle(primary: true)).accessibilityIdentifier("rewards.memory")
+            }
+        }.practiceCard()
     }
 
     @ViewBuilder private var memoryEntry: some View {
@@ -322,8 +324,6 @@ struct DailyHome: View {
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Color.practiceAccent)
                     Text(done ? "Подборка пройдена" : "5 жестов с Майей")
                         .font(.title.bold()).accessibilityAddTraits(.isHeader)
-                        .lineLimit(type <= .large && !done ? 1 : nil)
-                        .minimumScaleFactor(0.8)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)

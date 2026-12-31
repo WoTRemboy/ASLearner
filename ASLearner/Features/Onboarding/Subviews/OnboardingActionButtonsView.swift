@@ -20,7 +20,7 @@ struct OnboardingActionButtonsView: View {
             }
             .disabled(viewModel.isRequesting)
             .padding(.horizontal)
-            .padding(.vertical, stacked ? 12 : 30)
+            .padding(.vertical, stacked ? 8 : 18)
         }
     }
 
@@ -50,7 +50,8 @@ struct OnboardingActionButtonsView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: stacked ? .infinity : 100, minHeight: 32)
         }
-        .buttonStyle(.glassProminent)
+        .buttonStyle(.glass)
+        .tint(Color.SupportColors.blue)
         .accessibilityLabel(Texts.OnboardingPage.continueWithoutCamera)
         .glassEffectID(Texts.GlassEffectId.Onboarding.skipPermission, in: namespace)
         .foregroundStyle(Color.LabelColors.white)

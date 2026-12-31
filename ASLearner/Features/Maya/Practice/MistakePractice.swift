@@ -91,7 +91,9 @@ struct MistakePractice: View {
             else if drill.phase == .question && !drill.failed { send(.close) }
             else { leave(.back) }
         }
-        PracticeScroll {
+        let hasClip = !drill.confirming && !drill.failed && (drill.phase == .examples || drill.phase == .question)
+        // The comparison grows after playback. Keep its action below the last explanation.
+        PracticeScroll(allowPin: drill.phase != .examples, allowsSplit: hasClip) {
             if drill.confirming || drill.failed || drill.phase == .saving || drill.phase == .feedback {
                 PracticeIcon(symbol: drill.confirming ? "pause.fill" :
                                 drill.phase == .feedback && !drill.failed ? "lightbulb.fill" : "exclamationmark.triangle",
@@ -191,10 +193,20 @@ struct MistakePractice: View {
         }.buttonStyle(.plain).accessibilityIdentifier("mistake.trouble")
     }
 
-    @ViewBuilder private func examples(_ send: @escaping Send) -> some View {
-        Text(lesson.title).font(.headline).foregroundStyle(Color.practiceAccent)
-            .accessibilityFocused($focus, equals: .heading)
-        if let explanation { Text(explanation).fixedSize(horizontal: false, vertical: true) }
+    private func examples(_ send: @escaping Send) -> some View {
+        MayaExercisePanels {
+            Text(lesson.title).font(.headline).foregroundStyle(Color.practiceAccent)
+                .accessibilityFocused($focus, equals: .heading)
+            if let explanation { Text(explanation).fixedSize(horizontal: false, vertical: true) }
+        } media: {
+            examplesPicker(send)
+            player(send)
+        } response: {
+            exampleActions(send)
+        }
+    }
+
+    @ViewBuilder private func examplesPicker(_ send: @escaping Send) -> some View {
         if drill.pair != nil {
             let layout = size >= .xxLarge ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
             layout {
@@ -215,7 +227,9 @@ struct MistakePractice: View {
                 }
             }
         }
-        player(send)
+    }
+
+    @ViewBuilder private func exampleActions(_ send: @escaping Send) -> some View {
         if drill.canContinue {
             Label(drill.pair == nil ? "Пример просмотрен" : "Оба примера просмотрены", systemImage: "checkmark.circle")
                 .font(.headline).foregroundStyle(Color.practiceAccent)
@@ -240,13 +254,21 @@ struct MistakePractice: View {
         trouble(send)
     }
 
-    @ViewBuilder private func question(_ send: @escaping Send) -> some View {
-        if case let .delayed(q) = drill.mode {
-            Text(q.prompt).font(.headline).accessibilityFocused($focus, equals: .heading)
-        } else {
-            Text("Выберите значение жеста.").font(.headline).accessibilityFocused($focus, equals: .heading)
+    private func question(_ send: @escaping Send) -> some View {
+        MayaExercisePanels {
+            if case let .delayed(q) = drill.mode {
+                Text(q.prompt).font(.headline).accessibilityFocused($focus, equals: .heading)
+            } else {
+                Text("Выберите значение жеста.").font(.headline).accessibilityFocused($focus, equals: .heading)
+            }
+        } media: {
+            player(send)
+        } response: {
+            choices(send)
         }
-        player(send)
+    }
+
+    @ViewBuilder private func choices(_ send: @escaping Send) -> some View {
         let source = drill.token
         let unlocked = drill.canContinue
         if unlocked {

@@ -4,6 +4,7 @@ import SwiftUI
 /// Landscape and accessibility sizes scroll it with the rest of the exercise.
 struct PracticeScroll<Content: View, Advance: View>: View {
     var allowPin = true
+    var allowsSplit = false
     var scrollTo: PracticeKind?
     @ViewBuilder let content: () -> Content
     @ViewBuilder let advance: () -> Advance
@@ -11,15 +12,17 @@ struct PracticeScroll<Content: View, Advance: View>: View {
 
     var body: some View {
         GeometryReader { bounds in
+            let layout = MayaPageLayout(available: bounds.size, type: size, allowsSplit: allowsSplit)
             let pin = allowPin && bounds.size.height >= 560 && size < .xxLarge
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: bounds.size.height < 620 ? 10 : 14) {
                         content()
-                        if !pin { advance() }
+                        if !pin { action(layout) }
                     }
-                    .frame(maxWidth: 540, alignment: .leading)
-                    .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 22)
+                    .frame(maxWidth: layout.width, alignment: .leading)
+                    .padding(.horizontal, layout.margin)
+                    .padding(.top, layout.split ? 20 : 10).padding(.bottom, 22)
                     .frame(maxWidth: .infinity)
                 }
                 .task(id: scrollTo) {
@@ -30,13 +33,20 @@ struct PracticeScroll<Content: View, Advance: View>: View {
             }
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 if pin {
-                    advance().frame(maxWidth: 540)
-                        .padding(.horizontal, 16)
+                    action(layout)
+                        .frame(maxWidth: layout.width)
+                        .padding(.horizontal, layout.margin)
                         .padding(.vertical, 8)
                 }
             }
+            .environment(\.mayaPageLayout, layout)
         }
         .buttonStyle(PracticeButtonStyle())
+    }
+
+    private func action(_ layout: MayaPageLayout) -> some View {
+        advance()
+            .padding(.leading, layout.rail.map { $0 + MayaPageLayout.gap } ?? 0)
     }
 }
 
@@ -49,9 +59,11 @@ struct PracticeAnswers<Option: View>: View {
     let unlocked: Bool
     @ViewBuilder let option: (Int) -> Option
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mayaPageLayout) private var layout
 
     var body: some View {
-        let compact = words && count == 4 && type <= .xLarge && lesson.signs.allSatisfy { $0.label.count <= 12 }
+        let compact = words && count == 4 && type <= .xLarge && layout.width >= 310 &&
+            lesson.signs.allSatisfy { $0.label.count <= 12 }
         if compact {
             Grid(horizontalSpacing: 10, verticalSpacing: 10) {
                 GridRow { cell(0); cell(1) }

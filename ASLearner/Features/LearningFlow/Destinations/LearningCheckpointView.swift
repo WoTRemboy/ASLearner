@@ -120,7 +120,9 @@ struct LearningCheckpointView: View {
                     }
                 }
             }
+            .frame(maxWidth: StudyLayout.readingWidth)
             .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity)
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
@@ -130,7 +132,7 @@ struct LearningCheckpointView: View {
     private var checklistPage: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Чек-лист модуля")
+                Text("Самооценка по модулю")
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                     .foregroundStyle(LiquidGlassTheme.foreground)
 
@@ -178,7 +180,8 @@ struct LearningCheckpointView: View {
                     .font(.title3)
 
                 Text(check)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.body.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(LiquidGlassTheme.foreground)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -188,6 +191,7 @@ struct LearningCheckpointView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(checkpoint.completed.contains(check) ? .isSelected : [])
     }
 
     private func rowTint(for check: String) -> Color {
