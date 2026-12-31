@@ -33,6 +33,7 @@ struct DictionaryView: View {
                                         dictionaryRow(sign)
                                     }
                                     .buttonStyle(.plain)
+                                    .modifier(MayaDictionaryExposure(sign: sign))
                                 }
                             } header: {
                                 Label(section.id, systemImage: section.icon)

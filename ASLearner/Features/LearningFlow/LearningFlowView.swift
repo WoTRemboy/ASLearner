@@ -9,6 +9,11 @@ struct LearningFlowView: View {
     @Namespace private var namespace
     @State private var shouldShowCurrentLessonButton = false
 
+    @State private var mayaVisit: MayaHostVisit?
+    @State private var returningFromMaya = false
+    @AccessibilityFocusState private var mayaFocused: Bool
+    @Environment(\.scenePhase) private var phase
+
     private let sectionsTransitionID = "learning-sections"
 
     var body: some View {
@@ -57,6 +62,26 @@ struct LearningFlowView: View {
             }
             .navigationTitle(Texts.LearningFlowPage.title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let host = appViewModel.mayaHost, viewModel === appViewModel.learningFlow,
+                   viewModel.module?.id == IntroductoryCourse.module.id {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        MayaRoadmapMenu(host: host, flow: viewModel) { target in
+                            guard phase == .active, mayaVisit == nil,
+                                  let item = appViewModel.roadmapVisit(target) else { return }
+                            returningFromMaya = true
+                            mayaVisit = item
+                        }
+                        .accessibilityFocused($mayaFocused)
+                    }
+                }
+            }
+            .fullScreenCover(item: $mayaVisit, onDismiss: {
+                mayaFocused = true
+                returningFromMaya = false
+            }) { item in
+                MayaPracticeCover(visit: item)
+            }
             .safeAreaInset(edge: .top) {
                 if let module = viewModel.module {
                     Group {
@@ -79,6 +104,9 @@ struct LearningFlowView: View {
                             viewModel.startSelectedNodeAfterDetailDismissal()
                         }
                         .background(.clear)
+                        .onAppear { markVisibleDetail() }
+                        .onChange(of: detail.id) { markVisibleDetail() }
+                        .onChange(of: phase) { markVisibleDetail() }
                     }
 
                     if shouldShowCurrentLessonButton {
@@ -95,6 +123,7 @@ struct LearningFlowView: View {
                 .padding(.bottom, 8)
             }
             .onAppear {
+                guard !returningFromMaya else { return }
                 scrollToCurrentNode(using: proxy, animated: false, delay: 180_000_000)
             }
             .onChange(of: viewModel.module?.id) {
@@ -125,6 +154,13 @@ struct LearningFlowView: View {
                 .interactiveDismissDisabled(true)
             }
         }
+    }
+
+    private func markVisibleDetail() {
+        guard phase == .active, mayaVisit == nil,
+              viewModel.module?.id == IntroductoryCourse.module.id,
+              let host = appViewModel.mayaHost else { return }
+        host.memory.markAssisted(host.index.labels(for: viewModel.detailNode))
     }
 
     private func scrollToCurrentNode(

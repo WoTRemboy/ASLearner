@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">
+  <defs>
+    <linearGradient id="surf" x2=".5" y2="1"><stop stop-color="#82e5d5"/><stop offset="1" stop-color="#29aeac"/></linearGradient>
+  </defs>
+  <g stroke="#34395f" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M48 27c21-5 22 22-1 20l-2-6c13 3 16-11 3-8Z" fill="url(#surf)"/>
+   <path d="M10 21h44l-3 23Q49 56 38 56H27Q15 56 13 44Z" fill="url(#surf)"/>
+   <ellipse cx="32" cy="21" rx="22" ry="5" fill="#fff9dc"/>
+   <ellipse cx="32" cy="22" rx="16" ry="3" fill="#bd6743" stroke="none"/>
+   <path d="M15 60h39M27 12q-5-4 0-8m13 8q-5-4 0-8" fill="none"/>
+   <path d="M19 31l2 10" stroke="#edfff8" stroke-width="4"/>
+  </g>
+</svg>

@@ -9,6 +9,7 @@ struct LearningTheoryView: View {
     @State private var streakUpdate: DayStreakUpdate?
     @State private var canContinueAfterStreak = false
     @State private var didApplyCompletion = false
+    @State private var showingMaya = false
 
     let node: LearningNode
     let onComplete: () -> GamificationUpdate?
@@ -38,6 +39,11 @@ struct LearningTheoryView: View {
         .modifier(ProgressSaveAlert(retry: completeTask, allowsExit: true))
         .navigationTitle(node.title)
         .navigationBarTitleDisplayMode(.inline)
+        .environment(\.mayaPracticeVisibility, $showingMaya)
+        .onChange(of: showingMaya) {
+            if showingMaya { session.stopTimer() }
+            else if !session.isResultPage { session.startTimer() }
+        }
         .onAppear { session.startTimer() }
         .onDisappear { session.stopTimer() }
     }

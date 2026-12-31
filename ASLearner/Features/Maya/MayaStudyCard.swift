@@ -10,6 +10,24 @@ struct MayaStudyCard: View {
     @State private var rehearsal = false
     @State private var credits = false
 
+    @Environment(\.mayaPracticeHost) private var host
+    @Environment(\.mayaPracticeVisibility) private var practiceVisibility
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var phase
+    @AccessibilityFocusState private var practiceFocused: Bool
+    @State private var visit: MayaHostVisit?
+
+    private func markVisibleSign() {
+        guard phase == .active, visit == nil, let host,
+              let key = host.index.key(for: sign) else { return }
+        host.memory.markAssisted([key])
+    }
+
+    private var suspended: Bool {
+        if visit != nil { return true }
+        return rehearsal || credits
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -40,7 +58,7 @@ struct MayaStudyCard: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            MayaPlayer(sign: sign, suspended: rehearsal || credits)
+            MayaPlayer(sign: sign, suspended: suspended)
                 .id(sign.id)
                 .frame(maxWidth: position == nil ? 320 : 260)
                 .frame(maxWidth: .infinity)
@@ -55,10 +73,40 @@ struct MayaStudyCard: View {
                     .font(.callout.weight(.medium))
             }
 
+            if let host, let key = host.index.key(for: sign) {
+                Button {
+                    guard phase == .active, !credits, !rehearsal, visit == nil else { return }
+                    host.memory.markAssisted([key])
+                    practiceVisibility?.wrappedValue = true
+                    visit = MayaHostVisit(destination: .card(key), source: position == nil ? .dictionary : .theory)
+                } label: {
+                    VStack(spacing: 4) {
+                        Label("Потренироваться с Майей", systemImage: "play.circle.fill").font(.headline)
+                        Text("Без камеры · Отдельная практика").font(.subheadline)
+                    }
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .buttonStyle(.glass)
+                .foregroundStyle(colorScheme == .dark ? Color.white : Color.practiceAccent)
+                .accessibilityIdentifier("maya.card")
+                .accessibilityFocused($practiceFocused)
+            }
+
             LiquidGlassButton(title: "Повторить с камерой", systemImage: "camera.viewfinder",
                               tint: LiquidGlassTheme.accent) {
                 rehearsal = true
             }
+        }
+        .onAppear { markVisibleSign() }
+        .onChange(of: phase) { markVisibleSign() }
+        .fullScreenCover(item: $visit, onDismiss: {
+            practiceVisibility?.wrappedValue = false
+            markVisibleSign()
+            practiceFocused = true
+        }) { item in
+            MayaPracticeCover(visit: item)
         }
         .fullScreenCover(isPresented: $rehearsal) {
             MayaRehearsal(sign: sign)

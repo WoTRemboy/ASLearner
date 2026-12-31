@@ -3,6 +3,8 @@ import SwiftUI
 struct AppTabView: View {
     @EnvironmentObject private var appViewModel: AppViewModel
 
+    @Environment(\.scenePhase) private var phase
+
     var body: some View {
         TabView {
             Tab(Texts.Tabbar.path, systemImage: "house.fill") {
@@ -30,5 +32,9 @@ struct AppTabView: View {
             }
         }
         .tint(LiquidGlassTheme.accent)
+        .environment(\.mayaPracticeHost, appViewModel.mayaHost)
+        .onChange(of: phase) {
+            if phase == .background { appViewModel.mayaHost?.enteredBackground() }
+        }
     }
 }
