@@ -30,7 +30,9 @@ final class AdaptiveWindowUITests: XCTestCase {
     private func button(_ name: String) -> XCUIElement { app.buttons[name].firstMatch }
 
     private func tap(_ name: String) {
-        let item = button(name)
+        // The same native tab is a cell while the iPad sidebar is expanded.
+        let sidebar = app.cells[name].firstMatch
+        let item = name == "Словарь" && sidebar.exists ? sidebar : button(name)
         XCTAssertTrue(item.waitForExistence(timeout: 5), name)
         XCTAssertTrue(item.isHittable, name)
         item.tap()
@@ -250,11 +252,25 @@ extension AdaptiveWindowUITests {
         let cover = window.frame.size
         func fold(_ angle: CGFloat, _ name: String) {
             hinge.angle = angle
-            RunLoop.current.run(until: .now.addingTimeInterval(2))
-            let size = window.frame.size
-            XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
-            XCTAssertEqual(min(size.width, size.height) > min(cover.width, cover.height) + 90, angle != 0)
+            let deadline = Date.now.addingTimeInterval(15)
+            var last = CGSize.zero
+            var stable = 0
+            repeat {
+                RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+                let size = window.frame.size
+                let short = min(size.width, size.height)
+                let long = max(size.width, size.height)
+                let closed = abs(short - min(cover.width, cover.height)) < 3 &&
+                    abs(long - max(cover.width, cover.height)) < 3
+                let expanded = short > min(cover.width, cover.height) + 90 &&
+                    long > max(cover.width, cover.height) + 120
+                let ready = abs(hinge.angle - angle) < 0.05 && (angle == 0 ? closed : expanded)
+                stable = ready && size == last ? stable + 1 : 0
+                last = size
+            } while stable < 3 && Date.now < deadline
+            print("Duo", name, hinge.angle, app.windows.allElementsBoundByIndex.map(\.frame))
             capture(name)
+            XCTAssertEqual(stable, 3, "The requested display never stabilised")
         }
         tap("Словарь")
         tap("Я")
