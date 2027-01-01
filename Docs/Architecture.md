@@ -147,16 +147,30 @@ The future iPhone adapter should reuse opt-in capture and cancellation. Branch b
 
 Keep prompt ID, revision and attempt ID in the controller. Check these identities and model eligibility before delivering a phrase result. Give phrase feedback a separate result type. Never convert it to a pose detection, an individual sign assessment or a reward event. KAN-111 owns device checks and KAN-113 owns the optional learner flow.
 
+## Adaptive navigation
+
+The host supports iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`). The iPhone orientation declaration remains portrait. The system may present a wider window when a folding phone moves the app to its inner display. iPad supports all four interface orientations, tiled apps and resizable windows. One Signa scene owns course progress, practice memory and the current camera request. Multiple concurrent Signa scenes would need coordination between writers to the same progress store.
+
+- [AppTabView](../ASLearner/App/AppTabView.swift) uses a single adaptive tab hierarchy. The system can display the destinations in a sidebar, a top tab bar or compact tabs. The iPad and iOS 27.1+ [dictionary](../ASLearner/Features/Dictionary/DictionaryView.swift) keeps the same `NavigationSplitView` across size changes. Its list owns the query. Its detail is keyed by the selected sign. Filtering out the selection clears the detail. The profile opens an independent search.
+- [StudyLayout](../ASLearner/DesignSystem/StudyLayout.swift) uses the proposed content size after system chrome. In a wide course view the path and the selected step can scroll independently. In constrained space the detail sits next to the path vertically or scrolls with it. Selection alone never starts a lesson. Opening a reference can still mark a sign as assisted.
+- [MayaPageLayout](../ASLearner/Features/Maya/Practice/MayaPageLayout.swift) repositions one set of practice views. The exercise, player, attempt token and pending answer live across the transition. Large text and shallow windows use a scrollable sequence. A layout change cannot unlock hidden answers or post an award.
+- The course and the practice presenter live above the tab container. Each modal route gets a [MayaVisitHost](../ASLearner/App/AppTabView.swift) above its own navigation hierarchy. Collapsing a detail or switching displays leaves the existing exercise in place. On dismissal the caller resumes the lesson timer or restores the dictionary and accessibility focus.
+- The [comparison session](../ASLearner/Features/Maya/Practice/MayaComparisonView.swift) belongs to a labelled study card and retains playback state through sheet recreation. It holds a decoded local animation frame or a pair of signs in one indexed lesson. The comparison has no camera input, reward writer or result submission. Visible labels count as assistance. The host never saves the still. At most one player advances. With the iOS 27.1 SDK or newer the layout uses active display divisions in local coordinates. Earlier systems use the proposed size and Dynamic Type.
+
+See [KAN-79 iPad and folding display checks](Testing/KAN-79-iPad.md) for width boundaries, test conditions and device-only checks.
+
 ## Adaptive practice UI
 
-[PracticeFeature](Testing/KAN-20.md) owns the practice layout and typed observation handling for the lesson, dictionary and quiz. The host supplies the preview, artwork and camera controls. The shared screen handles the full instruction before practice and when the learner asks for help.
+[PracticeFeature](Testing/KAN-20.md) owns the practice layout and typed observation handling for the lesson, dictionary and quiz. The host supplies the preview, artwork and camera controls. The shared 4:3 preview is constrained to the measured viewport after reserving the controls and vertical margins. During capture it precedes the explanatory text. The shared screen handles the full instruction before practice and when the learner asks for help.
 
 | Available space | Layout | Check |
 | --- | --- | --- |
-| Narrow | Place the reference above the preview and the hint below it. Keep Stop reachable below the hint. Show the full explanation before the attempt. | Text never covers the hand. The learner can stop without first dismissing a hint. |
+| Narrow | While active, place the preview first and the hint outside the image. The reference can scroll below them. Keep Stop outside the scroll view. Show the full explanation before the attempt. | Text never covers the hand. The learner can stop without first dismissing a hint. |
 | Wide | Place the reference and explanation beside the preview. Keep the hint below the preview and Stop below both columns. | Resizing preserves one active attempt and the visible controls. |
 | Large text or limited height | Reflow or scroll the explanation and keep the primary control accessible. | Labels remain readable and reachable using Dynamic Type and VoiceOver. |
 
-Choose the layout from available space. The baseline targets iPhone only (`TARGETED_DEVICE_FAMILY = 1`). Exercise both width variants in a test host before deciding on native iPad support. Product support for iPad and multitasking requires a separate scope decision and device checks.
+The [camera provider](../ASLearner/Services/Camera/CameraFrameProvider.swift) enables multitasking access only on supported sessions, during configuration after an explicit start. Inactivity and backgrounding still stop capture. A system permission alert can temporarily suspend a pending request. Returning from Settings only refreshes the available action.
+
+[Preview and landmark rendering](../ASLearner/Services/Camera/CameraPreviewView.swift) follows the preview layer's rotation. For the ordinary overlay, the capture horizon determines the image orientation passed to Vision. The detector maps results back into unmirrored buffer coordinates before projection. A changed quarter-turn invalidates pending geometry. The private motion adapter retains its 90-degree capture contract and separate evidence rules.
 
 For low confidence, request another attempt. Give a specific instruction to move the hand back into view only when the adapter can support that conclusion. See [the evaluation protocol](MigrationPlan.md#practice-layout-evaluation) for how to measure the effect of hint placement.

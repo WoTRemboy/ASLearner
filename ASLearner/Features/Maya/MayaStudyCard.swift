@@ -7,6 +7,9 @@ struct MayaStudyCard: View {
     var position: Int?
     var total: Int?
     var assessmentLabel: String?
+    var layout: StudyLayout?
+    @EnvironmentObject private var app: AppViewModel
+    @State private var comparison: MayaComparisonSession?
     @State private var rehearsal = false
     @State private var credits = false
 
@@ -15,17 +18,24 @@ struct MayaStudyCard: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var phase
     @AccessibilityFocusState private var practiceFocused: Bool
-    @State private var visit: MayaHostVisit?
+    @Environment(MayaTabPresenter.self) private var presenter: MayaTabPresenter?
+    @State private var practicing = false
 
     private func markVisibleSign() {
-        guard phase == .active, visit == nil, let host,
+        guard phase == .active, !practicing, let host,
               let key = host.index.key(for: sign) else { return }
         host.memory.markAssisted([key])
     }
 
     private var suspended: Bool {
-        if visit != nil { return true }
+        if practicing || comparison != nil { return true }
         return rehearsal || credits
+    }
+
+    private func present(_ tool: MayaComparison) {
+        guard phase == .active, !suspended else { return }
+        practiceVisibility?.wrappedValue = true
+        comparison = MayaComparisonSession(tool)
     }
 
     var body: some View {
@@ -55,14 +65,42 @@ struct MayaStudyCard: View {
             .fixedSize(horizontal: false, vertical: true)
             Text("Учебный пример · Ожидает проверки специалистом РЖЯ")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary.opacity(0.8))
                 .fixedSize(horizontal: false, vertical: true)
 
-            MayaPlayer(sign: sign, suspended: suspended)
-                .id(sign.id)
-                .frame(maxWidth: position == nil ? 320 : 260)
-                .frame(maxWidth: .infinity)
+            // Both variants keep a single player and the same action owners.
+            // Swapping two complete cards would discard playback on every resize.
+            let beside = layout?.sideBySideExample == true
+            let panes = beside
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: 28))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            panes {
+                MayaPlayer(sign: sign, suspended: suspended,
+                           pin: host?.index.key(for: sign) == nil ? nil : { present(.freeze($0)) })
+                    .id(sign.id)
+                    .frame(maxWidth: beside ? layout?.exampleWidth : (position == nil ? 320 : 260))
+                    .frame(maxWidth: beside ? nil : .infinity)
+                instructions
+            }
+            .padding(.top, beside && layout?.shortExample == false ? 12 : 0)
+        }
+        .accessibilityHidden(suspended)
+        .onAppear { markVisibleSign() }
+        .onChange(of: phase) { markVisibleSign() }
+        .fullScreenCover(item: $comparison, onDismiss: {
+            practiceVisibility?.wrappedValue = false
+            markVisibleSign()
+        }) { tool in
+            MayaComparisonView(sign: sign, session: tool)
+        }
+        .fullScreenCover(isPresented: $rehearsal) {
+            MayaRehearsal(sign: sign)
+        }
+        .sheet(isPresented: $credits) { MayaCredits() }
+    }
 
+    private var instructions: some View {
+        VStack(alignment: .leading, spacing: 16) {
             Text(sign.executionDescription)
                 .font(.body)
                 .lineSpacing(3)
@@ -73,12 +111,19 @@ struct MayaStudyCard: View {
                     .font(.callout.weight(.medium))
             }
 
-            if let host, let key = host.index.key(for: sign) {
+            if let host, let presenter, let key = host.index.key(for: sign) {
                 Button {
-                    guard phase == .active, !credits, !rehearsal, visit == nil else { return }
+                    guard phase == .active, !suspended, presenter.visit == nil else { return }
                     host.memory.markAssisted([key])
                     practiceVisibility?.wrappedValue = true
-                    visit = MayaHostVisit(destination: .card(key), source: position == nil ? .dictionary : .theory)
+                    practicing = true
+                    let item = MayaHostVisit(destination: .card(key), source: position == nil ? .dictionary : .theory)
+                    presenter.show(item) {
+                        practicing = false
+                        practiceVisibility?.wrappedValue = false
+                        markVisibleSign()
+                        practiceFocused = true
+                    }
                 } label: {
                     VStack(spacing: 4) {
                         Label("Потренироваться с Майей", systemImage: "play.circle.fill").font(.headline)
@@ -95,23 +140,30 @@ struct MayaStudyCard: View {
             }
 
             LiquidGlassButton(title: "Повторить с камерой", systemImage: "camera.viewfinder",
-                              tint: LiquidGlassTheme.accent) {
+                              tint: Color.SupportColors.blue) {
                 rehearsal = true
             }
+
+            if position == nil, let host, let key = host.index.key(for: sign) {
+                let others = app.gestures.filter {
+                    $0.id != sign.id && host.index.key(for: $0)?.lesson == key.lesson
+                }
+                if !others.isEmpty {
+                    Button {
+                        present(.choose(others))
+                    } label: {
+                        Label("Сравнить с другим жестом", systemImage: "rectangle.split.2x1")
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("study.compare")
+                }
+            }
         }
-        .onAppear { markVisibleSign() }
-        .onChange(of: phase) { markVisibleSign() }
-        .fullScreenCover(item: $visit, onDismiss: {
-            practiceVisibility?.wrappedValue = false
-            markVisibleSign()
-            practiceFocused = true
-        }) { item in
-            MayaPracticeCover(visit: item)
-        }
-        .fullScreenCover(isPresented: $rehearsal) {
-            MayaRehearsal(sign: sign)
-        }
-        .sheet(isPresented: $credits) { MayaCredits() }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

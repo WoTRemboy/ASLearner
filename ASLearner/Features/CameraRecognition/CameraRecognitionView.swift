@@ -5,6 +5,8 @@ import UIKit
 
 struct CameraRecognitionView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var appViewModel: AppViewModel
     let targetGesture: GestureType
     let lessonID: String?
@@ -23,35 +25,26 @@ struct CameraRecognitionView: View {
     }
 
     var body: some View {
+        let action = recognitionViewModel.cameraAction
         ZStack {
             LiquidGlassBackground()
-
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 18) {
-                    cameraPreview
-                        .padding(.horizontal, 20)
-
-                    recognitionPanel
-                        .padding(.horizontal, 20)
-
+            PracticeWorkspace(active: action == .stop, referenceFirstWhenStacked: false) { _ in
+                cameraPreview
+            } reference: { _ in
+                recognitionPanel
+            } controls: {
+                if action != .restricted {
                     LiquidGlassButton(
-                        title: recognitionViewModel.actionTitle,
-                        systemImage: recognitionViewModel.practice.activeAttempt != nil ? "stop.circle.fill" : "viewfinder",
-                        tint: recognitionViewModel.practice.activeAttempt != nil ? LiquidGlassTheme.warning : LiquidGlassTheme.accent
+                        title: action.title,
+                        systemImage: action.icon,
+                        tint: action == .stop ? .red : Color.SupportColors.blue
                     ) {
-                        recognitionViewModel.toggleScanning()
+                        guard scenePhase == .active, action == recognitionViewModel.cameraAction else { return }
+                        action.perform(on: recognitionViewModel.cameraProvider, openURL: openURL, toggle: recognitionViewModel.toggleScanning)
                     }
-                    .padding(.horizontal, 20)
-
-                    if recognitionViewModel.practice.failure == .denied,
-                       let url = URL(string: UIApplication.openSettingsURLString) {
-                        Link(Texts.CameraPage.openSettings, destination: url)
-                            .frame(minHeight: 44)
-                    }
+                    .disabled(scenePhase != .active)
                 }
-                .padding(.bottom, 28)
             }
-            .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
         }
         .navigationTitle(Texts.CameraPage.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -70,76 +63,58 @@ struct CameraRecognitionView: View {
     }
 
     private var cameraPreview: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .fill(Color.clear)
-                .frame(height: 360)
-                .glassEffect(.regular.interactive().tint(LiquidGlassTheme.glassTint), in: .rect(cornerRadius: 32))
+        VStack(spacing: 12) {
+            Label(recognitionViewModel.cameraHeading, systemImage: "camera.metering.center.weighted")
+                .font(.headline)
+            Color.black
+                .aspectRatio(4 / 3, contentMode: .fit)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 32, style: .continuous)
-                        .stroke(Color.white.opacity(0.32), lineWidth: 1)
+                    if recognitionViewModel.isScanning {
+                        CameraPreviewView(camera: recognitionViewModel.cameraProvider)
+                    } else if recognitionViewModel.isPreparing {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "video.slash")
+                            .font(.largeTitle)
+                            .foregroundStyle(.white)
+                    }
                 }
-
-            if recognitionViewModel.isScanning {
-                CameraPreviewView(camera: recognitionViewModel.cameraProvider)
-                    .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
-            }
-
-            VStack(spacing: 20) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .stroke(Color.white.opacity(0.32), style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
-                        .frame(width: 220, height: 220)
-
-                    Image(systemName: "hand.raised.fingers.spread.fill")
-                        .font(.system(size: 82, weight: .semibold))
-                        .foregroundStyle(recognitionViewModel.isScanning ? LiquidGlassTheme.warning : LiquidGlassTheme.accent)
-                        .symbolEffect(.pulse, value: recognitionViewModel.isScanning)
-                        .opacity(recognitionViewModel.isScanning ? 0.22 : 0.82)
-                }
-
-                Text(recognitionViewModel.feedback)
-                    .font(.subheadline.weight(.medium))
+                .clipShape(.rect(cornerRadius: 28))
+                .frame(maxWidth: 460)
+                .accessibilityHidden(true)
+            if !recognitionViewModel.isPreparing {
+                Text(recognitionViewModel.cameraHint)
+                    .font(.body)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(LiquidGlassTheme.foreground)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 10)
-                    .background(.black.opacity(0.18), in: Capsule())
+                    .fixedSize(horizontal: false, vertical: true)
             }
-
-            VStack {
-                HStack {
-                    Label(recognitionViewModel.previewTitle, systemImage: "camera.metering.center.weighted")
-                        .font(.caption.bold())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(Color.black.opacity(0.22), in: Capsule())
-                    Spacer()
-                }
-                Spacer()
-            }
-            .padding(18)
         }
     }
 
     private var recognitionPanel: some View {
         LiquidGlassCard {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
+                let heading = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout())
+                heading {
                     Text(Texts.CameraPage.result)
                         .font(.headline)
                         .foregroundStyle(LiquidGlassTheme.foreground)
-                    Spacer()
+                    if !typeSize.isAccessibilitySize { Spacer() }
                     Text(recognitionViewModel.result?.status.title ?? Texts.CameraPage.waiting)
                         .font(.caption.bold())
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(statusColor)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 7)
-                        .background(statusColor.opacity(0.14), in: Capsule())
+                        .background(statusColor.opacity(0.14), in: .rect(cornerRadius: 14))
                 }
 
-                HStack(spacing: 12) {
+                let metrics = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 12))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                metrics {
                     RecognitionMetric(title: Texts.CameraPage.gesture, value: recognitionViewModel.result?.gestureName ?? target.englishName, systemImage: target.symbolName, tint: LiquidGlassTheme.accent)
                     RecognitionMetric(title: Texts.CameraPage.confidence, value: confidenceText, systemImage: "gauge.with.dots.needle.67percent", tint: statusColor)
                 }
@@ -155,7 +130,7 @@ struct CameraRecognitionView: View {
     }
 
     private var confidenceText: String {
-        guard let confidence = recognitionViewModel.result?.confidence else { return "--" }
+        guard let confidence = recognitionViewModel.result?.confidence, (0...1).contains(confidence) else { return "--" }
         return "\(Int(confidence * 100))%"
     }
 
@@ -199,8 +174,7 @@ private struct RecognitionMetric: View {
             Text(value)
                 .font(.headline.bold())
                 .foregroundStyle(LiquidGlassTheme.foreground)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .fixedSize(horizontal: false, vertical: true)
             Text(title)
                 .font(.caption)
                 .foregroundStyle(LiquidGlassTheme.mutedForeground)

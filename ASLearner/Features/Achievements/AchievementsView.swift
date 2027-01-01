@@ -17,6 +17,8 @@ struct AchievementsView: View {
                             .padding(.horizontal, 20)
                     }
                 }
+                .frame(maxWidth: StudyLayout.readingWidth)
+                .frame(maxWidth: .infinity)
                 .padding(.bottom, 28)
             }
         }

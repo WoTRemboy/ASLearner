@@ -1,7 +1,37 @@
 import AVFoundation
 import UIKit
 
-/// Points are upright, unmirrored and normalized from the top left by MotionVision.
+/// Capture stays in its original 90° portrait format. Give Vision a gravity-
+/// corrected image, then return its normalized top-left points to the buffer
+/// coordinates shared by the preview and the optional research overlay.
+nonisolated struct LandmarkRotation: Equatable, Sendable {
+    let turns: Int
+
+    init(horizon: CGFloat, bufferAngle: CGFloat) {
+        let clockwise = Int(((horizon - bufferAngle) / 90).rounded())
+        turns = (clockwise % 4 + 4) % 4
+    }
+
+    func orientation(mirrored: Bool) -> CGImagePropertyOrientation {
+        switch turns {
+        case 1: mirrored ? .rightMirrored : .right
+        case 2: mirrored ? .downMirrored : .down
+        case 3: mirrored ? .leftMirrored : .left
+        default: mirrored ? .upMirrored : .up
+        }
+    }
+
+    func bufferPoint(_ point: MotionPoint) -> MotionPoint {
+        switch turns {
+        case 1: MotionPoint(x: point.y, y: 1 - point.x)
+        case 2: MotionPoint(x: 1 - point.x, y: 1 - point.y)
+        case 3: MotionPoint(x: 1 - point.y, y: point.x)
+        default: point
+        }
+    }
+}
+
+/// Points use the unmirrored coordinates of the original capture buffer.
 nonisolated struct LandmarkFrame: Sendable {
     let points: [MotionPoint?]
     let size: CGSize
@@ -29,8 +59,10 @@ nonisolated struct LandmarkFrame: Sendable {
 private actor LandmarkDetector {
     private lazy var vision = MotionVision()
 
-    func read(_ frame: MotionSample) -> [MotionPoint?]? {
-        try? vision.read(frame.image, mirrored: frame.mirrored, allowPartialPose: true)
+    func read(_ frame: MotionSample, rotation: LandmarkRotation) -> [MotionPoint?]? {
+        let orientation = rotation.orientation(mirrored: frame.mirrored)
+        let points = try? vision.read(frame.image, orientation: orientation, allowPartialPose: true)
+        return points?.map { $0.map(rotation.bufferPoint) }
     }
 }
 
@@ -43,12 +75,21 @@ final class CameraLandmarks {
     private weak var surface: LandmarkView?
     private var generation = UUID()
     private var busy = false
+    private var rotation = LandmarkRotation(horizon: 90, bufferAngle: 90)
     private var expiry: Task<Void, Never>?
 
     func attach(_ view: LandmarkView) {
         guard surface !== view else { return }
         reset()
         surface = view
+    }
+
+    func orient(_ view: LandmarkView, horizon: CGFloat) {
+        // MotionSample accepts only a 90-degree output connection.
+        let next = LandmarkRotation(horizon: horizon, bufferAngle: 90)
+        guard surface === view, next != rotation else { return }
+        rotation = next
+        reset()
     }
 
     func detach(_ view: LandmarkView) {
@@ -78,8 +119,8 @@ final class CameraLandmarks {
         let detector = self.detector ?? LandmarkDetector()
         self.detector = detector
         busy = true
-        Task {
-            let points = await detector.read(frame)
+        Task { [rotation = self.rotation] in
+            let points = await detector.read(frame, rotation: rotation)
             busy = false
             report(points)
         }

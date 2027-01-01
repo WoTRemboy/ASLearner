@@ -1,6 +1,137 @@
 import LearningDomain
 import SwiftUI
 
+/// Geometry changes move the two existing children. They never replace the
+/// lesson reference, playback state or preview with a second copy.
+struct PracticePanels: Layout {
+    let accessible: Bool
+    let referenceFirstWhenStacked: Bool
+
+    static let gap: CGFloat = 24
+    static let maxPanelWidth: CGFloat = 460
+
+    func isWide(_ width: CGFloat) -> Bool {
+        !accessible && width >= 720
+    }
+
+    func panelWidth(for width: CGFloat) -> CGFloat {
+        isWide(width) ? min(Self.maxPanelWidth, (width - Self.gap) / 2) : min(560, width)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? max(0, $0) : nil } ?? Self.maxPanelWidth
+        let item = ProposedViewSize(width: panelWidth(for: width), height: nil)
+        let camera = subviews[0].sizeThatFits(item)
+        let reference = subviews[1].sizeThatFits(item)
+        let height = isWide(width) ? max(camera.height, reference.height) : camera.height + 16 + reference.height
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = panelWidth(for: bounds.width)
+        let item = ProposedViewSize(width: width, height: nil)
+        if isWide(bounds.width) {
+            subviews[0].place(at: CGPoint(x: bounds.midX - Self.gap / 2, y: bounds.minY),
+                              anchor: .topTrailing, proposal: item)
+            subviews[1].place(at: CGPoint(x: bounds.midX + Self.gap / 2, y: bounds.minY),
+                              anchor: .topLeading, proposal: item)
+        } else {
+            let first = referenceFirstWhenStacked ? 1 : 0
+            let nextY = bounds.minY + subviews[first].sizeThatFits(item).height + 16
+            subviews[first].place(at: CGPoint(x: bounds.midX, y: bounds.minY), anchor: .top, proposal: item)
+            subviews[1 - first].place(at: CGPoint(x: bounds.midX, y: nextY), anchor: .top, proposal: item)
+        }
+    }
+}
+
+private extension EnvironmentValues {
+    @Entry var practiceCameraHeight: CGFloat = .infinity
+}
+
+/// Keeps the complete 4:3 preview inside the area left by the live Stop
+/// control. Text may scroll independently of the preview's aspect ratio.
+public struct PracticePreview<Content: View>: View {
+    @Environment(\.practiceCameraHeight) private var height
+    private let content: Content
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
+        Color.black
+            .aspectRatio(4 / 3, contentMode: .fit)
+            .overlay { content }
+            .clipShape(.rect(cornerRadius: 22))
+            .frame(maxWidth: min(PracticePanels.maxPanelWidth, height * 4 / 3))
+            .frame(maxWidth: .infinity)
+    }
+}
+
+/// An adaptive self-comparison or graded practice screen. The caller owns its
+/// session and actions. Only the two content panes scroll, never the Stop action.
+public struct PracticeWorkspace<Camera: View, Reference: View, Controls: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private let active: Bool
+    private let referenceFirstWhenStacked: Bool
+    private let camera: (Bool) -> Camera
+    private let reference: (Bool) -> Reference
+    private let controls: Controls
+    private enum Anchor { case camera }
+
+    public init(
+        active: Bool,
+        referenceFirstWhenStacked: Bool,
+        @ViewBuilder camera: @escaping (_ sideBySide: Bool) -> Camera,
+        @ViewBuilder reference: @escaping (_ sideBySide: Bool) -> Reference,
+        @ViewBuilder controls: () -> Controls
+    ) {
+        self.active = active
+        self.referenceFirstWhenStacked = referenceFirstWhenStacked
+        self.camera = camera
+        self.reference = reference
+        self.controls = controls()
+    }
+
+    public var body: some View {
+        let panels = PracticePanels(accessible: typeSize.isAccessibilitySize,
+                                    referenceFirstWhenStacked: referenceFirstWhenStacked && !active)
+        VStack(spacing: 0) {
+            GeometryReader { viewport in
+                let sideBySide = panels.isWide(viewport.size.width - 40)
+                ScrollViewReader { reader in
+                    ScrollView {
+                        panels {
+                            VStack { camera(sideBySide) }
+                                .environment(\.practiceCameraHeight, active ? max(0, viewport.size.height - 24) : .infinity)
+                                .frame(maxWidth: .infinity)
+                                .id(Anchor.camera)
+                            VStack { reference(sideBySide) }
+                                .frame(maxWidth: .infinity)
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 12)
+                        .frame(minHeight: sideBySide ? viewport.size.height : nil)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .onChange(of: active) { _, started in
+                        if started { reader.scrollTo(Anchor.camera, anchor: .top) }
+                    }
+                    .onChange(of: sideBySide) {
+                        if active { reader.scrollTo(Anchor.camera, anchor: .top) }
+                    }
+                }
+            }
+
+            controls
+                .frame(maxWidth: 460)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .layoutPriority(1)
+        }
+    }
+}
+
 /// The host resolves strings, colors and artwork. The preview can be a live
 /// surface or a placeholder and never exposes capture buffers to this target.
 public struct PracticeView<Preview: View, Illustration: View>: View {
@@ -12,6 +143,8 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
     private let feedback: String
     private let acceptedTitle: String
     private let actionTitle: String
+    private let actionSymbol: String?
+    private let allowsAction: Bool
     private let isScanning: Bool
     private let isPreparing: Bool
     private let accent: Color
@@ -33,6 +166,8 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
         feedback: String,
         acceptedTitle: String,
         actionTitle: String,
+        actionSymbol: String? = nil,
+        allowsAction: Bool = true,
         isScanning: Bool,
         isPreparing: Bool,
         accent: Color,
@@ -53,6 +188,8 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
         self.feedback = feedback
         self.acceptedTitle = acceptedTitle
         self.actionTitle = actionTitle
+        self.actionSymbol = actionSymbol
+        self.allowsAction = allowsAction
         self.isScanning = isScanning
         self.isPreparing = isPreparing
         self.accent = accent
@@ -67,134 +204,82 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 10) {
+        PracticeWorkspace(active: isScanning || isPreparing, referenceFirstWhenStacked: true) { _ in
+            cameraPanel
+        } reference: { _ in
+            VStack(alignment: .leading, spacing: 12) {
                 Text(title)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
                     .foregroundStyle(foreground)
                     .accessibilityAddTraits(.isHeader)
-
                 illustration
-
                 Text(instructions)
-                    .font(.title3)
-                    .fontWeight(.medium)
+                    .font(.title3.weight(.medium))
                     .lineSpacing(4)
                     .foregroundStyle(mutedForeground)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-
-            panel
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } controls: {
+            if allowsAction {
+                Button(action: toggleScanning) {
+                    Label(actionTitle, systemImage: actionSymbol ?? (isScanning || isPreparing ? "stop.circle.fill" : "viewfinder"))
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(isScanning || isPreparing ? warning : accent)
+            }
         }
     }
 
-    private var panel: some View {
-        VStack(spacing: 14) {
-            cameraPreview
+    private var cameraPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PracticePreview {
+                if isScanning {
+                    preview
+                } else if isPreparing {
+                    ProgressView().tint(.white)
+                } else {
+                    Image(systemName: "video.slash")
+                        .font(.largeTitle)
+                        .foregroundStyle(.white)
+                }
+            }
+            .accessibilityHidden(true)
 
-            if session.failure != nil {
-                Label(feedback, systemImage: "exclamationmark.triangle")
+            Label(previewTitle, systemImage: "camera.metering.center.weighted")
+                .font(.headline)
+                .foregroundStyle(foreground)
+
+            if isScanning {
+                Label {
+                    Text(statusTitle)
+                } icon: {
+                    Image(systemName: statusSymbol).foregroundStyle(statusColor)
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+
+            if !isPreparing {
+                Text(feedback)
                     .font(.body)
                     .foregroundStyle(foreground)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if session.accepted != nil {
                 acceptedGestureMessage
-                    .transition(.move(edge: .top).combined(with: .opacity))
             }
-
-            Button {
-                toggleScanning()
-            } label: {
-                Label {
-                    Text(actionTitle)
-                        .contentTransition(.numericText())
-                } icon: {
-                    Image(systemName: isScanning || isPreparing ? "stop.circle.fill" : "viewfinder")
-                }
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .foregroundStyle(.white)
-            }
-            .buttonStyle(.glassProminent)
-            .tint(isScanning || isPreparing ? warning : accent)
-            .animation(.spring(response: 0.34, dampingFraction: 0.82), value: actionTitle)
-        }
-        .animation(.spring(response: 0.36, dampingFraction: 0.84), value: session.accepted != nil)
-    }
-
-    private var cameraPreview: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(Color.black.opacity(0.72))
-                .aspectRatio(4 / 3, contentMode: .fit)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .stroke(Color.white.opacity(0.22), lineWidth: 1)
-                }
-
-            if isScanning {
-                preview
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    .accessibilityHidden(true)
-                    .transition(.identity)
-
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(Color.white.opacity(0.28), style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
-                    .padding(38)
-                    .allowsHitTesting(false)
-            } else if isPreparing {
-                ProgressView().tint(.white).accessibilityHidden(true)
-            } else {
-                Image(systemName: "video.slash")
-                    .font(.largeTitle)
-                    .foregroundStyle(.white)
-                    .accessibilityHidden(true)
-            }
-
-            VStack {
-                HStack {
-                    Label(previewTitle, systemImage: "camera.metering.center.weighted")
-                        .font(.caption.bold())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(Color.black.opacity(0.28), in: Capsule())
-                    Spacer()
-                }
-
-                Spacer()
-
-                if session.failure == nil && !isPreparing {
-                    VStack(spacing: 8) {
-                        if isScanning {
-                            Label(statusTitle, systemImage: statusSymbol)
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(statusColor)
-                        }
-
-                        Text(feedback)
-                            .font(.caption.weight(.medium))
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.black.opacity(0.54), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }
-            }
-            .padding(14)
         }
     }
 
     private var acceptedGestureMessage: some View {
         Label(acceptedTitle, systemImage: "checkmark.seal.fill")
-            .font(.system(size: 16, weight: .semibold))
+            .font(.body.weight(.semibold))
             .foregroundStyle(success)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
@@ -224,7 +309,7 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
         case .noDetection:
             return secondaryAccent
         case .unavailable, nil:
-            return .white
+            return foreground
         }
     }
 }

@@ -10,6 +10,7 @@ struct LearningTaskProgressBar: View {
 
     var body: some View {
         LiquidGlassProgressView(value: progress, height: 18, tint: tint)
+            .frame(maxWidth: StudyLayout.contentWidth)
     }
 }
 
@@ -88,6 +89,7 @@ struct LearningTaskBottomControls: View {
                 .accessibilityLabel(Texts.LearningFlowPage.continueButton)
                 .disabled(!canMoveForward)
             }
+            .frame(maxWidth: 560)
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
         }
@@ -114,7 +116,9 @@ struct LearningTaskResultButton: View {
             Text(title)
                 .font(.title2)
                 .fontWeight(.semibold)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 54)
         }
         .buttonStyle(.glassProminent)
         .tint(isEnabled ? LiquidGlassTheme.success : LiquidGlassTheme.mutedForeground.opacity(0.45))
@@ -122,7 +126,7 @@ struct LearningTaskResultButton: View {
         .opacity(isEnabled ? 1 : 0.56)
         .scaleEffect(isEnabled ? 1 : 0.97)
         .animation(.spring(response: 0.34, dampingFraction: 0.78), value: isEnabled)
-        .frame(height: 70)
+        .frame(maxWidth: 560, minHeight: 70)
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
     }
@@ -253,6 +257,7 @@ struct LearningTaskResultPage: View {
     let timeString: String
     let systemImage: String
     var tint: Color = LiquidGlassTheme.success
+    @Environment(\.dynamicTypeSize) private var type
 
     @Namespace private var namespace
 
@@ -262,14 +267,17 @@ struct LearningTaskResultPage: View {
 
             Text("\(percent)\(isShowingContent ? "%" : "")")
                 .font(.system(size: 132, weight: .heavy, design: .rounded))
-                .minimumScaleFactor(0.62)
+                .minimumScaleFactor(0.44)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
-                .foregroundStyle(LiquidGlassTheme.mutedForeground.opacity(0.48))
+                .foregroundStyle(Color.SupportColors.blue)
                 .contentTransition(.numericText(value: Double(percent)))
 
             if isShowingContent {
-                HStack(spacing: 12) {
+                let layout = type.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 12))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                layout {
                     resultPill(
                         title: title,
                         value: value,
@@ -394,7 +402,7 @@ struct LearningStreakCelebrationPage: View {
     }
 
     private var streakWeekView: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             ForEach(streakDays) { day in
                 StreakDayCircle(day: day)
             }
@@ -443,18 +451,23 @@ private struct StreakDayCircle: View {
         VStack(spacing: 8) {
             Text(day.title)
                 .font(.caption.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(day.isToday ? LiquidGlassTheme.secondaryAccent : LiquidGlassTheme.mutedForeground)
 
             ZStack {
                 Circle()
                     .fill(circleFill)
-                    .frame(width: 42, height: 42)
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 42, maxHeight: 42)
                     .shadow(color: shadowColor, radius: day.isToday ? 14 : 8, x: 0, y: 6)
 
                 Image(systemName: day.isCompleted ? "checkmark" : "circle")
                     .font(.system(size: day.isCompleted ? 18 : 12, weight: .heavy))
                     .foregroundStyle(day.isCompleted ? .white : LiquidGlassTheme.mutedForeground.opacity(0.7))
             }
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: 42, maxHeight: 42)
             .overlay {
                 if day.isToday {
                     Circle()

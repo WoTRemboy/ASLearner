@@ -60,7 +60,12 @@ nonisolated final class MotionVision {
     }
 
     func read(_ image: CVPixelBuffer, mirrored: Bool, allowPartialPose: Bool = false) throws -> [MotionPoint?]? {
-        let handler = VNImageRequestHandler(cvPixelBuffer: image, orientation: Self.orientation(mirrored: mirrored))
+        try read(image, orientation: Self.orientation(mirrored: mirrored), allowPartialPose: allowPartialPose)
+    }
+
+    func read(_ image: CVPixelBuffer, orientation: CGImagePropertyOrientation,
+              allowPartialPose: Bool) throws -> [MotionPoint?]? {
+        let handler = VNImageRequestHandler(cvPixelBuffer: image, orientation: orientation)
         try handler.perform([hands, body, face])
         // An isolated hand can be visualized. Scoring still requires exactly one body.
         let people = body.results ?? []

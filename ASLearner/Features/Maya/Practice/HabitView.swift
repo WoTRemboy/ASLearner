@@ -139,7 +139,7 @@ struct HabitCenter: View {
     }
 
     private var content: some View {
-        ScrollView {
+        MayaPage(allowsSplit: page == .overview && memory.history != nil) {
             VStack(alignment: .leading, spacing: 15) {
                 PracticeHeading(title)
                 if let state = memory.habits, let history = memory.history, let experience = memory.experience {
@@ -150,35 +150,38 @@ struct HabitCenter: View {
                             let week = earlier ? nil : experience.display(on: day)
                             switch page {
                             case .overview:
-                                HabitBanner(state: state, experience: experience, book: history.book, today: day,
-                                            shop: memory.shop, compact: false)
-                                if let frozen = row?.goal, frozen != state.target {
-                                    Text((earlier ? "Для новых дней · " : "С завтрашнего дня · ") + roundCount(state.target)).bold()
-                                        .accessibilityIdentifier("habit.tomorrow")
+                                MayaColumns(spacing: 15) {
+                                    HabitBanner(state: state, experience: experience, book: history.book, today: day,
+                                                shop: memory.shop, compact: false)
+                                    if let frozen = row?.goal, frozen != state.target {
+                                        Text((earlier ? "Для новых дней · " : "С завтрашнего дня · ") + roundCount(state.target)).bold()
+                                            .accessibilityIdentifier("habit.tomorrow")
+                                    }
+                                    Button("Изменить цель") {
+                                        proposed = state.target
+                                        generation = memory.generation
+                                        problem = false
+                                        page = .goal
+                                    }.accessibilityIdentifier("habit.edit")
+                                    if let wallet = memory.shop {
+                                        ShopEntry(wallet: wallet) { shop = true }
+                                    }
+                                    QuestEntry(memory: memory) { quests = true }
+                                    SeasonEntry(memory: memory) { season = true }
+                                } second: {
+                                    Button { page = .week } label: {
+                                        LevelCard(total: experience.total, finished: week?.finished.count, compact: true)
+                                    }.buttonStyle(.plain).accessibilityIdentifier("xp.open")
+                                    LeagueEntry(board: memory.leagueBoard(day: day)) { league = true }
+                                    StreakCard(book: history.book, streak: state.streak, today: day,
+                                               pending: memory.shop?.pending(book: history.book, day: day) ?? [])
+                                    Button { page = .awards } label: {
+                                        Label("Достижения · \(state.total) из \(Trophy.allCases.count)", systemImage: "trophy.fill")
+                                    }.buttonStyle(PracticeButtonStyle(primary: true)).accessibilityIdentifier("habit.awards")
+                                    Text("Дней с выполненной целью · \(state.goalsReached)").font(.headline)
+                                    Text("Считаем завершённые раунды с включённой памятью. Награды отмечают практику и не оценивают владение РЖЯ.")
+                                        .font(.subheadline).foregroundStyle(Color.practiceHint)
                                 }
-                                Button("Изменить цель") {
-                                    proposed = state.target
-                                    generation = memory.generation
-                                    problem = false
-                                    page = .goal
-                                }.accessibilityIdentifier("habit.edit")
-                                if let wallet = memory.shop {
-                                    ShopEntry(wallet: wallet) { shop = true }
-                                }
-                                QuestEntry(memory: memory) { quests = true }
-                                SeasonEntry(memory: memory) { season = true }
-                                Button { page = .week } label: {
-                                    LevelCard(total: experience.total, finished: week?.finished.count, compact: true)
-                                }.buttonStyle(.plain).accessibilityIdentifier("xp.open")
-                                LeagueEntry(board: memory.leagueBoard(day: day)) { league = true }
-                                StreakCard(book: history.book, streak: state.streak, today: day,
-                                           pending: memory.shop?.pending(book: history.book, day: day) ?? [])
-                                Button { page = .awards } label: {
-                                    Label("Достижения · \(state.total) из \(Trophy.allCases.count)", systemImage: "trophy.fill")
-                                }.buttonStyle(PracticeButtonStyle(primary: true)).accessibilityIdentifier("habit.awards")
-                                Text("Дней с выполненной целью · \(state.goalsReached)").font(.headline)
-                                Text("Считаем завершённые раунды с включённой памятью. Награды отмечают практику и не оценивают владение РЖЯ.")
-                                    .font(.subheadline).foregroundStyle(Color.practiceHint)
                             case .goal:
                                 editor(started: row != nil, laterDates: earlier && (row != nil || !history.book.canTrack(day)))
                             case .awards: TrophyGallery(items: state.gallery(history))
@@ -193,9 +196,6 @@ struct HabitCenter: View {
                 Label("Черновик · Без оценки", systemImage: "info.circle")
                     .foregroundStyle(Color.practiceHint).font(.footnote.bold())
             }
-            .frame(maxWidth: 540, alignment: .leading)
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 28)
-            .frame(maxWidth: .infinity)
         }
         .clipped().buttonStyle(PracticeButtonStyle()).id(page)
         .practiceBar(title, back: page == .goal ? "Отмена" : "Назад",

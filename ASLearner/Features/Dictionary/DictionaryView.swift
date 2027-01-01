@@ -2,13 +2,64 @@ import SwiftUI
 import LearningDomain
 import LearningProgress
 
+/// The tab and the profile keep separate searches. The split view owns the
+/// transition between list and detail, including a live resize of the window.
 struct DictionaryView: View {
+    enum Presentation { case pushed, browser, fromProfile }
+    var presentation: Presentation = .pushed
     @EnvironmentObject private var appViewModel: AppViewModel
     @Environment(\.locale) private var locale
+    @Environment(\.dismiss) private var dismiss
     @State private var searchText = ""
+    @State private var selection: GestureType?
+    @State private var showingMaya = false
 
     var body: some View {
         let sections = GestureRepository.sections(matching: searchText, in: appViewModel.gestures, locale: locale)
+        if presentation == .pushed {
+            catalogue(sections)
+                .searchable(text: $searchText, placement: .toolbarPrincipal, prompt: "Жест или тема")
+        } else {
+            NavigationSplitView {
+                catalogue(sections)
+                    .navigationSplitViewColumnWidth(min: 288, ideal: 340, max: 440)
+                    .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
+                                prompt: "Жест или тема")
+                    .toolbar {
+                        if presentation == .fromProfile {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("К профилю", systemImage: "xmark") { dismiss() }
+                            }
+                        }
+                    }
+            } detail: {
+                if let selection {
+                    DictionaryDetailView(id: selection)
+                        .environment(\.mayaPracticeVisibility, $showingMaya)
+                        .id(selection)
+                } else {
+                    ZStack {
+                        LiquidGlassBackground()
+                        if appViewModel.gestures.isEmpty {
+                            ContentUnavailableView(Texts.DictionaryPage.emptyCatalogue, systemImage: "book.closed")
+                        } else if sections.isEmpty {
+                            ContentUnavailableView("Измените запрос", systemImage: "magnifyingglass",
+                                                   description: Text("Попробуйте другое слово или тему."))
+                        } else {
+                            ContentUnavailableView("Выберите жест", systemImage: "book.pages",
+                                                   description: Text("Откройте жест в списке, чтобы посмотреть пример."))
+                        }
+                    }
+                }
+            }
+            .navigationSplitViewStyle(.balanced)
+            .onChange(of: sections.flatMap { $0.signs.map(\.type) }) { _, matches in
+                if let selection, !matches.contains(selection) { self.selection = nil }
+            }
+        }
+    }
+
+    private func catalogue(_ sections: [GestureRepository.DictionarySection]) -> some View {
         ZStack {
             LiquidGlassBackground()
             if appViewModel.gestures.isEmpty {
@@ -18,10 +69,11 @@ struct DictionaryView: View {
                     Label(Texts.DictionaryPage.emptySearch, systemImage: "magnifyingglass")
                 } actions: {
                     Button(Texts.DictionaryPage.resetSearch) { searchText = "" }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.borderedProminent)
+                        .tint(Color.SupportColors.blue)
                         .controlSize(.large)
                 }
-            } else {
+            } else if presentation == .pushed {
                 ScrollView(showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         ForEach(sections) { section in
@@ -46,12 +98,40 @@ struct DictionaryView: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 28)
                 }
+            } else {
+                List(selection: $selection) {
+                    ForEach(sections) { section in
+                        Section(section.id) {
+                            ForEach(section.signs) { sign in
+                                NavigationLink(value: sign.type) {
+                                    HStack(spacing: 12) {
+                                        MayaThumbnail(clip: sign.clip)
+                                        Text(sign.russianName)
+                                            .font(.headline)
+                                            .lineLimit(nil)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        if sign.type == selection {
+                                            Spacer(minLength: 0)
+                                            Image(systemName: "checkmark")
+                                                .accessibilityHidden(true)
+                                        }
+                                    }
+                                    .padding(.vertical, 3)
+                                }
+                                .accessibilityAddTraits(sign.type == selection ? .isSelected : [])
+                                .accessibilityRemoveTraits(sign.type == selection ? [] : .isSelected)
+                                .modifier(MayaDictionaryExposure(sign: sign))
+                            }
+                        }
+                    }
+                }
+                .listStyle(.sidebar)
+                .scrollContentBackground(.hidden)
             }
         }
+        .accessibilityHidden(showingMaya)
         .navigationTitle(Texts.DictionaryPage.title)
         .navigationBarTitleDisplayMode(.large)
-        .toolbarRole(.navigationStack)
-        .searchable(text: $searchText, placement: .toolbarPrincipal, prompt: "Жест или тема")
     }
 
     private func dictionaryRow(_ sign: GestureModel) -> some View {
@@ -71,7 +151,7 @@ struct DictionaryView: View {
     }
 }
 
-private struct MayaThumbnail: View {
+struct MayaThumbnail: View {
     let clip: String?
     @State private var poster: CGImage?
 
@@ -102,6 +182,7 @@ private struct MayaThumbnail: View {
 }
 
 struct DictionaryDetailView: View {
+    @Environment(\.dynamicTypeSize) private var type
     @EnvironmentObject private var appViewModel: AppViewModel
     @Environment(\.dismiss) private var dismiss
     let id: GestureType
@@ -111,24 +192,30 @@ struct DictionaryDetailView: View {
             let sign = entry.gesture
             ZStack {
                 LiquidGlassBackground()
-                ScrollView(showsIndicators: false) {
-                    LiquidGlassCard {
-                        VStack(alignment: .leading, spacing: 12) {
-                            if entry.assessment == .study {
-                                MayaStudyCard(sign: sign, assessmentLabel: entry.assessment.title)
-                            } else {
-                                Text("\(sign.category) · \(sign.difficulty.rawValue) уровень")
-                                    .font(.subheadline.weight(.semibold))
-                                Label(Texts.DictionaryPage.noMedia, systemImage: "photo")
-                                    .foregroundStyle(.secondary)
-                                Text(sign.executionDescription)
-                                Text(entry.assessment.title).font(.callout.weight(.medium))
+                GeometryReader { bounds in
+                    let layout = StudyLayout(size: bounds.size, type: type)
+                    ScrollView(showsIndicators: false) {
+                        LiquidGlassCard {
+                            VStack(alignment: .leading, spacing: 12) {
+                                if entry.assessment == .study {
+                                    MayaStudyCard(sign: sign, assessmentLabel: entry.assessment.title, layout: layout)
+                                } else {
+                                    Text("\(sign.category) · \(sign.difficulty.rawValue) уровень")
+                                        .font(.subheadline.weight(.semibold))
+                                    Label(Texts.DictionaryPage.noMedia, systemImage: "photo")
+                                        .foregroundStyle(.secondary)
+                                    Text(sign.executionDescription)
+                                    Text(entry.assessment.title).font(.callout.weight(.medium))
+                                }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: layout.sideBySideExample ? StudyLayout.contentWidth : 620)
+                        .padding(.horizontal, 20)
+                        .padding(.top, layout.sideBySideExample ? 16 : 0)
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, 28)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 28)
                 }
             }
             .navigationTitle(sign.russianName)

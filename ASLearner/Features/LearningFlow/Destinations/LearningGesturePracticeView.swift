@@ -182,40 +182,40 @@ struct LearningGesturePracticeView: View {
 
     @ViewBuilder
     private var pageContent: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 22) {
-                if let streakUpdate {
-                    LearningStreakCelebrationPage(update: streakUpdate) {
-                        withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
-                            canContinueAfterStreak = true
+        if isPracticePage {
+            practicePage
+        } else {
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 22) {
+                    if let streakUpdate {
+                        LearningStreakCelebrationPage(update: streakUpdate) {
+                            withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
+                                canContinueAfterStreak = true
+                            }
                         }
-                    }
-                } else {
-                    switch session.currentPageIndex {
-                case 0:
-                    practiceReference
-                case 1:
-                    practicePage
-                case _ where outcome?.skipped == true:
-                    SkippedPracticeResult(saved: didApplyCompletion)
-                        .padding(.top, 40)
-                default:
-                    LearningTaskResultPage(
-                        percent: session.resultPercentCounter,
-                        isShowingContent: session.isShowingResultContent,
-                        title: "Практика",
-                        value: "\(rewardXP) XP",
-                        timeString: session.timeString,
-                        systemImage: "hand.raised.fill"
-                    )
+                    } else if session.currentPageIndex == 0 {
+                        practiceReference
+                    } else if outcome?.skipped == true {
+                        SkippedPracticeResult(saved: didApplyCompletion)
+                            .padding(.top, 40)
+                    } else {
+                        LearningTaskResultPage(
+                            percent: session.resultPercentCounter,
+                            isShowingContent: session.isShowingResultContent,
+                            title: "Практика",
+                            value: "\(rewardXP) XP",
+                            timeString: session.timeString,
+                            systemImage: "hand.raised.fill"
+                        )
                     }
                 }
+                .frame(maxWidth: 680)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
         }
-        .scrollBounceBehavior(.basedOnSize, axes: [.vertical])
     }
 
     private var rewardXP: Int {

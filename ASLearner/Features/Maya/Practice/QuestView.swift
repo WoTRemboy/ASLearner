@@ -71,7 +71,7 @@ struct QuestCenter: View {
     }
 
     private var tasks: some View {
-        ScrollView {
+        MayaPage(allowsSplit: selected == nil) {
             VStack(alignment: .leading, spacing: 15) {
                 PracticeHeading(taskTitle)
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -90,9 +90,6 @@ struct QuestCenter: View {
                 Label("Черновик · Без оценки", systemImage: "info.circle")
                     .font(.footnote.bold()).foregroundStyle(Color.practiceHint)
             }
-            .frame(maxWidth: 540, alignment: .leading)
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 28)
-            .frame(maxWidth: .infinity)
         }
         .clipped().buttonStyle(PracticeButtonStyle()).id(selected?.id)
         .practiceBar(taskTitle, back: selected == nil ? (alternate ? "К испытанию" : practice == nil ? "К итогам" : "Назад") : "К заданиям",
@@ -102,25 +99,28 @@ struct QuestCenter: View {
 
     @ViewBuilder private func overview(_ board: QuestBoard, now: Date) -> some View {
         let day = board.progress
-        Text(now.formatted(.dateTime.locale(Locale(identifier: "ru_RU")).day().month(.wide).weekday(.wide)))
-            .font(.subheadline.bold()).foregroundStyle(Color.practiceHint)
-        if board.until != nil { boost(board, now: now) }
-        ChestTrack(day: day) { tier in inspect(tier, day: day.day) }
-        QuestList(day: day)
-        if board.until == nil { boost(board, now: now) }
-        SeasonEntry(memory: memory) { alternate.toggle() }
-        if let practice {
-            if board.until == nil || board.remainingRounds == 0 {
-                Button("К практике на сегодня") { practice(.today) }
-                    .buttonStyle(PracticeButtonStyle(primary: true)).accessibilityIdentifier("quests.today")
+        MayaColumns(spacing: 15) {
+            Text(now.formatted(.dateTime.locale(Locale(identifier: "ru_RU")).day().month(.wide).weekday(.wide)))
+                .font(.subheadline.bold()).foregroundStyle(Color.practiceHint)
+            if board.until != nil { boost(board, now: now) }
+            ChestTrack(day: day) { tier in inspect(tier, day: day.day) }
+        } second: {
+            QuestList(day: day)
+            if board.until == nil { boost(board, now: now) }
+            SeasonEntry(memory: memory) { alternate.toggle() }
+            if let practice {
+                if board.until == nil || board.remainingRounds == 0 {
+                    Button("К практике на сегодня") { practice(.today) }
+                        .buttonStyle(PracticeButtonStyle(primary: true)).accessibilityIdentifier("quests.today")
+                }
+                Button("Выбрать урок") { practice(.lessons) }.accessibilityIdentifier("quests.lessons")
+            } else {
+                Button("К итогам", action: leave).accessibilityIdentifier("quests.done")
             }
-            Button("Выбрать урок") { practice(.lessons) }.accessibilityIdentifier("quests.lessons")
-        } else {
-            Button("К итогам", action: leave).accessibilityIdentifier("quests.done")
+            Text("Засчитываются сохранённые раунды, даже после лимита XP. За один раунд можно выполнить несколько заданий. В полночь по местному времени появятся новые задания.")
+                .font(.subheadline).foregroundStyle(Color(red: 0.18, green: 0.19, blue: 0.28))
+                .fixedSize(horizontal: false, vertical: true)
         }
-        Text("Засчитываются сохранённые раунды, даже после лимита XP. За один раунд можно выполнить несколько заданий. В полночь по местному времени появятся новые задания.")
-            .font(.subheadline).foregroundStyle(Color(red: 0.18, green: 0.19, blue: 0.28))
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private func detail(_ source: Selection, board: QuestBoard, now: Date) -> some View {

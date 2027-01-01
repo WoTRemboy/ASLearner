@@ -35,6 +35,14 @@ struct ActivityCalendar: View {
     }
 
     var body: some View {
+        MayaColumns(spacing: 15) {
+            calendar
+        } second: {
+            activities
+        }
+    }
+
+    private var calendar: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
                 arrow(-1)
@@ -88,6 +96,9 @@ struct ActivityCalendar: View {
                 Text("Сегодня · " + label(today)).font(.subheadline).foregroundStyle(Color.practiceHint)
             }
         }.practiceCard()
+    }
+
+    @ViewBuilder private var activities: some View {
         if entries.isEmpty {
             Text(book.days.isEmpty ? "Пока нет сохранённых занятий." :
                  pending.contains(where: { $0 / 100 == month }) ? "В этом месяце ещё не было занятий." : "За этот месяц нет записей.")

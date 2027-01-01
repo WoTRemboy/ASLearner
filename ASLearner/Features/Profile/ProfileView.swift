@@ -4,6 +4,9 @@ import LearningProgress
 struct ProfileView: View {
     @EnvironmentObject private var appViewModel: AppViewModel
 
+    @State private var showsDictionary = false
+    @Environment(\.dynamicTypeSize) private var type
+
     var body: some View {
         ZStack {
             LiquidGlassBackground()
@@ -27,11 +30,19 @@ struct ProfileView: View {
                     achievementGallery
                         .padding(.horizontal, 20)
                 }
+                .frame(maxWidth: StudyLayout.readingWidth)
+                .frame(maxWidth: .infinity)
                 .padding(.bottom, 28)
             }
         }
+        .accessibilityHidden(showsDictionary)
         .navigationTitle(Texts.ProfilePage.title)
         .navigationBarTitleDisplayMode(.large)
+        .fullScreenCover(isPresented: $showsDictionary) {
+            DictionaryView(presentation: .fromProfile)
+                .modifier(MayaVisitHost())
+                .tint(Color.SupportColors.blue)
+        }
     }
 
     private var profileHeader: some View {
@@ -63,43 +74,49 @@ struct ProfileView: View {
     }
 
     private var overviewGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: type.isAccessibilitySize ? 1 : 2)
+        return LazyVGrid(columns: columns, spacing: 14) {
             ProfileStatTile(title: Texts.Stats.streak, value: "\(appViewModel.progress.streak)", systemImage: "flame.fill", tint: LiquidGlassTheme.secondaryAccent)
             ProfileStatTile(title: Texts.Stats.lessons, value: "\(completedLearningStepCount)", systemImage: "play.fill")
         }
     }
 
-    private var dictionaryLink: some View {
-        NavigationLink {
-            DictionaryView()
-        } label: {
-            LiquidGlassCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        Text(Texts.DictionaryPage.title)
-                            .font(Font.largeTitle3(.semibold))
-                            .foregroundStyle(LiquidGlassTheme.foreground)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(Font.largeTitle3(.bold))
-                            .foregroundStyle(LiquidGlassTheme.mutedForeground)
-                    }
-
-                    if case .prototype = appViewModel.container.dictionarySource {
-                        Label("\(appViewModel.gestures.count) жестов с Майей", systemImage: "book.closed.fill")
-                            .foregroundStyle(LiquidGlassTheme.accent)
-                        Text("Повторяйте жесты из любого урока в удобном темпе.")
-                            .foregroundStyle(LiquidGlassTheme.mutedForeground)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        Label("Доступно жестов: \(appViewModel.gestures.count)", systemImage: "book.closed.fill")
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+    @ViewBuilder private var dictionaryLink: some View {
+        if StudyLayout.splitDictionary {
+            Button { showsDictionary = true } label: { dictionaryCard }
+                .buttonStyle(.plain)
+        } else {
+            NavigationLink { DictionaryView() } label: { dictionaryCard }
+                .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+    }
+
+    private var dictionaryCard: some View {
+        LiquidGlassCard {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text(Texts.DictionaryPage.title)
+                        .font(Font.largeTitle3(.semibold))
+                        .foregroundStyle(LiquidGlassTheme.foreground)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(Font.largeTitle3(.bold))
+                        .foregroundStyle(LiquidGlassTheme.mutedForeground)
+                }
+
+                if case .prototype = appViewModel.container.dictionarySource {
+                    Label("\(appViewModel.gestures.count) жестов с Майей", systemImage: "book.closed.fill")
+                        .foregroundStyle(LiquidGlassTheme.accent)
+                    Text("Повторяйте жесты из любого урока в удобном темпе.")
+                        .foregroundStyle(LiquidGlassTheme.mutedForeground)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Label("Доступно жестов: \(appViewModel.gestures.count)", systemImage: "book.closed.fill")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 
     private var achievementGallery: some View {
@@ -173,7 +190,7 @@ private struct ProfileStatTile: View {
                     .font(.system(size: 40, weight: .bold, design: .rounded))
                     .foregroundStyle(LiquidGlassTheme.foreground)
                     .lineLimit(1)
-                    //.minimumScaleFactor(0.48)
+                    .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: 76, alignment: .center)
         }

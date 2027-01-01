@@ -16,14 +16,24 @@ struct PracticeHelpSheet: View {
         VStack(spacing: 0) {
             if cameraProvider.isRunning {
                 cameraControls
+                    .frame(maxWidth: 640)
                     .padding(.horizontal, 20)
                     .padding(.top, 20)
+                    .layoutPriority(1)
             }
 
             ScrollView {
+                if cameraProvider.isRunning && textSize.isAccessibilitySize {
+                    Text(Texts.CameraPage.cameraRunning)
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 20)
+                }
                 // The illustration is decorative. The first readable
                 // element in this group is the shared instruction heading.
                 reference
+                    .frame(maxWidth: 640)
                     .accessibilityElement(children: .contain)
                     .accessibilityFocused($focus, equals: .heading)
                     .padding(20)
@@ -31,6 +41,7 @@ struct PracticeHelpSheet: View {
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
 
             returnButton
+                .frame(maxWidth: 460)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)
         }
@@ -69,19 +80,14 @@ struct PracticeHelpSheet: View {
     @ViewBuilder
     private var cameraControls: some View {
         if textSize.isAccessibilitySize {
-            VStack(spacing: 10) {
-                Text(Texts.CameraPage.cameraRunning)
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityFocused($focus, equals: .camera)
-                Button(action: stop) {
-                    Text(Texts.CameraPage.stopRecognition)
-                        .modifier(HelpActionLabel(lines: 1, fill: .secondary.opacity(0.15)))
-                }
-                .buttonStyle(.plain)
-                .disabled(isStopping)
+            Button(action: stop) {
+                Text(Texts.CameraPage.stopRecognition)
+                    .modifier(HelpActionLabel(lines: 1, fill: .secondary.opacity(0.15)))
             }
+            .buttonStyle(.plain)
+            .disabled(isStopping)
+            .accessibilityValue(Texts.CameraPage.cameraRunning)
+            .accessibilityFocused($focus, equals: .camera)
         } else {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {

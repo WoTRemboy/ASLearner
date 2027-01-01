@@ -82,7 +82,7 @@ struct LeagueCenter: View {
     }
 
     var body: some View {
-        ScrollView {
+        MayaPage(allowsSplit: picker == nil && memory.experience != nil) {
             VStack(alignment: .leading, spacing: 14) {
                 PracticeHeading(picker == nil ? "Лига недели" : "Выберите соперника")
                 if memory.experience != nil {
@@ -104,8 +104,6 @@ struct LeagueCenter: View {
                 Label("Черновик · Без оценки", systemImage: "info.circle").font(.footnote.bold())
                     .foregroundStyle(Color.practiceHint)
             }
-            .frame(maxWidth: 540, alignment: .leading)
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 28).frame(maxWidth: .infinity)
         }
         .clipped().buttonStyle(PracticeButtonStyle()).id(picker)
         .practiceBar(picker == nil ? "Лига недели" : "Выберите соперника", back: picker == nil ? "Назад" : "К лиге",
@@ -144,61 +142,64 @@ struct LeagueCenter: View {
     }
 
     @ViewBuilder private func overview(_ board: LeagueBoard, source: PickerState) -> some View {
-        hero(board)
-        Text("Соперники виртуальные. Результаты видны только на этом устройстве.")
-            .foregroundStyle(Color.practiceHint).font(.subheadline)
-        if let last = board.last { result(last) }
-        if board.joined {
-            if let rival = board.rival {
-                VStack(alignment: .leading, spacing: 12) {
-                    Label("Ваша дуэль", systemImage: "flag.checkered").font(.headline)
-                    HStack(spacing: 12) {
-                        LeagueAvatar(id: rival.id).frame(width: 44, height: 44)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(LeagueAvatar.name(rival.id) + " · Бот").font(.headline)
-                            Text("Вы \(board.score) · Бот \(rival.score) XP").font(.subheadline)
+        MayaColumns(spacing: 14) {
+            hero(board)
+            Text("Соперники виртуальные. Результаты видны только на этом устройстве.")
+                .foregroundStyle(Color.practiceHint).font(.subheadline)
+            if let last = board.last { result(last) }
+            if board.joined {
+                if let rival = board.rival {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label("Ваша дуэль", systemImage: "flag.checkered").font(.headline)
+                        HStack(spacing: 12) {
+                            LeagueAvatar(id: rival.id).frame(width: 44, height: 44)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(LeagueAvatar.name(rival.id) + " · Бот").font(.headline)
+                                Text("Вы \(board.score) · Бот \(rival.score) XP").font(.subheadline)
+                            }
                         }
-                    }
-                    Text(marginText(board.score - rival.score)).foregroundStyle(Color.practiceAccent).bold()
-                    Text("Итог в воскресенье по всем XP недели.").font(.subheadline)
-                    Button("Завершить сравнение") { choose(nil, source: source) }.accessibilityIdentifier("league.stop")
-                }.practiceCard()
-            } else {
-                Button {
-                    guard picker == nil, phase == .active else { return }
-                    picker = PickerState(monday: source.monday, generation: source.generation)
-                } label: {
-                    Label("Выбрать соперника", systemImage: "flag.checkered")
-                }.buttonStyle(PracticeButtonStyle(primary: true)).accessibilityIdentifier("league.choose")
-            }
-        } else {
-            Text(board.score == 0 ? "Завершите раунд с сохранением, чтобы войти в рейтинг и выбрать соперника." :
-                    "Завершите раунд, чтобы вступить в лигу. Уже заработанные на этой неделе XP тоже войдут в рейтинг.")
-        }
-        Button("К практике на сегодня") { practice(.today) }
-            .buttonStyle(PracticeButtonStyle(primary: !board.joined)).accessibilityIdentifier("league.today")
-        Button("Выбрать урок") { practice(.lessons) }.accessibilityIdentifier("league.lessons")
-        Text("Рейтинг недели").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-        Text("В рейтинг входят все XP недели, включая удвоение за раунды. При равном счёте место общее.")
-            .font(.subheadline).foregroundStyle(Color.practiceHint)
-        VStack(spacing: 0) {
-            ForEach(board.standings) { row in
-                standing(row, tier: board.tier, selected: row.id == board.opponent)
-            }
-        }.padding(6).background(.white, in: RoundedRectangle(cornerRadius: 20))
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Как меняется лига").font(.headline)
-            Text("В конце воскресенья места с 1-го по 3-е дают повышение, 8-е и 9-е — понижение. Остальные остаются в своей лиге.")
-            HStack(spacing: 4) {
-                ForEach(0..<4, id: \.self) { index in
-                    LeagueShield(tier: index).frame(width: 46, height: 46)
-                        .frame(maxWidth: .infinity).padding(.vertical, 6)
-                        .background(index == board.tier ? Color.practiceAccent.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 12))
+                        Text(marginText(board.score - rival.score)).foregroundStyle(Color.practiceAccent).bold()
+                        Text("Итог в воскресенье по всем XP недели.").font(.subheadline)
+                        Button("Завершить сравнение") { choose(nil, source: source) }.accessibilityIdentifier("league.stop")
+                    }.practiceCard()
+                } else {
+                    Button {
+                        guard picker == nil, phase == .active else { return }
+                        picker = PickerState(monday: source.monday, generation: source.generation)
+                    } label: {
+                        Label("Выбрать соперника", systemImage: "flag.checkered")
+                    }.buttonStyle(PracticeButtonStyle(primary: true)).accessibilityIdentifier("league.choose")
                 }
-            }.accessibilityHidden(true)
-            Text("Бронзовая → Серебряная → Золотая → Алмазная. Ниже бронзовой и выше алмазной перейти нельзя.")
-            Text("В понедельник рейтинг начинается заново. Пропуск целой недели не меняет лигу. Дуэли и места не дают дополнительных XP.")
-        }.font(.subheadline).practiceCard()
+            } else {
+                Text(board.score == 0 ? "Завершите раунд с сохранением, чтобы войти в рейтинг и выбрать соперника." :
+                        "Завершите раунд, чтобы вступить в лигу. Уже заработанные на этой неделе XP тоже войдут в рейтинг.")
+            }
+            Button("К практике на сегодня") { practice(.today) }
+                .buttonStyle(PracticeButtonStyle(primary: !board.joined)).accessibilityIdentifier("league.today")
+            Button("Выбрать урок") { practice(.lessons) }.accessibilityIdentifier("league.lessons")
+        } second: {
+            Text("Рейтинг недели").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text("В рейтинг входят все XP недели, включая удвоение за раунды. При равном счёте место общее.")
+                .font(.subheadline).foregroundStyle(Color.practiceHint)
+            VStack(spacing: 0) {
+                ForEach(board.standings) { row in
+                    standing(row, tier: board.tier, selected: row.id == board.opponent)
+                }
+            }.padding(6).background(.white, in: RoundedRectangle(cornerRadius: 20))
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Как меняется лига").font(.headline)
+                Text("В конце воскресенья места с 1-го по 3-е дают повышение, 8-е и 9-е — понижение. Остальные остаются в своей лиге.")
+                HStack(spacing: 4) {
+                    ForEach(0..<4, id: \.self) { index in
+                        LeagueShield(tier: index).frame(width: 46, height: 46)
+                            .frame(maxWidth: .infinity).padding(.vertical, 6)
+                            .background(index == board.tier ? Color.practiceAccent.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                }.accessibilityHidden(true)
+                Text("Бронзовая → Серебряная → Золотая → Алмазная. Ниже бронзовой и выше алмазной перейти нельзя.")
+                Text("В понедельник рейтинг начинается заново. Пропуск целой недели не меняет лигу. Дуэли и места не дают дополнительных XP.")
+            }.font(.subheadline).practiceCard()
+        }
     }
 
     private func standing(_ row: LeagueTable.Row, tier: Int, selected: Bool) -> some View {

@@ -42,7 +42,7 @@ struct ProgressHub: View {
                 practice(destination)
             }) { habits = false }
         } else {
-            ScrollView {
+            MayaPage(allowsSplit: memory.enabled) {
                 VStack(alignment: .leading, spacing: 15) {
                     PracticeHeading(title)
                     if memory.enabled {
@@ -69,9 +69,6 @@ struct ProgressHub: View {
                     Label("Черновик · Без оценки", systemImage: "info.circle")
                         .foregroundStyle(Color.practiceHint).font(.footnote.bold())
                 }
-                .frame(maxWidth: 540, alignment: .leading)
-                .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 28)
-                .frame(maxWidth: .infinity)
             }
             .clipped().buttonStyle(PracticeButtonStyle()).id(page)
             .practiceBar(title, back: page == .overview ? backTitle : "К прогрессу",
@@ -120,7 +117,20 @@ struct ProgressHub: View {
         }.practiceCard()
     }
 
-    @ViewBuilder private func overview(_ model: ProgressModel) -> some View {
+    private func overview(_ model: ProgressModel) -> some View {
+        MayaColumns(spacing: 15) {
+            progressActions(model)
+        } second: {
+            if model.total == 0 {
+                Text("Завершите первое занятие, чтобы увидеть прогресс.").foregroundStyle(Color.practiceHint)
+            }
+            suggestion(model.recommendation(content))
+            if model.history != nil { MistakeEntry(memory: memory) { reviewing = true } }
+            progressRows(model)
+        }
+    }
+
+    @ViewBuilder private func progressActions(_ model: ProgressModel) -> some View {
         let count = model.total
         let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
                                               : AnyLayout(HStackLayout(spacing: 18))
@@ -160,11 +170,9 @@ struct ProgressHub: View {
                          detail: "Серия, опыт и награды", color: .mayaAmber) { habits = true }
                 .accessibilityIdentifier("progress.habits")
         }
-        if count == 0 {
-            Text("Завершите первое занятие, чтобы увидеть прогресс.").foregroundStyle(Color.practiceHint)
-        }
-        suggestion(model.recommendation(content))
-        if model.history != nil { MistakeEntry(memory: memory) { reviewing = true } }
+    }
+
+    @ViewBuilder private func progressRows(_ model: ProgressModel) -> some View {
         Text("По урокам").font(.title2.bold()).accessibilityAddTraits(.isHeader)
         Text("Считаем каждый жест из завершённых раундов и расписания один раз.")
             .foregroundStyle(Color.practiceHint).font(.subheadline)
@@ -173,11 +181,15 @@ struct ProgressHub: View {
             Button {
                 page = .lesson(i)
             } label: {
-                HStack(spacing: 14) {
+                let row = size.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 14))
+                row {
                     Text(String(format: "%02d", i + 1)).font(.headline.monospacedDigit())
                         .foregroundStyle(Color.practiceAccent)
                     VStack(alignment: .leading, spacing: 9) {
                         Text(content.lessons[i].title).font(.headline).multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 5) {
                             ForEach(0..<5, id: \.self) { position in
                                 Capsule().fill(position < n ? teal : Color.practiceAccent.opacity(0.13))
@@ -186,7 +198,9 @@ struct ProgressHub: View {
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     Text("\(n)/5").monospacedDigit().font(.headline)
-                    Image(systemName: "chevron.right").foregroundStyle(Color.practiceHint)
+                    if !size.isAccessibilitySize {
+                        Image(systemName: "chevron.right").foregroundStyle(Color.practiceHint)
+                    }
                 }.practiceCard().contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -209,10 +223,17 @@ struct ProgressHub: View {
         }.practiceCard()
     }
 
-    @ViewBuilder private func lesson(_ i: Int, _ model: ProgressModel) -> some View {
-        Text("В работе · \(model.coverage(i)) из 5").font(.headline).foregroundStyle(teal)
-        Button("Задания урока") { launch(.lesson(i)) }
-            .accessibilityIdentifier("progress.practice")
+    private func lesson(_ i: Int, _ model: ProgressModel) -> some View {
+        MayaColumns(spacing: 15) {
+            Text("В работе · \(model.coverage(i)) из 5").font(.headline).foregroundStyle(teal)
+            Button("Задания урока") { launch(.lesson(i)) }
+                .accessibilityIdentifier("progress.practice")
+        } second: {
+            lessonReview(i, model)
+        }
+    }
+
+    @ViewBuilder private func lessonReview(_ i: Int, _ model: ProgressModel) -> some View {
         if memory.reviewCandidate(in: i) != nil {
             // A named recommendation would reveal a due answer before the user
             // could choose the ordinary practice route or an independent review.

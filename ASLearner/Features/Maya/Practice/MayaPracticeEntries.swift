@@ -51,13 +51,13 @@ struct MayaRoadmapMenu: View {
 struct MayaProfileEntry: View {
     let host: MayaPracticeHost
     @Environment(\.scenePhase) private var phase
-    @State private var visit: MayaHostVisit?
+    @Environment(MayaTabPresenter.self) private var presenter: MayaTabPresenter?
     @AccessibilityFocusState private var focused: Bool
 
     var body: some View {
         Button {
-            guard phase == .active, visit == nil else { return }
-            visit = MayaHostVisit(destination: .progress, source: .profile)
+            guard phase == .active, let presenter else { return }
+            presenter.show(MayaHostVisit(destination: .progress, source: .profile)) { focused = true }
         } label: {
             LiquidGlassCard {
                 VStack(alignment: .leading, spacing: 9) {
@@ -83,9 +83,6 @@ struct MayaProfileEntry: View {
         .accessibilityFocused($focused)
         .opacity(phase == .active ? 1 : 0)
         .accessibilityHidden(phase != .active)
-        .fullScreenCover(item: $visit, onDismiss: { focused = true }) { item in
-            MayaPracticeCover(visit: item)
-        }
     }
 }
 

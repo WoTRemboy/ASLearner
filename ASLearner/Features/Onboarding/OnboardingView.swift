@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftUIPager
 
 struct OnboardingView: View {
+    @Environment(\.dynamicTypeSize) private var type
     @EnvironmentObject private var appViewModel: AppViewModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -10,11 +11,16 @@ struct OnboardingView: View {
     @Namespace private var namespace
 
     var body: some View {
-        VStack(alignment: .trailing) {
-            skipButton
-            content
-            progressCircles
-            actionButtons
+        GeometryReader { bounds in
+            let short = bounds.size.height < 500
+            VStack(alignment: .trailing, spacing: short ? 4 : 12) {
+                if !short || !viewModel.isLastPage { skipButton }
+                content
+                progressCircles
+                actionButtons
+            }
+            .frame(maxWidth: 620, maxHeight: 860)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .transaction { transaction in
@@ -57,15 +63,20 @@ struct OnboardingView: View {
             data: viewModel.pages,
             id: \.self
         ) { index in
-            VStack(spacing: 16) {
-                animatedImage(for: index)
-                ViewThatFits(in: .vertical) {
-                    stepText(for: index)
-                    ScrollView {
+            GeometryReader { page in
+                let beside = page.size.width >= 490 && page.size.height < 320 && type < .xxLarge
+                let layout = beside ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 16))
+                ScrollView {
+                    layout {
+                        animatedImage(for: index)
+                            .frame(maxWidth: beside ? 148 : 280,
+                                   maxHeight: min(280, max(76, page.size.height * (beside ? 0.85 : 0.50))))
                         stepText(for: index)
                     }
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: page.size.height)
                 }
-                .layoutPriority(1)
+                .scrollBounceBehavior(.basedOnSize)
             }
             .foregroundStyle(Color.LabelColors.primary)
             .accessibilityHidden(index != viewModel.currentStep)
@@ -73,20 +84,19 @@ struct OnboardingView: View {
         }
         .interactive(scale: reduceMotion ? 1 : 0.8)
         .itemSpacing(10)
-        .itemAspectRatio(1.0)
         .swipeInteractionArea(.allAvailable)
         .multiplePagination()
         .horizontal()
+        .clipped()
     }
 
     private func stepText(for index: Int) -> some View {
         VStack(spacing: 16) {
             Text(viewModel.steps[index].name)
-                .font(Font.largeTitle(.bold))
+                .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
-                .padding(.top)
             Text(viewModel.steps[index].description)
-                .padding(.horizontal, 32)
+                .padding(.horizontal, type.isAccessibilitySize ? 16 : 32)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)

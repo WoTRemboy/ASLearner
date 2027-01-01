@@ -47,7 +47,7 @@ struct SeasonCenter: View {
     }
 
     var body: some View {
-        ScrollView {
+        MayaPage(allowsSplit: page == .overview) {
             VStack(alignment: .leading, spacing: 15) {
                 PracticeHeading(page.title)
                 TimelineView(.everyMinute) { _ in
@@ -70,9 +70,6 @@ struct SeasonCenter: View {
                 Label("Черновик · Без оценки", systemImage: "info.circle").font(.footnote.bold())
                     .foregroundStyle(Color.practiceHint)
             }
-            .frame(maxWidth: 540, alignment: .leading)
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 28)
-            .frame(maxWidth: .infinity)
         }
         .clipped().buttonStyle(PracticeButtonStyle()).id(page)
         .practiceBar(page.title, back: page == .overview ? "Назад" : page == .album || page == .frames ? "К испытанию" : "К значкам",
@@ -81,27 +78,30 @@ struct SeasonCenter: View {
     }
 
     @ViewBuilder private func overview(_ board: SeasonBoard) -> some View {
-        MonthChallenge(board: board)
-        Button("К заданиям дня", action: daily).buttonStyle(PracticeButtonStyle(primary: true))
-            .accessibilityIdentifier("season.tasks")
-        let layout = size >= .xxLarge ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-        layout {
-            Button { page = .album } label: {
-                Label("Значки · \(board.badges.compactMap { $0 }.count)/12", systemImage: "medal.fill")
-            }.accessibilityIdentifier("season.album")
-            Button { page = .frames } label: {
-                Label("Рамки · \(board.awards.compactMap { $0 }.count)/4", systemImage: "person.crop.circle")
-            }.accessibilityIdentifier("season.frames")
+        MayaColumns(spacing: 15) {
+            MonthChallenge(board: board)
+            Button("К заданиям дня", action: daily).buttonStyle(PracticeButtonStyle(primary: true))
+                .accessibilityIdentifier("season.tasks")
+            let layout = size >= .xxLarge ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            layout {
+                Button { page = .album } label: {
+                    Label("Значки · \(board.badges.compactMap { $0 }.count)/12", systemImage: "medal.fill")
+                }.accessibilityIdentifier("season.album")
+                Button { page = .frames } label: {
+                    Label("Рамки · \(board.awards.compactMap { $0 }.count)/4", systemImage: "person.crop.circle")
+                }.accessibilityIdentifier("season.frames")
+            }
+        } second: {
+            track(board)
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Идея для практики", systemImage: "lightbulb.fill")
+                    .font(.headline).foregroundStyle(Color.practiceAccent)
+                Text(SeasonCopy.tip(board.month))
+            }.practiceCard().accessibilityElement(children: .combine)
+            Text("В зачёт идут задания дня, выполненные в сохранённых раундах. За день можно сделать до трёх шагов, даже после лимита XP. Первого числа прогресс месяца начинается заново. Значки и рамки остаются.")
+                .font(.callout).foregroundStyle(Color.practiceHint)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        track(board)
-        VStack(alignment: .leading, spacing: 8) {
-            Label("Идея для практики", systemImage: "lightbulb.fill")
-                .font(.headline).foregroundStyle(Color.practiceAccent)
-            Text(SeasonCopy.tip(board.month))
-        }.practiceCard().accessibilityElement(children: .combine)
-        Text("В зачёт идут задания дня, выполненные в сохранённых раундах. За день можно сделать до трёх шагов, даже после лимита XP. Первого числа прогресс месяца начинается заново. Значки и рамки остаются.")
-            .font(.callout).foregroundStyle(Color.practiceHint)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func track(_ board: SeasonBoard) -> some View {

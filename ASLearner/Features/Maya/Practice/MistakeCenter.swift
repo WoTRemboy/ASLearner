@@ -96,7 +96,7 @@ struct MistakeCenter: View {
 
     private var desk: some View {
         let generation = memory.generation
-        return ScrollView {
+        return MayaPage(allowsSplit: page == .home && guide != nil) {
             VStack(alignment: .leading, spacing: 15) {
                 PracticeHeading(page.title)
                 if let problem {
@@ -108,21 +108,24 @@ struct MistakeCenter: View {
                 } else if let guide {
                     switch page {
                     case .home:
-                        TimelineView(.everyMinute) { _ in
-                            let now = Date.now
-                            ReviewOverview(guide: guide, now: now, assisted: memory.assisted(at: now),
-                                           check: check) { move(.group($0)) }
+                        MayaColumns(spacing: 15) {
+                            TimelineView(.everyMinute) { _ in
+                                let now = Date.now
+                                ReviewOverview(guide: guide, now: now, assisted: memory.assisted(at: now),
+                                               check: check) { move(.group($0)) }
+                            }
+                        } second: {
+                            if guide.empty {
+                                Button("Вернуться к занятиям", action: leave)
+                                    .buttonStyle(PracticeButtonStyle(primary: true))
+                            }
+                            sampleButton
+                            Button("Настройки разбора") { move(.preferences) }
+                                .accessibilityIdentifier("mistake.settings")
+                            Text("Проверить себя можно через сутки. Разборы здесь не меняют XP, серию и расписание.")
+                                .font(.footnote).foregroundStyle(Color.practiceHint)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        if guide.empty {
-                            Button("Вернуться к занятиям", action: leave)
-                                .buttonStyle(PracticeButtonStyle(primary: true))
-                        }
-                        sampleButton
-                        Button("Настройки разбора") { move(.preferences) }
-                            .accessibilityIdentifier("mistake.settings")
-                        Text("Проверить себя можно через сутки. Разборы здесь не меняют XP, серию и расписание.")
-                            .font(.footnote).foregroundStyle(Color.practiceHint)
-                            .fixedSize(horizontal: false, vertical: true)
                     case .group(let group): list(group, guide)
                     case .preferences:
                         privacy
@@ -137,9 +140,6 @@ struct MistakeCenter: View {
                     .font(.footnote.bold()).foregroundStyle(Color.practiceHint)
             }
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: 540, alignment: .leading)
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 28)
-            .frame(maxWidth: .infinity)
         }
         .clipped().buttonStyle(PracticeButtonStyle()).id(page)
         .practiceBar(page.title, back: page == .home ? backTitle : "К разбору",

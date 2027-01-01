@@ -38,15 +38,17 @@ struct PracticeExercise: View {
     private func label(_ id: Int) -> String { session.lesson.signs[id].label }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: step.kind == .study ? 8 : 10) {
+        MayaExercisePanels(spacing: step.kind == .study ? 8 : 10) {
             // Do not include the lesson title. It may name the answer.
             if feedback {
                 explanation
             } else {
                 question
             }
+        } media: {
             if step.clips.count > 1 && (!feedback || step.kind != .reverse) { tabs }
             PracticePlayer(session: session, send: send)
+        } response: {
             if feedback {
                 if selfCheck {
                     if !session.complete { gate }
@@ -199,7 +201,7 @@ struct PracticeExercise: View {
                     send(.tab(i))
                 } label: {
                     HStack(spacing: 4) {
-                        if checked { Image(systemName: "checkmark").font(.caption.bold()) }
+                        if checked { Image(systemName: "checkmark").font(.caption.bold()).accessibilityHidden(true) }
                         Text(named ? label(step.clips[i]) : String(i + 1))
                     }
                 }
@@ -207,6 +209,7 @@ struct PracticeExercise: View {
                 .accessibilityLabel(named ? label(step.clips[i]) : "Ролик \(i + 1)")
                 .accessibilityValue(checked ? "Просмотрен" : "Не просмотрен")
                 .accessibilityAddTraits(session.tab == i ? .isSelected : [])
+                .accessibilityRemoveTraits(session.tab == i ? [] : .isSelected)
                 .accessibilityIdentifier("clip.\(i)")
             }
         }

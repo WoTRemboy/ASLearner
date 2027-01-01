@@ -7,9 +7,18 @@ enum CameraFrameProviderError: LocalizedError {
     case permissionDenied
     case restricted
     case interrupted
+    case multitaskingUnavailable
     case noCamera
     case cannotAddInput
     case cannotAddOutput
+
+    static func interruption(_ notification: Notification) -> Self {
+        let reason = notification.userInfo?[AVCaptureSessionInterruptionReasonKey] as? NSNumber
+        if reason?.intValue == AVCaptureSession.InterruptionReason.videoDeviceNotAvailableWithMultipleForegroundApps.rawValue {
+            return .multitaskingUnavailable
+        }
+        return .interrupted
+    }
 
     var errorDescription: String? {
         switch self {
@@ -19,6 +28,8 @@ enum CameraFrameProviderError: LocalizedError {
             Texts.CameraPage.restricted
         case .interrupted:
             Texts.CameraPage.interrupted
+        case .multitaskingUnavailable:
+            Texts.CameraPage.multitaskingUnavailable
         case .noCamera:
             Texts.CameraPage.noCamera
         case .cannotAddInput:
@@ -47,6 +58,9 @@ final class CameraFrameProvider: NSObject, ObservableObject {
     @Published private(set) var authorizationStatus: AVAuthorizationStatus
     @Published private(set) var isRunning = false
     @Published private(set) var errorMessage: String?
+
+    /// Read after returning from Settings without creating a capture request.
+    var currentAuthorizationStatus: AVAuthorizationStatus { authorization() }
 
     var frameHandler: CameraFrameHandler?
     var motionFrame: (@MainActor (CMSampleBuffer, Bool, CGFloat) -> Void)?
@@ -182,14 +196,12 @@ final class CameraFrameProvider: NSObject, ObservableObject {
                 // AVFoundation can discard late frames instead of queuing a Task per buffer.
                 self.videoOutput.setSampleBufferDelegate(receiver, queue: .main)
 
-                if !id.isCancelled && !self.session.isRunning {
-                    self.session.startRunning()
-                }
-
                 DispatchQueue.main.async {
                     guard self.request === id else { return }
+                    // The previous Stop has drained on the serial queue. Capture
+                    // can be interrupted inside startRunning in a tiled window.
                     self.observeInterruptions(request: id)
-                    self.checkReadiness(request: id)
+                    self.startAndCheckReadiness(request: id)
                 }
             } catch {
                 DispatchQueue.main.async { self.fail(error, request: id) }
@@ -197,10 +209,12 @@ final class CameraFrameProvider: NSObject, ObservableObject {
         }
     }
 
-    // Install interruption observers first, then read hardware state on the
-    // session queue. A Stop or retry can invalidate either hop.
-    private func checkReadiness(request id: CaptureRequest) {
+    private func startAndCheckReadiness(request id: CaptureRequest) {
         sessionQueue.async {
+            guard !id.isCancelled else { return }
+            if !self.session.isRunning {
+                self.session.startRunning()
+            }
             guard !id.isCancelled else { return }
             let ready = self.session.isRunning && !self.session.isInterrupted
             DispatchQueue.main.async {
@@ -225,8 +239,8 @@ final class CameraFrameProvider: NSObject, ObservableObject {
             .merge(with: center.publisher(for: AVCaptureSession.runtimeErrorNotification, object: session),
                    center.publisher(for: AVCaptureSession.didStopRunningNotification, object: session))
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.fail(CameraFrameProviderError.interrupted, request: id)
+            .sink { [weak self] notification in
+                self?.fail(CameraFrameProviderError.interruption(notification), request: id)
             }
     }
 
@@ -281,6 +295,11 @@ final class CameraFrameProvider: NSObject, ObservableObject {
             }
         }
 
+        // Enable side-by-side use only for devices that advertise support.
+        // The scene still stops capture on inactivity, backgrounding or Stop.
+        if session.isMultitaskingCameraAccessSupported {
+            session.isMultitaskingCameraAccessEnabled = true
+        }
         isConfigured = true
     }
 }

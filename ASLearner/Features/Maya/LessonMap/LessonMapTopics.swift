@@ -79,6 +79,7 @@ struct LessonMapTopics: View {
                 .id(MapFocus.lesson(topic.id))
             }
         }
+        .scrollTargetLayout()
         .backgroundPreferenceValue(TopicCenters.self) { centers in
             if layout == .path {
                 GeometryReader { proxy in
