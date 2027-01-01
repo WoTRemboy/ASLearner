@@ -50,9 +50,6 @@ struct MayaComparisonView: View {
                             pane(second: false, layout: layout)
                             pane(second: true, layout: layout)
                         }
-                        .onChange(of: layout.paired, initial: true) {
-                            if layout.paired && initial != nil { session.showingSecond = false }
-                        }
                     }
                     .onAppear { markExamples() }
                     .onChange(of: phase) { markExamples() }
@@ -114,10 +111,9 @@ struct MayaComparisonView: View {
     // orientation and division. The inactive animation does no decoding work.
     private func pane(second: Bool, layout: StudyPairLayout) -> some View {
         let rect = second ? layout.second : layout.first
-        let selected = second == session.showingSecond
+        let selected = layout.paired && initial != nil ? !second : second == session.showingSecond
         let visible = layout.paired || selected
-        let heightLimit = max(216, (rect.height - (initial == nil ? 162 : 202)) * 360 / 380)
-        let width = min(380, heightLimit, max(0, rect.width - 24))
+        let width = layout.mediaWidth(stepping: initial != nil)
         return ScrollView {
             VStack(spacing: 14) {
                 if layout.paired {
@@ -157,12 +153,12 @@ struct MayaComparisonView: View {
                     Text("\((second ? other : nil)?.russianName ?? sign.russianName) · Без оценки")
                         .font(.headline)
                     if second && initial != nil {
-                        Text("Сравните положение рук с движением Майи. Стрелки под анимацией меняют кадр. Кнопка ↻ обновляет стоп-кадр.")
+                        Text("Сравните положение рук с движением Майи. Стрелки под анимацией меняют кадр. Две стрелки по кругу заменяют стоп-кадр.")
                     } else {
                         Text((second ? other : nil)?.executionDescription ?? sign.executionDescription)
                     }
                     Text("Учебный пример · Ожидает проверки специалистом РЖЯ")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.primary.opacity(0.8))
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 410, alignment: .leading)
@@ -183,6 +179,10 @@ struct MayaComparisonView: View {
     private func option(_ second: Bool) -> some View {
         let selected = second == session.showingSecond
         return Button {
+            if second && initial != nil {
+                // Never resume motion just because the still is now paired.
+                session.first.playback?.playing = false
+            }
             session.showingSecond = second
         } label: {
             HStack(spacing: 6) {

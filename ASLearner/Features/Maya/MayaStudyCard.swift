@@ -18,16 +18,17 @@ struct MayaStudyCard: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var phase
     @AccessibilityFocusState private var practiceFocused: Bool
-    @State private var visit: MayaHostVisit?
+    @Environment(MayaTabPresenter.self) private var presenter: MayaTabPresenter?
+    @State private var practicing = false
 
     private func markVisibleSign() {
-        guard phase == .active, visit == nil, let host,
+        guard phase == .active, !practicing, let host,
               let key = host.index.key(for: sign) else { return }
         host.memory.markAssisted([key])
     }
 
     private var suspended: Bool {
-        if visit != nil || comparison != nil { return true }
+        if practicing || comparison != nil { return true }
         return rehearsal || credits
     }
 
@@ -64,7 +65,7 @@ struct MayaStudyCard: View {
             .fixedSize(horizontal: false, vertical: true)
             Text("Учебный пример · Ожидает проверки специалистом РЖЯ")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary.opacity(0.8))
                 .fixedSize(horizontal: false, vertical: true)
 
             // Both variants keep a single player and the same action owners.
@@ -86,13 +87,6 @@ struct MayaStudyCard: View {
         .accessibilityHidden(suspended)
         .onAppear { markVisibleSign() }
         .onChange(of: phase) { markVisibleSign() }
-        .fullScreenCover(item: $visit, onDismiss: {
-            practiceVisibility?.wrappedValue = false
-            markVisibleSign()
-            practiceFocused = true
-        }) { item in
-            MayaPracticeCover(visit: item)
-        }
         .fullScreenCover(item: $comparison, onDismiss: {
             practiceVisibility?.wrappedValue = false
             markVisibleSign()
@@ -117,12 +111,19 @@ struct MayaStudyCard: View {
                     .font(.callout.weight(.medium))
             }
 
-            if let host, let key = host.index.key(for: sign) {
+            if let host, let presenter, let key = host.index.key(for: sign) {
                 Button {
-                    guard phase == .active, !credits, !rehearsal, visit == nil else { return }
+                    guard phase == .active, !suspended, presenter.visit == nil else { return }
                     host.memory.markAssisted([key])
                     practiceVisibility?.wrappedValue = true
-                    visit = MayaHostVisit(destination: .card(key), source: position == nil ? .dictionary : .theory)
+                    practicing = true
+                    let item = MayaHostVisit(destination: .card(key), source: position == nil ? .dictionary : .theory)
+                    presenter.show(item) {
+                        practicing = false
+                        practiceVisibility?.wrappedValue = false
+                        markVisibleSign()
+                        practiceFocused = true
+                    }
                 } label: {
                     VStack(spacing: 4) {
                         Label("Потренироваться с Майей", systemImage: "play.circle.fill").font(.headline)

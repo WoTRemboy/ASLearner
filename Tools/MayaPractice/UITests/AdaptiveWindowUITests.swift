@@ -121,8 +121,51 @@ final class AdaptiveWindowUITests: XCTestCase {
         capture("LockedAfterReplay")
     }
 
+    private func fillWindow() {
+        let menu = system.buttons["window-controls:com.wotremb.ASLearner"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 3))
+        menu.press(forDuration: 1.05)
+        let fill = system.buttons["Fill"].firstMatch
+        XCTAssertTrue(fill.waitForExistence(timeout: 3))
+        fill.tap()
+        RunLoop.current.run(until: .now.addingTimeInterval(2.8))
+    }
+
+    func testDictionaryPracticeRetainsCompletedPlayback() throws {
+        try start()
+        if window.frame.width < 1200 { fillWindow() }
+        let frame = window.frame
+        XCTAssertGreaterThan(frame.width, 1200)
+        tap("Словарь")
+        tap("Привет!")
+        tap("Пауза")
+        tap("Скорость")
+        tap("maya.card")
+        let play = button("Воспроизвести")
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        XCTAssertTrue(play.wait(for: \.isEnabled, toEqual: true, timeout: 6))
+        play.tap()
+        let repeatAction = button("practice.repeat")
+        XCTAssertTrue(repeatAction.waitForExistence(timeout: 5))
+        XCTAssertTrue(repeatAction.wait(for: \.isEnabled, toEqual: true, timeout: 8))
+        move(from: CGPoint(x: frame.maxX - 9, y: frame.maxY - 9),
+             to: CGPoint(x: frame.minX + 649, y: frame.minY + 766))
+        XCTAssertLessThan(window.frame.width, 600)
+        XCTAssertTrue(repeatAction.isEnabled)
+        capture("WatchedCompact")
+        fillWindow()
+        XCTAssertGreaterThan(window.frame.width, 760)
+        XCTAssertTrue(repeatAction.isEnabled)
+        capture("WatchedWide")
+        tap("practice.close")
+        tap("Прервать раунд")
+        XCTAssertTrue(app.navigationBars["Привет!"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(button("Скорость").value as? String, "Замедленная")
+    }
+
     func testFloatingWindowPreservesCourse() throws {
         try start()
+        if window.frame.width < 1200 { fillWindow() }
         let frame = window.frame
         XCTAssertGreaterThan(frame.width, 1200, "Start full screen in Windowed Apps mode")
         selectStep()
@@ -133,13 +176,7 @@ final class AdaptiveWindowUITests: XCTestCase {
         XCTAssertLessThan(window.frame.height, frame.height)
         verifyStep()
         capture("FloatingCompact")
-        let menu = system.buttons["window-controls:com.wotremb.ASLearner"].firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 3))
-        menu.press(forDuration: 1.05)
-        let fill = system.buttons["Fill"].firstMatch
-        XCTAssertTrue(fill.waitForExistence(timeout: 3))
-        fill.tap()
-        RunLoop.current.run(until: .now.addingTimeInterval(2.8))
+        fillWindow()
         XCTAssertGreaterThan(window.frame.width, 760)
         verifyStep()
         capture("FloatingExpanded")
@@ -242,7 +279,7 @@ extension AdaptiveWindowUITests {
         fold(.pi / 2, "FrozenHalf")
         XCTAssertEqual(still.label, advanced)
         fold(0, "FrozenClosed")
-        tap("study.second")
+        XCTAssertTrue(button("study.second").isSelected)
         XCTAssertEqual(still.label, advanced)
         tap("study.close")
         XCTAssertTrue(button("Воспроизвести").waitForExistence(timeout: 5))

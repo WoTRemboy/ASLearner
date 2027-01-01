@@ -20,8 +20,21 @@ final class MayaTabPresenter {
     }
 }
 
-struct AppTabView: View {
+/// Each existing modal route needs its own presenter. Attach this to the
+/// stable parent of a tab or split view, never to a collapsible detail.
+struct MayaVisitHost: ViewModifier {
     @State private var presenter = MayaTabPresenter()
+
+    func body(content: Content) -> some View {
+        ZStack { content.environment(presenter) }
+            .accessibilityHidden(presenter.visit != nil)
+            .fullScreenCover(item: $presenter.visit, onDismiss: presenter.didDismiss) { item in
+                MayaPracticeCover(visit: item)
+            }
+    }
+}
+
+struct AppTabView: View {
     @Namespace private var courseNamespace
     @EnvironmentObject private var appViewModel: AppViewModel
 
@@ -32,18 +45,13 @@ struct AppTabView: View {
     private let usesSplitBrowser = StudyLayout.splitDictionary
 
     var body: some View {
-        ZStack {
-            tabs.environment(presenter)
-        }
-        .accessibilityHidden(presenter.visit != nil)
-        .fullScreenCover(item: $presenter.visit, onDismiss: presenter.didDismiss) { item in
-            MayaPracticeCover(visit: item)
-        }
-        .modifier(LearningCoursePresentations(viewModel: appViewModel.learningFlow, namespace: courseNamespace))
-        .environment(\.mayaPracticeHost, appViewModel.mayaHost)
-        .onChange(of: phase) {
-            if phase == .background { appViewModel.mayaHost?.enteredBackground() }
-        }
+        tabs
+            .modifier(MayaVisitHost())
+            .modifier(LearningCoursePresentations(viewModel: appViewModel.learningFlow, namespace: courseNamespace))
+            .environment(\.mayaPracticeHost, appViewModel.mayaHost)
+            .onChange(of: phase) {
+                if phase == .background { appViewModel.mayaHost?.enteredBackground() }
+            }
     }
 
     private var tabs: some View {

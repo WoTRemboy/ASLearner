@@ -40,6 +40,7 @@ struct ProfileView: View {
         .navigationBarTitleDisplayMode(.large)
         .fullScreenCover(isPresented: $showsDictionary) {
             DictionaryView(presentation: .fromProfile)
+                .modifier(MayaVisitHost())
                 .tint(Color.SupportColors.blue)
         }
     }

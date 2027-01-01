@@ -8,7 +8,12 @@ import Testing
 @MainActor
 struct AdaptiveWindowTests {
     @Test func nativeSingleWindowSupportsRotationAndMultitasking() throws {
-        let info = try #require(Bundle.main.infoDictionary)
+        // Bundle.infoDictionary can filter other device idioms at runtime.
+        // Check the actual built product, including the iPad-specific key.
+        let url = Bundle.main.bundleURL.appendingPathComponent("Info.plist")
+        let data = try Data(contentsOf: url)
+        let plist = try PropertyListSerialization.propertyList(from: data, format: nil)
+        let info = try #require(plist as? [String: Any])
         let families = try #require(info["UIDeviceFamily"] as? [Int])
         #expect(Set(families) == [1, 2])
         #expect(info["UIRequiresFullScreen"] as? Bool != true)
@@ -71,6 +76,8 @@ struct AdaptiveWindowTests {
                 let layout = StudyPairLayout(size: size, type: type, division: fold)
                 #expect(layout.paired == (type == .large))
                 for canvas in [layout.first, layout.second] {
+                    #expect(layout.mediaWidth(stepping: true) + 24 <= canvas.width)
+                    #expect(layout.mediaWidth(stepping: false) + 24 <= canvas.width)
                     #expect(CGRect(origin: .zero, size: size).contains(canvas))
                     #expect(!canvas.intersects(fold))
                     #expect(canvas.width >= 284 && canvas.height >= 260)
@@ -215,7 +222,10 @@ struct AdaptiveWindowTests {
             active: session.activeAttempt != nil,
             referenceFirstWhenStacked: referenceFirst
         ) { _ in
-            Surface { cameras.append($0) }.frame(height: 120)
+            VStack(spacing: 12) {
+                PracticePreview { Surface { cameras.append($0) } }
+                Text("Предпросмотр камеры")
+            }
         } reference: { _ in
             Surface { references.append($0) }.frame(height: 510)
         } controls: {
@@ -260,6 +270,7 @@ struct AdaptiveWindowTests {
             #expect(cameraFrame.width > 0 && cameraFrame.width <= 461)
             #expect(stopFrame.height >= 44)
             #expect(stopFrame.maxY <= size.height + 1)
+            #expect(abs(cameraFrame.height - cameraFrame.width * 0.75) < 1)
             #expect(cameraFrame.minY >= -1)
             #expect(stopFrame.minY > cameraFrame.maxY)
             if size.width >= 760 {

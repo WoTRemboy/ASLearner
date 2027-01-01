@@ -44,6 +44,30 @@ struct PracticePanels: Layout {
     }
 }
 
+private extension EnvironmentValues {
+    @Entry var practiceCameraHeight: CGFloat = .infinity
+}
+
+/// Keeps the complete 4:3 preview inside the area left by the live Stop
+/// control. Text may scroll independently of the preview's aspect ratio.
+public struct PracticePreview<Content: View>: View {
+    @Environment(\.practiceCameraHeight) private var height
+    private let content: Content
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
+        Color.black
+            .aspectRatio(4 / 3, contentMode: .fit)
+            .overlay { content }
+            .clipShape(.rect(cornerRadius: 22))
+            .frame(maxWidth: min(PracticePanels.maxPanelWidth, height * 4 / 3))
+            .frame(maxWidth: .infinity)
+    }
+}
+
 /// An adaptive self-comparison or graded practice screen. The caller owns its
 /// session and actions. Only the two content panes scroll, never the Stop action.
 public struct PracticeWorkspace<Camera: View, Reference: View, Controls: View>: View {
@@ -79,6 +103,7 @@ public struct PracticeWorkspace<Camera: View, Reference: View, Controls: View>: 
                     ScrollView {
                         panels {
                             VStack { camera(sideBySide) }
+                                .environment(\.practiceCameraHeight, active ? max(0, viewport.size.height - 24) : .infinity)
                                 .frame(maxWidth: .infinity)
                                 .id(Anchor.camera)
                             VStack { reference(sideBySide) }
@@ -213,28 +238,22 @@ public struct PracticeView<Preview: View, Illustration: View>: View {
 
     private var cameraPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
+            PracticePreview {
+                if isScanning {
+                    preview
+                } else if isPreparing {
+                    ProgressView().tint(.white)
+                } else {
+                    Image(systemName: "video.slash")
+                        .font(.largeTitle)
+                        .foregroundStyle(.white)
+                }
+            }
+            .accessibilityHidden(true)
+
             Label(previewTitle, systemImage: "camera.metering.center.weighted")
                 .font(.headline)
                 .foregroundStyle(foreground)
-
-            RoundedRectangle(cornerRadius: 28)
-                .fill(.black)
-                .aspectRatio(4 / 3, contentMode: .fit)
-                .overlay {
-                    if isScanning {
-                        preview
-                    } else if isPreparing {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: "video.slash")
-                            .font(.largeTitle)
-                            .foregroundStyle(.white)
-                    }
-                }
-                .clipShape(.rect(cornerRadius: 28))
-                .frame(maxWidth: PracticePanels.maxPanelWidth)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
 
             if isScanning {
                 Label {

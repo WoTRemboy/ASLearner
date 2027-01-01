@@ -352,6 +352,7 @@ private struct LearningNodeFullScreenView: View {
         NavigationStack {
             LearningNodeDestinationView(node: node, onComplete: onComplete)
         }
+        .modifier(MayaVisitHost())
         .interactiveDismissDisabled(true)
         .navigationTransition(
             .zoom(sourceID: node.id, in: namespace)

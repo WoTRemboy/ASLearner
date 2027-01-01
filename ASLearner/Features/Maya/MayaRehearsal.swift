@@ -100,19 +100,17 @@ struct MayaRehearsal: View {
                     .background(Color.SupportColors.blue.opacity(0.1), in: Circle())
                     .accessibilityHidden(true)
             }
+            if requested {
+                PracticePreview {
+                    CameraPreviewView(camera: camera)
+                    if !camera.isRunning { ProgressView().tint(.white) }
+                }
+                .accessibilityLabel("Предпросмотр камеры")
+            }
             Text(Texts.SettingsPage.cameraModeValue)
                 .font(showsIntro ? .system(.title2, design: .rounded, weight: .bold) : .headline)
                 .accessibilityAddTraits(.isHeader)
             if requested {
-                Color.black
-                    .aspectRatio(4 / 3, contentMode: .fit)
-                    .overlay {
-                        CameraPreviewView(camera: camera)
-                        if !camera.isRunning { ProgressView().tint(.white) }
-                    }
-                    .clipShape(.rect(cornerRadius: 22))
-                    .frame(maxWidth: 460)
-                    .accessibilityLabel("Предпросмотр камеры")
                 Label(camera.isRunning ? Texts.CameraPage.cameraRunning : Texts.CameraPage.preparingCamera,
                       systemImage: "video.fill")
                     .font(.subheadline.weight(.medium))

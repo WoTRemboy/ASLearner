@@ -55,6 +55,14 @@ struct StudyPairLayout {
     let second: CGRect
     var paired: Bool { first != second }
 
+    /// A fold and system rail can leave unequal panes. Keep both signers
+    /// at the same scale and reserve room for the playback and step controls.
+    func mediaWidth(stepping: Bool) -> CGFloat {
+        let height = min(first.height, second.height) - (stepping ? 202 : 162)
+        let limit = max(216, height * 360 / 380)
+        return min(380, limit, max(0, min(first.width, second.width) - 24))
+    }
+
     init(size: CGSize, type: DynamicTypeSize, division: CGRect? = nil) {
         let bounds = CGRect(origin: .zero, size: size)
         var leading = bounds
