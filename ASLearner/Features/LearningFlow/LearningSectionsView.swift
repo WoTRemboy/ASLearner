@@ -119,7 +119,7 @@ private struct LearningSectionCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     VStack(spacing: 8) {
-                        SectionProgressBar(value: section.progress)
+                        LiquidGlassProgressView(value: section.progress)
 
                         Text("\(Texts.LearningFlowPage.completed) \(section.completedCount)/\(section.totalCount)")
                             .font(Font.caption(.bold))
@@ -159,37 +159,5 @@ private struct LearningSectionCard: View {
         } else {
             LiquidGlassTheme.success
         }
-    }
-}
-
-private struct SectionProgressBar: View {
-    let value: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(LiquidGlassTheme.accent.opacity(0.22))
-                    .overlay {
-                        Capsule()
-                            .stroke(LiquidGlassTheme.accent.opacity(0.34), lineWidth: 1)
-                    }
-
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                LiquidGlassTheme.success,
-                                LiquidGlassTheme.success.opacity(0.62)
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: max(0, min(1, value)) * proxy.size.width)
-            }
-        }
-        .frame(height: 12)
-        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: value)
     }
 }

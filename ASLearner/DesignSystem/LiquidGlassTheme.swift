@@ -13,6 +13,10 @@ enum LiquidGlassTheme {
 
     static let accent = Color.SupportColors.lightBlue
     static let secondaryAccent = Color.SupportColors.orange
+    // Opaque foregrounds for the light glass surfaces. Keep the pastels for decoration.
+    static let controlInk = Color.LabelColors.blue
+    static let markerInk = Color(red: 0.16, green: 0.165, blue: 0.31)
+    static let progressInk = Color(red: 0, green: 0.39, blue: 0.36)
     static let success = Color.SupportColors.green
     static let warning = Color.SupportColors.yellow
     static let foreground = Color.LabelColors.primary
@@ -74,7 +78,7 @@ struct LiquidGlassCard<Content: View>: View {
 struct LiquidGlassButton: View {
     let title: String
     let systemImage: String
-    var tint: Color = LiquidGlassTheme.accent
+    var tint: Color = LiquidGlassTheme.controlInk
     var action: () -> Void
 
     var body: some View {
@@ -93,7 +97,7 @@ struct LiquidGlassButton: View {
 struct LiquidGlassProgressView: View {
     let value: Double
     var height: CGFloat = 12
-    var tint: Color = LiquidGlassTheme.accent
+    var tint: Color = LiquidGlassTheme.progressInk
 
     var body: some View {
         GeometryReader { proxy in
@@ -102,17 +106,11 @@ struct LiquidGlassProgressView: View {
                     .fill(LiquidGlassTheme.accent.opacity(0.22))
                     .overlay {
                         Capsule()
-                            .stroke(LiquidGlassTheme.accent.opacity(0.34), lineWidth: 1)
+                            .strokeBorder(Color.LabelColors.blue, lineWidth: 1)
                     }
 
                 Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [tint, tint.opacity(0.56)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .fill(tint)
                     .frame(width: max(0, min(1, value)) * proxy.size.width)
             }
         }

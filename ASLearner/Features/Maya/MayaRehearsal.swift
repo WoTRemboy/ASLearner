@@ -108,7 +108,7 @@ struct MayaRehearsal: View {
                 .accessibilityLabel("Предпросмотр камеры")
             }
             Text(Texts.SettingsPage.cameraModeValue)
-                .font(showsIntro ? .system(.title2, design: .rounded, weight: .bold) : .headline)
+                .font(.system(.title2, design: .rounded, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
             if requested {
                 Label(camera.isRunning ? Texts.CameraPage.cameraRunning : Texts.CameraPage.preparingCamera,

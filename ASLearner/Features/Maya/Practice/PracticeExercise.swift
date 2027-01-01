@@ -22,6 +22,8 @@ struct PracticeExercise: View {
     let session: MayaPracticeSession
     let step: PracticeStep
     let send: PracticeRoom.Send
+    var focusClip = false
+    @AccessibilityFocusState private var clipFocus: Int?
     @AccessibilityFocusState private var ready: Bool
     @AccessibilityFocusState private var promptFocus: Bool
     @Environment(\.dynamicTypeSize) private var type
@@ -51,9 +53,12 @@ struct PracticeExercise: View {
         } response: {
             if feedback {
                 if selfCheck {
-                    if !session.complete { gate }
-                    Button("Хочу повторить") { send(.request) }
-                        .disabled(!session.complete).accessibilityHidden(!session.complete)
+                    if session.complete {
+                        Button("Хочу повторить") { send(.request) }
+                            .accessibilityFocused($ready)
+                    } else {
+                        gate
+                    }
                 }
             } else if step.kind == .study {
                 // Keep help in the same place while the movie plays. The two outcomes
@@ -65,6 +70,9 @@ struct PracticeExercise: View {
                 answers
                 if session.movie != nil { trouble }
             }
+        }
+        .task {
+            if focusClip { clipFocus = session.tab }
         }
         .onChange(of: watched) {
             if watched {
@@ -120,10 +128,11 @@ struct PracticeExercise: View {
         Text(text).font(font)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("practice.prompt")
             .accessibilityFocused($promptFocus)
             .task {
                 await Task.yield()
-                if !Task.isCancelled { promptFocus = true }
+                if !Task.isCancelled && !focusClip { promptFocus = true }
             }
     }
 
@@ -180,13 +189,24 @@ struct PracticeExercise: View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(info.album.indices, id: \.self) { i in
                 let visible = i < session.position || (feedback && i == session.position)
-                HStack {
-                    Image(systemName: visible ? "book.fill" : "book")
-                    Text("Страница \(i + 1)")
-                    Spacer()
-                    Text(visible ? label(info.album[i].target) : (i == session.position ? "Сейчас" : "Дальше"))
-                        .bold().multilineTextAlignment(.trailing)
-                }.foregroundStyle(i == session.position ? Color.practiceAccent : .practiceHint)
+                let status = visible ? label(info.album[i].target) : (i == session.position ? "Сейчас" : "Дальше")
+                let layout = type >= .xxLarge
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    Label("Страница \(i + 1)", systemImage: visible ? "book.fill" : "book")
+                    if type < .xxLarge { Spacer(minLength: 0) }
+                    Text(status).bold()
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .foregroundStyle(i == session.position ? Color.practiceAccent : .practiceHint)
+                .contentShape(.accessibility, Rectangle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityLabel("Страница \(i + 1)")
+                .accessibilityValue(Text(status))
+                .accessibilityIdentifier("album.page.\(i)")
             }
         }.font(.subheadline).practiceCard()
     }
@@ -206,12 +226,13 @@ struct PracticeExercise: View {
                         Text(named ? label(step.clips[i]) : String(i + 1))
                     }
                 }
-                .buttonStyle(PracticeButtonStyle(primary: session.tab == i))
+                .modifier(ClipChoiceStyle(numberedGrid: step.kind == .reverse, selected: session.tab == i))
                 .accessibilityLabel(named ? label(step.clips[i]) : "Ролик \(i + 1)")
                 .accessibilityValue(checked ? "Просмотрен" : "Не просмотрен")
                 .accessibilityAddTraits(session.tab == i ? .isSelected : [])
                 .accessibilityRemoveTraits(session.tab == i ? [] : .isSelected)
                 .accessibilityIdentifier("clip.\(i)")
+                .accessibilityFocused($clipFocus, equals: i)
             }
         }
     }
@@ -271,16 +292,17 @@ struct PracticeExercise: View {
     @ViewBuilder var advance: some View {
         if feedback {
             if selfCheck {
-                Button("Вспомнилось") { send(.remembered) }
-                    .buttonStyle(PracticeButtonStyle(primary: true))
-                    .disabled(!session.complete).accessibilityHidden(!session.complete)
+                if session.complete {
+                    Button("Вспомнилось") { send(.remembered) }
+                        .buttonStyle(PracticeButtonStyle(primary: true))
+                }
             } else {
                 next
             }
         } else {
             switch step.kind {
             case .order where info.observation:
-                next.disabled(!session.complete).accessibilityHidden(!session.complete)
+                if session.complete { next }
             case .order:
                 Button("Проверить порядок") { send(.verify) }
                     .buttonStyle(PracticeButtonStyle(primary: true))
@@ -289,14 +311,17 @@ struct PracticeExercise: View {
                 let enabled = session.complete || step.kind == .produce
                 let title = step.kind == .contrast ? "Показать отличие" :
                     (step.kind == .produce ? "Свериться с Майей" : "Показать значение")
-                Button(title) { send(.reveal) }
-                    .buttonStyle(PracticeButtonStyle(primary: true))
-                    .disabled(!enabled).accessibilityHidden(!enabled).accessibilityIdentifier("practice.reveal")
+                if enabled {
+                    Button(title) { send(.reveal) }
+                        .buttonStyle(PracticeButtonStyle(primary: true))
+                        .accessibilityIdentifier("practice.reveal")
+                }
             case .reverse:
-                Button("Выбрать ролик \(session.tab + 1)") { send(.verify) }
-                    .buttonStyle(PracticeButtonStyle(primary: true))
-                    .disabled(!session.complete).accessibilityHidden(!session.complete)
-                    .accessibilityIdentifier("practice.chooseClip")
+                if session.complete {
+                    Button("Выбрать ролик \(session.tab + 1)") { send(.verify) }
+                        .buttonStyle(PracticeButtonStyle(primary: true))
+                        .accessibilityIdentifier("practice.chooseClip")
+                }
             case .pairs:
                 Button("Сверить пары") { send(.verify) }
                     .buttonStyle(PracticeButtonStyle(primary: true))
@@ -333,5 +358,41 @@ struct PracticeExercise: View {
                     .padding(.vertical, 2)
             }
         }.practiceCard()
+    }
+}
+
+/// Keep the four anonymous choices in a stable row. The checkmark and number
+/// share one touch surface, even when the selected clip becomes watched.
+private struct ClipChoiceStyle: ViewModifier {
+    let numberedGrid: Bool
+    let selected: Bool
+
+    func body(content: Content) -> some View {
+        if numberedGrid {
+            content
+                .buttonStyle(NumberedClipStyle(selected: selected))
+                .contentShape(.accessibility, Rectangle())
+                .accessibilityActivationPoint(.center)
+        } else {
+            content.buttonStyle(PracticeButtonStyle(primary: selected))
+        }
+    }
+
+    private struct NumberedClipStyle: ButtonStyle {
+        let selected: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
+            configuration.label
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .foregroundStyle(selected ? Color.white : .practiceAccent)
+                .background(selected ? Color.practiceAccent : .white, in: shape)
+                .overlay { shape.strokeBorder(Color.practiceAccent, lineWidth: selected ? 3 : 1) }
+                .contentShape(Rectangle())
+                .opacity(configuration.isPressed ? 0.8 : 1)
+        }
     }
 }

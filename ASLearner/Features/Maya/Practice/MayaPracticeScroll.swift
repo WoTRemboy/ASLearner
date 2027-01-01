@@ -4,6 +4,7 @@ import SwiftUI
 /// Landscape and accessibility sizes scroll it with the rest of the exercise.
 struct PracticeScroll<Content: View, Advance: View>: View {
     var allowPin = true
+    var pinOnlyWhenSplit = false
     var allowsSplit = false
     var scrollTo: PracticeKind?
     @ViewBuilder let content: () -> Content
@@ -13,7 +14,7 @@ struct PracticeScroll<Content: View, Advance: View>: View {
     var body: some View {
         GeometryReader { bounds in
             let layout = MayaPageLayout(available: bounds.size, type: size, allowsSplit: allowsSplit)
-            let pin = allowPin && bounds.size.height >= 560 && size < .xxLarge
+            let pin = allowPin && (!pinOnlyWhenSplit || layout.split) && bounds.size.height >= 560 && size < .xxLarge
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: bounds.size.height < 620 ? 10 : 14) {
@@ -101,17 +102,16 @@ struct PracticeStepHeader: View {
                                         AnyLayout(HStackLayout(spacing: 6))
         VStack(spacing: 8) {
             layout {
-                HStack(spacing: 4) {
-                    Text("Шаг")
-                    Text("\(number) из \(total)").monospacedDigit()
-                }
-                .font(.subheadline.bold())
+                Text("Шаг \(number) из \(total)")
+                    .monospacedDigit()
+                    .font(.subheadline.bold())
+                    .fixedSize(horizontal: false, vertical: true)
                 if size < .xxLarge { Spacer() }
                 PracticeNotice()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             LiquidGlassProgressView(value: Double(number) / Double(max(1, total)),
-                                    height: 10, tint: LiquidGlassTheme.success)
+                                    height: 10)
                 .transaction { if reduceMotion { $0.disablesAnimations = true } }
                 .accessibilityHidden(true)
         }

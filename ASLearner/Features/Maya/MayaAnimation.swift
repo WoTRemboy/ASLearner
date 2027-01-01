@@ -132,6 +132,7 @@ struct MayaPlayer: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var type
     @State private var local = MayaPlayerState()
     var retained: MayaPlayerState?
     private var player: MayaPlayerState { retained ?? local }
@@ -204,18 +205,7 @@ struct MayaPlayer: View {
                             .background(Color(red: 0, green: 0.40, blue: 0.37), in: Capsule())
                     }
                     .accessibilityLabel(playing ? "Пауза" : "Воспроизвести")
-                    Button {
-                        player.slow.toggle()
-                    } label: {
-                        Text(player.slow ? "0,5×" : "1×")
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                            .frame(width: 48, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Скорость")
-                    .accessibilityValue(player.slow ? "Замедленная" : "Обычная")
+                    if !type.isAccessibilitySize { speedButton }
                     if let pin {
                         let label = replacing ? "Заменить кадр" : "Зафиксировать кадр"
                         Button {
@@ -233,8 +223,14 @@ struct MayaPlayer: View {
                 }
                 .font(.headline)
                 .buttonStyle(.plain)
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .imageScale(.medium)
                 .disabled(player.playback == nil || player.step != nil)
+                if type.isAccessibilitySize {
+                    speedButton
+                        .font(.headline)
+                        .buttonStyle(.plain)
+                        .disabled(player.playback == nil || player.step != nil)
+                }
                 if replacing, let playback = player.playback {
                     HStack {
                         stepButton(-1, "Предыдущий кадр", "chevron.left")
@@ -300,6 +296,18 @@ struct MayaPlayer: View {
             }
         }
         .onChange(of: reduceMotion) { if reduceMotion { player.playback?.playing = false } }
+    }
+
+    private var speedButton: some View {
+        Button { player.slow.toggle() } label: {
+            Text(player.slow ? "0,5×" : "1×")
+                .monospacedDigit()
+                .fixedSize()
+                .frame(minWidth: 48, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Скорость")
+        .accessibilityValue(player.slow ? "Замедленная" : "Обычная")
     }
 
     private func stepButton(_ offset: Int, _ label: String, _ icon: String) -> some View {

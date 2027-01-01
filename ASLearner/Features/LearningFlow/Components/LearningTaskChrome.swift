@@ -6,7 +6,7 @@ import LearningProgress
 
 struct LearningTaskProgressBar: View {
     let progress: Double
-    var tint: Color = LiquidGlassTheme.success
+    var tint: Color = LiquidGlassTheme.progressInk
 
     var body: some View {
         LiquidGlassProgressView(value: progress, height: 18, tint: tint)
@@ -20,8 +20,6 @@ struct LearningTaskProgressBar: View {
 }
 
 struct LearningTaskBottomControls: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     let referencePageID: String?
     let timeString: String
     let elapsedSeconds: Int
@@ -64,50 +62,66 @@ struct LearningTaskBottomControls: View {
     }
 
     private func buttons(close: @escaping () -> Void, moveForward: @escaping () -> Void) -> some View {
-        let compact = dynamicTypeSize.isAccessibilitySize
-        return GlassEffectContainer {
-            HStack(spacing: 12) {
-                Button(action: close) {
-                    Image(systemName: "xmark")
-                        .font(compact ? .system(size: 28) : .title2)
-                        .fontWeight(.medium)
-                        .foregroundStyle(Color.red)
-                        .padding(.all, compact ? 8 : nil)
+        GlassEffectContainer {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    closeButton(close)
+                    timer.fixedSize(horizontal: true, vertical: false)
+                        .frame(maxWidth: .infinity)
+                    forwardButton(moveForward)
                 }
-                .buttonStyle(.glass)
-                .accessibilityLabel(Texts.LearningFlowPage.close)
-
-                Text(timeString)
-                    .accessibilityLabel("Время занятия")
-                    .accessibilityValue(Text(verbatim: spokenDuration))
-                    .accessibilityAddTraits(.updatesFrequently)
-                    .font(.system(compact ? .body : .largeTitle, design: .rounded, weight: .semibold))
-                    .fontWeight(.semibold)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.55)
-                    .allowsTightening(true)
-                    .contentTransition(.numericText(countsDown: false))
-                    .animation(.default, value: elapsedSeconds)
-                    .padding(.horizontal, compact ? 0 : nil)
-                    .frame(maxWidth: .infinity)
-                    .padding(.all, compact ? 8 : nil)
-                    .glassEffect(.regular.interactive())
-
-                Button(action: moveForward) {
-                    Image(systemName: "arrow.forward")
-                        .font(compact ? .system(size: 28) : .title2)
-                        .fontWeight(.medium)
-                        .foregroundStyle(canMoveForward ? LiquidGlassTheme.success : LiquidGlassTheme.mutedForeground.opacity(0.7))
-                        .padding(.all, compact ? 8 : nil)
+                VStack(spacing: 8) {
+                    timer
+                    HStack {
+                        closeButton(close)
+                        Spacer()
+                        forwardButton(moveForward)
+                    }
                 }
-                .buttonStyle(.glass)
-                .accessibilityLabel(Texts.LearningFlowPage.continueButton)
-                .disabled(!canMoveForward)
             }
             .frame(maxWidth: 560)
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
         }
+    }
+
+    private var timer: some View {
+        Text(timeString)
+            .accessibilityLabel("Время занятия")
+            .accessibilityValue(Text(verbatim: spokenDuration))
+            .accessibilityAddTraits(.updatesFrequently)
+            .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .contentTransition(.numericText(countsDown: false))
+            .animation(.default, value: elapsedSeconds)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glassEffect(.regular)
+    }
+
+    private func closeButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(Color(red: 0.73, green: 0.12, blue: 0.17))
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.glass)
+        .accessibilityLabel(Texts.LearningFlowPage.close)
+    }
+
+    private func forwardButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "arrow.forward")
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(canMoveForward ? LiquidGlassTheme.progressInk : LiquidGlassTheme.mutedForeground)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.glass)
+        .accessibilityLabel(Texts.LearningFlowPage.continueButton)
+        .disabled(!canMoveForward)
     }
 }
 
@@ -287,7 +301,7 @@ struct LearningTaskResultPage: View {
     let value: String
     let timeString: String
     let systemImage: String
-    var tint: Color = LiquidGlassTheme.success
+    var tint: Color = LiquidGlassTheme.progressInk
     var focusOnReveal = true
     @Environment(\.dynamicTypeSize) private var type
 

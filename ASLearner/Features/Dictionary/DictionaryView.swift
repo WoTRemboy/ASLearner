@@ -90,6 +90,7 @@ struct DictionaryView: View {
                             } header: {
                                 Label(section.id, systemImage: section.icon)
                                     .font(.title3.bold())
+                                    .foregroundStyle(LiquidGlassTheme.markerInk)
                                     .padding(.top, 10)
                                     .accessibilityAddTraits(.isHeader)
                             }
@@ -124,7 +125,7 @@ struct DictionaryView: View {
                             }
                         } header: {
                             Text(section.id)
-                                .foregroundStyle(LiquidGlassTheme.mutedForeground)
+                                .foregroundStyle(LiquidGlassTheme.markerInk)
                                 .accessibilityAddTraits(.isHeader)
                         }
                     }
@@ -144,6 +145,7 @@ struct DictionaryView: View {
                 MayaThumbnail(clip: sign.clip)
                 Text(sign.russianName)
                     .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Image(systemName: "chevron.right")
                     .foregroundStyle(.secondary)

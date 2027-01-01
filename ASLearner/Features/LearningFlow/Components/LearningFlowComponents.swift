@@ -83,7 +83,7 @@ struct ModuleProgressDock: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(LiquidGlassTheme.foreground)
 
-                ModuleProgressBar(value: progress)
+                LiquidGlassProgressView(value: progress, height: 10)
 
                 if skippedCount > 0 {
                     Label(Texts.LearningFlowPage.skippedCount(skippedCount), systemImage: "arrow.clockwise")
@@ -103,38 +103,6 @@ struct ModuleProgressDock: View {
         let percent = "\(Int(progress * 100))%"
         guard skippedCount > 0 else { return percent }
         return percent + ", " + Texts.LearningFlowPage.skippedCount(skippedCount)
-    }
-}
-
-private struct ModuleProgressBar: View {
-    let value: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(LiquidGlassTheme.accent.opacity(0.22))
-                    .overlay {
-                        Capsule()
-                            .stroke(LiquidGlassTheme.accent.opacity(0.34), lineWidth: 1)
-                    }
-
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                LiquidGlassTheme.success,
-                                LiquidGlassTheme.success.opacity(0.62)
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: max(0, min(1, value)) * proxy.size.width)
-            }
-        }
-        .frame(height: 10)
-        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: value)
     }
 }
 
@@ -176,7 +144,7 @@ struct LearningNodeCircle: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                marker.opacity(node.status == .locked ? 0.72 : 1).accessibilityHidden(true)
+                marker.accessibilityHidden(true)
                 Text("\(node.order) · \(node.title)")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(LiquidGlassTheme.foreground)
@@ -308,7 +276,7 @@ struct LearningNodeCircle: View {
     }
 
     private var iconColor: Color {
-        node.status == .locked ? Color.SupportColors.blue : .white
+        LiquidGlassTheme.markerInk
     }
 
     private var shadowColor: Color {

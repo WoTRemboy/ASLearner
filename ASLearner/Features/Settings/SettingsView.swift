@@ -67,7 +67,7 @@ struct SettingsView: View {
                                                  value: Texts.SettingsPage.landmarkHint,
                                                  systemImage: "hand.raised.fingers.spread"))
                     }
-                    .tint(LiquidGlassTheme.accent)
+                    .tint(LiquidGlassTheme.controlInk)
                     .accessibilityLabel(Texts.SettingsPage.landmarkTitle)
                     .accessibilityHint(Texts.SettingsPage.landmarkHint)
                 }
@@ -84,20 +84,24 @@ private struct SettingsRow: View {
         let systemImage: String
     }
 
+    @Environment(\.dynamicTypeSize) private var type
     let model: Model
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: model.systemImage)
-                .accessibilityHidden(true)
-                .font(Font.title2(.semibold))
-                .foregroundStyle(LiquidGlassTheme.accent)
-                .frame(width: 38, height: 38)
-                .background(LiquidGlassTheme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            if !type.isAccessibilitySize {
+                Image(systemName: model.systemImage)
+                    .accessibilityHidden(true)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(LiquidGlassTheme.controlInk)
+                    .frame(minWidth: 38, minHeight: 38)
+                    .background(LiquidGlassTheme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(model.title)
                     .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(LiquidGlassTheme.foreground)
                 Text(model.value)
                     .fixedSize(horizontal: false, vertical: true)

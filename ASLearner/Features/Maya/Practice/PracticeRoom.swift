@@ -57,6 +57,7 @@ struct PracticeRoom: View {
     @State private var session: MayaPracticeSession
     @Environment(PracticeMemory.self) private var memory
     @Environment(\.scenePhase) private var phase
+    @State private var selectedClipToken: UUID?
     @State private var pending: RecallBatch?
     @State private var receipt: HabitReceipt?
     private enum Panel: Int, Identifiable {
@@ -150,6 +151,8 @@ struct PracticeRoom: View {
                 review = memory.reviewCandidate(in: session.plan.lesson)
             } else { review = nil }
             session.send(action, from: source, generation: memory.enabled ? memory.generation : nil, review: review)
+            // Changing clips rebuilds the player. Keep focus on the new selection.
+            if case .tab = action, source != session.token { selectedClipToken = session.token }
             if session.route != .summary { receipt = nil }
             if let batch = session.takeSubmission() {
                 save(batch)
@@ -169,7 +172,11 @@ struct PracticeRoom: View {
                 send(.close)
             }
         }
-        PracticeScroll(allowPin: !hasInlineChoices, allowsSplit: allowsSplit,
+        // On a single-column review the replay controls and the next action
+        // must scroll together, including when VoiceOver scrolls to a control.
+        PracticeScroll(allowPin: !hasInlineChoices,
+                       pinOnlyWhenSplit: session.route == .feedback && session.movie != nil,
+                       allowsSplit: allowsSplit,
                        scrollTo: session.route == .menu ? lastActivity : nil) {
             heading
             content(send, close: close)
@@ -186,7 +193,7 @@ struct PracticeRoom: View {
             guard !Task.isCancelled else { return }
             if session.confirming { focus = .resume }
             else if session.route == .menu, let lastActivity { menuFocus = lastActivity }
-            else if session.route != .task || session.failed { focus = .heading }
+            else if selectedClipToken != source && (session.route != .task || session.failed) { focus = .heading }
         }
     }
 
@@ -253,6 +260,7 @@ struct PracticeRoom: View {
                         .font(.title2.bold())
                         .foregroundStyle(session.outcome == true ? Color.mayaTeal : .practiceAccent)
                         .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("practice.outcome")
                         .accessibilityValue(session.route == .feedback && session.outcome == false ? "Ответ не совпал" : "")
                         .accessibilityFocused($focus, equals: .heading)
                 }
@@ -338,7 +346,7 @@ struct PracticeRoom: View {
                 Text("Разбор откроется в конце серии.").foregroundStyle(Color.practiceHint)
             case .task, .feedback:
                 if let step = session.step {
-                    PracticeExercise(session: session, step: step, send: send)
+                    PracticeExercise(session: session, step: step, send: send, focusClip: selectedClipToken == session.token)
                 }
             }
         }

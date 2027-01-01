@@ -78,7 +78,7 @@ struct LearningFlowView: View {
 
     @ViewBuilder private var practiceMenu: some View {
         if let host = appViewModel.mayaHost {
-            MayaRoadmapMenu(host: host, flow: viewModel) { target in
+            MayaRoadmapMenu(host: host, flow: viewModel, type: type) { target in
                 guard phase == .active, let presenter, presenter.visit == nil,
                       let item = appViewModel.roadmapVisit(target) else { return }
                 returningFromMaya = true
@@ -309,11 +309,11 @@ private struct CurrentLessonButton: View {
     var body: some View {
         Button(action: action) {
             Label(Texts.LearningFlowPage.currentLesson, systemImage: "arrow.up.circle.fill")
-                .font(Font.caption(.bold))
+                .font(.caption.bold())
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .foregroundStyle(.white)
-                .background(LiquidGlassTheme.accent, in: Capsule())
+                .background(LiquidGlassTheme.controlInk, in: Capsule())
                 .overlay {
                     Capsule()
                         .stroke(Color.white.opacity(0.42), lineWidth: 1)
