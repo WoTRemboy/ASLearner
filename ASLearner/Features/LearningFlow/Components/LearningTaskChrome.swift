@@ -279,6 +279,7 @@ struct LearningTaskResultPage: View {
     let timeString: String
     let systemImage: String
     var tint: Color = LiquidGlassTheme.success
+    var focusOnReveal = true
     @Environment(\.dynamicTypeSize) private var type
 
     @Namespace private var namespace
@@ -298,7 +299,9 @@ struct LearningTaskResultPage: View {
                 .contentTransition(.numericText(value: Double(percent)))
                 .accessibilityHidden(!isShowingContent)
                 .accessibilityFocused($resultFocused)
-                .onChange(of: isShowingContent, initial: true) { _, shown in resultFocused = shown }
+                .onChange(of: isShowingContent, initial: true) { _, shown in
+                    if shown && focusOnReveal { resultFocused = true }
+                }
                 .accessibilityAddTraits(.isHeader)
 
             if isShowingContent {

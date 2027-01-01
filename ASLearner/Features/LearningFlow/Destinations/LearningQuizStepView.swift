@@ -200,7 +200,17 @@ struct LearningQuizStepView: View {
                             if outcome?.skipped == true {
                                 SkippedPracticeResult(saved: didApplyCompletion)
                             }
-                            LearningQuizResultPage(viewModel: viewModel)
+                            // A saved skip owns focus even when the score finishes animating later.
+                            LearningTaskResultPage(
+                                percent: viewModel.resultPercentCounter,
+                                isShowingContent: viewModel.isShowingResultContent,
+                                title: "Счёт",
+                                value: "\(viewModel.quizScore)",
+                                timeString: viewModel.timeString,
+                                systemImage: "bolt.fill",
+                                tint: LiquidGlassTheme.warning,
+                                focusOnReveal: outcome?.skipped != true
+                            )
                         }
                     }
                 }
@@ -401,21 +411,5 @@ private struct LearningQuizOptionView: View {
             .glassEffectID("learning-quiz-explanation", in: namespace)
             .padding(.horizontal)
             .transition(.blurReplace)
-    }
-}
-
-private struct LearningQuizResultPage: View {
-    @ObservedObject var viewModel: LearningQuizSessionViewModel
-
-    var body: some View {
-        LearningTaskResultPage(
-            percent: viewModel.resultPercentCounter,
-            isShowingContent: viewModel.isShowingResultContent,
-            title: "Счёт",
-            value: "\(viewModel.quizScore)",
-            timeString: viewModel.timeString,
-            systemImage: "bolt.fill",
-            tint: LiquidGlassTheme.warning
-        )
     }
 }
