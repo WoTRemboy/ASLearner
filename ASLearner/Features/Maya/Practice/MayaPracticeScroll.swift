@@ -101,17 +101,16 @@ struct PracticeStepHeader: View {
                                         AnyLayout(HStackLayout(spacing: 6))
         VStack(spacing: 8) {
             layout {
-                HStack(spacing: 4) {
-                    Text("Шаг")
-                    Text("\(number) из \(total)").monospacedDigit()
-                }
-                .font(.subheadline.bold())
+                Text("Шаг \(number) из \(total)")
+                    .monospacedDigit()
+                    .font(.subheadline.bold())
+                    .fixedSize(horizontal: false, vertical: true)
                 if size < .xxLarge { Spacer() }
                 PracticeNotice()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             LiquidGlassProgressView(value: Double(number) / Double(max(1, total)),
-                                    height: 10, tint: LiquidGlassTheme.success)
+                                    height: 10)
                 .transaction { if reduceMotion { $0.disablesAnimations = true } }
                 .accessibilityHidden(true)
         }

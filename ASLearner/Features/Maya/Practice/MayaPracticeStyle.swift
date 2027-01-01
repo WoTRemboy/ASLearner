@@ -3,7 +3,7 @@ import SwiftUI
 extension Color {
     static let practiceHint = Color(red: 0.25, green: 0.26, blue: 0.34)
     static let practiceAccent = Color.LabelColors.blue
-    static let mayaTeal = Color(red: 0, green: 0.39, blue: 0.36)
+    static let mayaTeal = LiquidGlassTheme.progressInk
     static let mayaAmber = Color(red: 0.58, green: 0.27, blue: 0.04)
 }
 

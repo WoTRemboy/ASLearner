@@ -27,6 +27,45 @@ final class AccessibilityTests: XCTestCase {
     }
 
     @MainActor
+    func testGlassForegroundsStayDistinctOnRepresentativeLightSurfaces() {
+        // Values sampled from the light simulator captures. This guards the tokens,
+        // while the UI checks cover actual compositing over a changing background.
+        func luminance(_ color: Color) -> Double {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            XCTAssertTrue(UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a))
+            XCTAssertEqual(a, 1, accuracy: 0.001)
+            func linear(_ c: Double) -> Double {
+                c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+        }
+        func ratio(_ ink: Color, _ red: Int, _ green: Int, _ blue: Int) -> Double {
+            let surface = Color(red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255)
+            return (luminance(surface) + 0.05) / (luminance(ink) + 0.05)
+        }
+        XCTAssertGreaterThanOrEqual(ratio(LiquidGlassTheme.progressInk, 227, 225, 244), 3)
+        XCTAssertGreaterThanOrEqual(ratio(LiquidGlassTheme.progressInk, 248, 249, 255), 3)
+        XCTAssertGreaterThanOrEqual(ratio(LiquidGlassTheme.markerInk, 182, 164, 210), 3)
+        XCTAssertGreaterThanOrEqual(ratio(LiquidGlassTheme.markerInk, 227, 214, 229), 3)
+        XCTAssertGreaterThanOrEqual(ratio(LiquidGlassTheme.controlInk, 242, 242, 247), 4.5)
+    }
+
+    @MainActor
+    func testTimerAndPracticeHeaderGrowInCompactWindows() {
+        let controls = LearningTaskBottomControls(referencePageID: nil, timeString: "12:34",
+            elapsedSeconds: 754, canMoveForward: true, close: {}, moveForward: {})
+        let header = PracticeStepHeader(number: 10, total: 12)
+        for width: CGFloat in [320, 402, 466, 728] {
+            let regular = fit(controls, width: width, type: .large, scheme: .light)
+            let largest = fit(controls, width: width, type: .accessibility5, scheme: .light)
+            XCTAssertGreaterThan(largest.height, regular.height)
+            let standard = fit(header, width: width - 40, type: .large, scheme: .light)
+            let expanded = fit(header, width: width - 40, type: .accessibility5, scheme: .light)
+            XCTAssertGreaterThan(expanded.height, standard.height)
+        }
+    }
+
+    @MainActor
     func testLongStudyCueReflowsInBothAppearances() throws {
         let sign = try XCTUnwrap(GestureRepository.gestures.max {
             $0.executionDescription.count < $1.executionDescription.count

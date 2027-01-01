@@ -10,10 +10,11 @@ extension EnvironmentValues {
 struct MayaRoadmapMenu: View {
     let host: MayaPracticeHost
     @ObservedObject var flow: LearningFlowViewModel
+    // A toolbar can supply a smaller effective size than the course itself.
+    let type: DynamicTypeSize
     let open: (MayaHostVisit.Destination) -> Void
     @Environment(\.colorScheme) private var colorScheme
 
-    @Environment(\.dynamicTypeSize) private var type
     private var ink: Color { colorScheme == .dark ? .white : .practiceAccent }
 
     var body: some View {
