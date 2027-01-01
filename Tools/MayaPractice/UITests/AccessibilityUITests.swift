@@ -679,18 +679,27 @@ final class AccessibilityUITests: XCTestCase {
             // controls must be fully reachable without advancing to the summary.
             let play = item("Воспроизвести")
             let next = item("practice.next")
+            let speed = item("Скорость")
             visiblePlayer(play, above: next)
+            XCTAssertFalse(next.frame.intersects(speed.frame))
             try speech(voice, play, phase: "replay")
             try observe(name + "-replay")
+            visiblePlayer(speed, above: next)
+            XCTAssertFalse(next.frame.intersects(play.frame))
             press("Скорость")
-            XCTAssertEqual(item("Скорость").value as? String, "0,5×, замедленная")
+            XCTAssertTrue(outcome.exists)
+            XCTAssertEqual(speed.value as? String, "0,5×, замедленная")
             visiblePlayer(play, above: next)
             press("Воспроизвести")
             // Short signs can finish before waitForExistence makes its first poll.
             let pause = item("Пауза")
             XCTAssertTrue(pause.exists || pause.waitForExistence(timeout: 3))
             XCTAssertTrue(play.waitForExistence(timeout: 10))
+            XCTAssertTrue(outcome.exists)
             XCTAssertTrue(next.exists)
+            press("practice.next")
+            XCTAssertTrue(item("К выбору заданий").waitForExistence(timeout: 7))
+            return
         }
         if format == .album {
             let revealed = try XCTUnwrap(element("album.page.0").value as? String)

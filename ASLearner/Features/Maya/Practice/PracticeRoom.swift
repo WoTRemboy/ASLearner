@@ -172,7 +172,11 @@ struct PracticeRoom: View {
                 send(.close)
             }
         }
-        PracticeScroll(allowPin: !hasInlineChoices, allowsSplit: allowsSplit,
+        // On a single-column review the replay controls and the next action
+        // must scroll together, including when VoiceOver scrolls to a control.
+        PracticeScroll(allowPin: !hasInlineChoices,
+                       pinOnlyWhenSplit: session.route == .feedback && session.movie != nil,
+                       allowsSplit: allowsSplit,
                        scrollTo: session.route == .menu ? lastActivity : nil) {
             heading
             content(send, close: close)

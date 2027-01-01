@@ -4,6 +4,7 @@ import SwiftUI
 /// Landscape and accessibility sizes scroll it with the rest of the exercise.
 struct PracticeScroll<Content: View, Advance: View>: View {
     var allowPin = true
+    var pinOnlyWhenSplit = false
     var allowsSplit = false
     var scrollTo: PracticeKind?
     @ViewBuilder let content: () -> Content
@@ -13,7 +14,7 @@ struct PracticeScroll<Content: View, Advance: View>: View {
     var body: some View {
         GeometryReader { bounds in
             let layout = MayaPageLayout(available: bounds.size, type: size, allowsSplit: allowsSplit)
-            let pin = allowPin && bounds.size.height >= 560 && size < .xxLarge
+            let pin = allowPin && (!pinOnlyWhenSplit || layout.split) && bounds.size.height >= 560 && size < .xxLarge
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: bounds.size.height < 620 ? 10 : 14) {
