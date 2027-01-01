@@ -118,6 +118,7 @@ struct PracticeExercise: View {
 
     private func prompt(_ text: String, font: Font = .headline) -> some View {
         Text(text).font(font)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($promptFocus)
             .task {

@@ -72,7 +72,7 @@ struct LearningTaskBottomControls: View {
                     .accessibilityLabel("Время занятия")
                     .accessibilityValue(Text(Duration.seconds(elapsedSeconds), format: .units(allowed: [.minutes, .seconds], width: .wide).locale(Locale(identifier: "ru_RU"))))
                     .accessibilityAddTraits(.updatesFrequently)
-                    .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                    .font(.system(compact ? .body : .largeTitle, design: .rounded, weight: .semibold))
                     .fontWeight(.semibold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)

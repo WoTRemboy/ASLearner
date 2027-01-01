@@ -10,19 +10,17 @@ struct OnboardingActionButtonsView: View {
     var body: some View {
         let layout = stacked ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         // A morphing glass group can leave the primary action covering the new deferral button.
-        Group {
-            layout {
-                if viewModel.showSkipButton {
-                    skipPermissionButton
-                }
-
-                actionButton
+        layout {
+            if viewModel.showSkipButton {
+                skipPermissionButton
             }
-            .transaction { $0.animation = nil }
-            .disabled(viewModel.isRequesting)
-            .padding(.horizontal)
-            .padding(.vertical, stacked ? 8 : 18)
+
+            actionButton
         }
+        .transaction { $0.animation = nil }
+        .disabled(viewModel.isRequesting)
+        .padding(.horizontal)
+        .padding(.vertical, stacked ? 8 : 18)
     }
 
     private var actionButton: some View {

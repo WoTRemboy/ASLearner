@@ -44,7 +44,12 @@ struct PracticeHeading: View {
     @Environment(\.dynamicTypeSize) private var size
     @AccessibilityFocusState private var heading: Bool
 
-    init(_ title: String) { self.title = title }
+    private let focusOnAppear: Bool
+
+    init(_ title: String, focusOnAppear: Bool = true) {
+        self.title = title
+        self.focusOnAppear = focusOnAppear
+    }
 
     static func inContent(_ title: String, _ size: DynamicTypeSize) -> Bool {
         size >= .xxLarge || title.count > 23
@@ -56,7 +61,7 @@ struct PracticeHeading: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($heading)
-                .task { heading = true }
+                .task { if focusOnAppear { heading = true } }
         }
     }
 }

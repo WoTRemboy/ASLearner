@@ -101,7 +101,7 @@ struct DictionaryView: View {
             } else {
                 List(selection: $selection) {
                     ForEach(sections) { section in
-                        Section(section.id) {
+                        Section {
                             ForEach(section.signs) { sign in
                                 NavigationLink(value: sign.type) {
                                     HStack(spacing: 12) {
@@ -122,6 +122,10 @@ struct DictionaryView: View {
                                 .accessibilityRemoveTraits(sign.type == selection ? [] : .isSelected)
                                 .modifier(MayaDictionaryExposure(sign: sign))
                             }
+                        } header: {
+                            Text(section.id)
+                                .foregroundStyle(LiquidGlassTheme.mutedForeground)
+                                .accessibilityAddTraits(.isHeader)
                         }
                     }
                 }

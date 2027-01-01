@@ -245,7 +245,8 @@ struct PracticeRoom: View {
             case .task, .feedback, .receipt:
                 PracticeStepHeader(number: session.position + 1, total: session.steps.count)
                 if session.route == .task {
-                    PracticeHeading(title)
+                    // The prompt owns initial focus, including when the heading moves into the scroll view.
+                    PracticeHeading(title, focusOnAppear: false)
                 } else {
                     Label(title, systemImage: session.route == .receipt ? "checkmark.circle" :
                             session.outcome == true ? "checkmark.circle.fill" : "lightbulb.fill")
