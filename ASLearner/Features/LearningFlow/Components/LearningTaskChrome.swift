@@ -10,10 +10,12 @@ struct LearningTaskProgressBar: View {
 
     var body: some View {
         LiquidGlassProgressView(value: progress, height: 18, tint: tint)
-            .frame(maxWidth: StudyLayout.contentWidth)
+            .frame(maxWidth: StudyLayout.contentWidth, minHeight: 44)
+            .contentShape(Rectangle())
             .accessibilityRepresentation {
                 ProgressView("Прогресс задания", value: progress)
             }
+            .padding(.horizontal, 20)
     }
 }
 

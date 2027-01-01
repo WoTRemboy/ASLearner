@@ -37,8 +37,6 @@ struct LearningQuizStepView: View {
         .safeAreaInset(edge: .top) {
             if !viewModel.questions.isEmpty {
                 LearningTaskProgressBar(progress: viewModel.progress)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
             }
         }
         .safeAreaInset(edge: .bottom) {

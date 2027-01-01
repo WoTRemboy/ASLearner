@@ -29,8 +29,6 @@ struct LearningTheoryView: View {
             LiquidGlassBackground()
             VStack(spacing: 0) {
                 LearningTaskProgressBar(progress: session.progress)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
                 animatedPageContent
                     .frame(maxHeight: .infinity)
                     .clipped()
