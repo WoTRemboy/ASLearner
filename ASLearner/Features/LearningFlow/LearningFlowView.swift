@@ -9,9 +9,10 @@ struct LearningFlowView: View {
     @Namespace private var namespace
     @State private var shouldShowCurrentLessonButton = false
 
-    @State private var mayaVisit: MayaHostVisit?
+    @Environment(MayaTabPresenter.self) private var presenter: MayaTabPresenter?
     @State private var returningFromMaya = false
     @AccessibilityFocusState private var mayaFocused: Bool
+    @AccessibilityFocusState private var courseFocus: CourseFocus?
     @Environment(\.scenePhase) private var phase
 
     private let sectionsTransitionID = "learning-sections"
@@ -38,7 +39,7 @@ struct LearningFlowView: View {
             }
             // On iPad the presenting stack can remain in the accessibility
             // hierarchy underneath the practice sheet, including lesson names.
-            .accessibilityHidden(mayaVisit != nil || viewModel.activeNode != nil || viewModel.isShowingSections)
+            .accessibilityHidden(presenter?.visit != nil || viewModel.activeNode != nil || viewModel.isShowingSections)
             .navigationTitle(Texts.LearningFlowPage.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -46,23 +47,20 @@ struct LearningFlowView: View {
                    viewModel.module?.id == IntroductoryCourse.module.id {
                     ToolbarItem(placement: .topBarTrailing) {
                         MayaRoadmapMenu(host: host, flow: viewModel) { target in
-                            guard phase == .active, mayaVisit == nil,
+                            guard phase == .active, let presenter, presenter.visit == nil,
                                   let item = appViewModel.roadmapVisit(target) else { return }
                             returningFromMaya = true
-                            mayaVisit = item
+                            presenter.show(item) {
+                                mayaFocused = true
+                                returningFromMaya = false
+                            }
                         }
                         .accessibilityFocused($mayaFocused)
                     }
                 }
             }
-            .fullScreenCover(item: $mayaVisit, onDismiss: {
-                mayaFocused = true
-                returningFromMaya = false
-            }) { item in
-                MayaPracticeCover(visit: item)
-            }
             .onAppear {
-                guard !returningFromMaya else { return }
+                guard !returningFromMaya, viewModel.detailNode == nil else { return }
                 scrollToCurrentNode(using: proxy, animated: false, delay: 180_000_000)
             }
             .onChange(of: viewModel.module?.id) {
@@ -118,15 +116,36 @@ struct LearningFlowView: View {
                 if mode == .inline {
                     moduleHeader
                     progress
-                    detail().id("course.selection")
+                    if let selected = viewModel.detailNode {
+                        detail().id("course.selection")
+                        Button {
+                            proxy.scrollTo(selected.id, anchor: .center)
+                            courseFocus = .marker(selected.id)
+                        } label: {
+                            Label("К выбранному шагу", systemImage: "arrow.down.circle")
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("course.backToStep")
+                        .padding(.horizontal, 20)
+                    }
                 }
                 LearningRoadmap(model: viewModel) {
                     LearningPathLine()
                 } marker: { node, current, selected, select in
-                    LearningNodeCircle(
-                        node: node, isCurrent: current, isSelected: selected,
-                        namespace: namespace, action: select
-                    )
+                    LearningNodeCircle(node: node, isCurrent: current, isSelected: selected, namespace: namespace) {
+                        select()
+                        Task { @MainActor in
+                            await Task.yield()
+                            guard viewModel.detailNode?.id == node.id else { return }
+                            if mode == .inline {
+                                revealSelection(using: proxy)
+                            } else if mode == .stacked {
+                                proxy.scrollTo(node.id, anchor: .center)
+                            }
+                            courseFocus = .detail(node.id)
+                        }
+                    }
+                    .accessibilityFocused($courseFocus, equals: .marker(node.id))
                 }
                 .id(viewModel.module?.id)
                 .padding(.horizontal, 10)
@@ -146,18 +165,6 @@ struct LearningFlowView: View {
         .safeAreaInset(edge: .bottom) {
             if mode == .inline && !type.isAccessibilitySize {
                 jumpButton(proxy: proxy)
-            }
-        }
-        .onChange(of: viewModel.detailNode?.id) { _, id in
-            guard let id else { return }
-            if mode == .inline {
-                revealSelection(using: proxy)
-            } else if mode == .stacked {
-                Task { @MainActor in
-                    await Task.yield()
-                    guard viewModel.detailNode?.id == id else { return }
-                    proxy.scrollTo(id, anchor: .center)
-                }
             }
         }
         .onChange(of: mode) { _, newMode in
@@ -245,7 +252,7 @@ struct LearningFlowView: View {
 
     @ViewBuilder private func detail(showsBadge: Bool = false) -> some View {
         if let detail = viewModel.detailNode {
-            LearningNodeDetailCard(node: detail, showsBadge: showsBadge) {
+            LearningNodeDetailCard(node: detail, showsBadge: showsBadge, focus: $courseFocus) {
                 viewModel.startSelectedNodeAfterDetailDismissal()
             }
             .onAppear { markVisibleDetail() }
@@ -262,7 +269,7 @@ struct LearningFlowView: View {
     }
 
     private func markVisibleDetail() {
-        guard phase == .active, mayaVisit == nil,
+        guard phase == .active, presenter?.visit == nil,
               viewModel.module?.id == IntroductoryCourse.module.id,
               let host = appViewModel.mayaHost else { return }
         host.memory.markAssisted(host.index.labels(for: viewModel.detailNode))

@@ -25,7 +25,12 @@ struct StudyLayout: Equatable {
     }
 
     var exampleWidth: CGFloat {
-        min(380, max(300, (size.width - 64) * 0.42))
+        // Reserve the title, study notice and controls above the fixed
+        // lesson footer. Clips have a 360 × 380 canvas. Very short windows
+        // keep a usable hand size and scroll the remaining content.
+        let byWidth = min(380, max(300, (size.width - 64) * 0.42))
+        let byHeight = max(260, (size.height - 190) * 360 / 380)
+        return min(byWidth, byHeight)
     }
 
     static let readingWidth: CGFloat = 720

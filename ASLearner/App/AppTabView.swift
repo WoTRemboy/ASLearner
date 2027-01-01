@@ -1,6 +1,27 @@
 import SwiftUI
 
+/// Present above the adaptive tab container so a sidebar transition never
+/// replaces the active practice navigation, map page or exercise session.
+@MainActor @Observable
+final class MayaTabPresenter {
+    var visit: MayaHostVisit?
+    private var restore: (() -> Void)?
+
+    func show(_ item: MayaHostVisit, onReturn: @escaping () -> Void) {
+        guard visit == nil, restore == nil else { return }
+        restore = onReturn
+        visit = item
+    }
+
+    func didDismiss() {
+        let action = restore
+        restore = nil
+        action?()
+    }
+}
+
 struct AppTabView: View {
+    @State private var presenter = MayaTabPresenter()
     @EnvironmentObject private var appViewModel: AppViewModel
 
     @Environment(\.scenePhase) private var phase
@@ -10,6 +31,20 @@ struct AppTabView: View {
     private let usesSplitBrowser = UIDevice.current.userInterfaceIdiom == .pad
 
     var body: some View {
+        ZStack {
+            tabs.environment(presenter)
+        }
+        .accessibilityHidden(presenter.visit != nil)
+        .fullScreenCover(item: $presenter.visit, onDismiss: presenter.didDismiss) { item in
+            MayaPracticeCover(visit: item)
+        }
+        .environment(\.mayaPracticeHost, appViewModel.mayaHost)
+        .onChange(of: phase) {
+            if phase == .background { appViewModel.mayaHost?.enteredBackground() }
+        }
+    }
+
+    private var tabs: some View {
         TabView {
             Tab(Texts.Tabbar.path, systemImage: "house.fill") {
                 NavigationStack {
@@ -39,9 +74,5 @@ struct AppTabView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tint(Color.SupportColors.blue)
-        .environment(\.mayaPracticeHost, appViewModel.mayaHost)
-        .onChange(of: phase) {
-            if phase == .background { appViewModel.mayaHost?.enteredBackground() }
-        }
     }
 }

@@ -11,11 +11,12 @@ final class AdaptiveWindowUITests: XCTestCase {
     private var window: XCUIElement { app.windows.firstMatch }
     private var screen: XCUIElement { system.windows.element(boundBy: 0) }
 
-    private func start() throws {
+    private func start(onMini: Bool = false) throws {
         continueAfterFailure = false
         let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
-        try XCTSkipUnless(name.hasPrefix("KAN-122 M12 QA PAD79 iPad Pro 13"))
-        XCUIDevice.shared.orientation = .landscapeLeft
+        let model = onMini ? "iPad mini" : "iPad Pro 13"
+        try XCTSkipUnless(name.hasPrefix("KAN-122 M12 QA PAD79 " + model))
+        XCUIDevice.shared.orientation = onMini ? .portrait : .landscapeLeft
         app.launchArguments = ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
         app.launch()
         if button("Пропустить").waitForExistence(timeout: 3) {
@@ -80,6 +81,45 @@ final class AdaptiveWindowUITests: XCTestCase {
         XCTAssertFalse(button("Скорость").exists)
     }
 
+    /// This profile has completed only the first lesson. A checkmark must
+    /// never make every completed lesson report itself as currently selected.
+    func testCompletedStepIsIndependentOfSelection() throws {
+        try start(onMini: true)
+        let first = button("course.step.1")
+        let second = button("course.step.2")
+        let third = button("course.step.3")
+        XCTAssertTrue(first.label.contains("Пройдено"))
+        XCTAssertTrue(second.label.contains("Следующий шаг"))
+        XCTAssertTrue(third.label.contains("Закрыто"))
+
+        func selected(_ id: String?) {
+            let matches = [first, second, third].filter { $0.isSelected }.map(\.identifier)
+            XCTAssertEqual(matches, id.map { [$0] } ?? [])
+        }
+        selected(nil)
+        first.tap()
+        XCTAssertTrue(button("Повторить").waitForExistence(timeout: 4))
+        selected("course.step.1")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(button("Повторить").wait(for: \.isHittable, toEqual: true, timeout: 6))
+        selected("course.step.1")
+        second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+        XCTAssertTrue(button("Старт, +10 XP").waitForExistence(timeout: 4))
+        selected("course.step.2")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(third.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        // Wait for the scroll position to settle after both columns have folded.
+        RunLoop.current.run(until: .now.addingTimeInterval(0.65))
+        selected("course.step.2")
+        capture("BeforeLocked")
+        third.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+        XCTAssertTrue(app.staticTexts["Сначала пройдите предыдущие шаги"].firstMatch.waitForExistence(timeout: 4))
+        selected("course.step.3")
+        XCTAssertFalse(button("Старт, +10 XP").exists)
+        XCTAssertFalse(button("Повторить").exists)
+        capture("LockedAfterReplay")
+    }
+
     func testFloatingWindowPreservesCourse() throws {
         try start()
         let frame = window.frame
@@ -98,7 +138,7 @@ final class AdaptiveWindowUITests: XCTestCase {
         let fill = system.buttons["Fill"].firstMatch
         XCTAssertTrue(fill.waitForExistence(timeout: 3))
         fill.tap()
-        RunLoop.current.run(until: .now.addingTimeInterval(1.4))
+        RunLoop.current.run(until: .now.addingTimeInterval(2.8))
         XCTAssertGreaterThan(window.frame.width, 760)
         verifyStep()
         capture("FloatingExpanded")
@@ -122,6 +162,7 @@ final class AdaptiveWindowUITests: XCTestCase {
         tap("Привет!")
         tap("Пауза")
         tap("Скорость")
+        XCTAssertTrue(button("Привет!").isSelected)
         for proportion in [CGFloat(0.31), 0.71] {
             divider(to: proportion)
             XCTAssertEqual(window.frame.width < 600, proportion < 0.5)
@@ -130,6 +171,7 @@ final class AdaptiveWindowUITests: XCTestCase {
             XCTAssertEqual(button("Скорость").value as? String, "Замедленная")
             XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Скорость")).count, 1)
             XCTAssertEqual(app.searchFields.firstMatch.exists, proportion > 0.5)
+            if proportion > 0.5 { XCTAssertTrue(button("Привет!").isSelected) }
             capture(proportion < 0.5 ? "DictionaryCompact" : "DictionaryExpanded")
         }
         let search = app.searchFields.firstMatch
@@ -138,9 +180,11 @@ final class AdaptiveWindowUITests: XCTestCase {
         let reset = button("Сбросить поиск")
         XCTAssertTrue(reset.waitForExistence(timeout: 5))
         XCTAssertFalse(button("Скорость").exists)
+        XCTAssertTrue(app.staticTexts["Измените запрос"].firstMatch.waitForExistence(timeout: 4))
         capture("DictionaryEmpty")
         reset.tap()
         XCTAssertTrue(button("Привет!").waitForExistence(timeout: 5))
+        XCTAssertFalse(button("Привет!").isSelected)
         XCTAssertFalse(button("Скорость").exists)
     }
 }

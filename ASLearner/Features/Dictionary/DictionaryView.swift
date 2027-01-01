@@ -40,8 +40,15 @@ struct DictionaryView: View {
                 } else {
                     ZStack {
                         LiquidGlassBackground()
-                        ContentUnavailableView("Выберите жест", systemImage: "book.pages",
-                                               description: Text("Откройте жест в списке, чтобы посмотреть пример."))
+                        if appViewModel.gestures.isEmpty {
+                            ContentUnavailableView(Texts.DictionaryPage.emptyCatalogue, systemImage: "book.closed")
+                        } else if sections.isEmpty {
+                            ContentUnavailableView("Измените запрос", systemImage: "magnifyingglass",
+                                                   description: Text("Попробуйте другое слово или тему."))
+                        } else {
+                            ContentUnavailableView("Выберите жест", systemImage: "book.pages",
+                                                   description: Text("Откройте жест в списке, чтобы посмотреть пример."))
+                        }
                     }
                 }
             }
@@ -111,6 +118,8 @@ struct DictionaryView: View {
                                     }
                                     .padding(.vertical, 3)
                                 }
+                                .accessibilityAddTraits(sign.type == selection ? .isSelected : [])
+                                .accessibilityRemoveTraits(sign.type == selection ? [] : .isSelected)
                                 .modifier(MayaDictionaryExposure(sign: sign))
                             }
                         }

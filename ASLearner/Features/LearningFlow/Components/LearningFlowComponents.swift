@@ -147,6 +147,11 @@ struct LearningPathLine: View {
     }
 }
 
+enum CourseFocus: Hashable {
+    case marker(String)
+    case detail(String)
+}
+
 struct LearningNodeCircle: View {
     let node: LearningNode
     let isCurrent: Bool
@@ -160,7 +165,7 @@ struct LearningNodeCircle: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                marker
+                marker.accessibilityHidden(true)
                 Text("\(node.order) · \(node.title)")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(LiquidGlassTheme.foreground)
@@ -177,6 +182,7 @@ struct LearningNodeCircle: View {
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .opacity(node.status == .locked ? 0.72 : 1)
@@ -185,7 +191,9 @@ struct LearningNodeCircle: View {
             withAnimation(shouldPulse ? animation : nil) { pulse = shouldPulse }
         }
         .accessibilityLabel(accessibilityDescription)
+        // A completion checkmark describes progress, not the current selection.
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityRemoveTraits(isSelected ? [] : .isSelected)
         .accessibilityIdentifier("course.step.\(node.order)")
     }
 
@@ -308,6 +316,7 @@ struct LearningNodeCircle: View {
 struct LearningNodeDetailCard: View {
     let node: LearningNode
     let showsBadge: Bool
+    let focus: AccessibilityFocusState<CourseFocus?>.Binding
     let onStart: () -> Void
 
     private var symbolName: String {
@@ -362,6 +371,8 @@ struct LearningNodeDetailCard: View {
                         }
 
                         Text(node.title)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityFocused(focus, equals: .detail(node.id))
                             .font(Font.title2(.bold))
                             .foregroundStyle(LiquidGlassTheme.foreground)
 

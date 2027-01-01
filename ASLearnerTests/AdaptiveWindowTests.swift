@@ -33,6 +33,11 @@ struct AdaptiveWindowTests {
         #expect(!layout(799, 500).sideBySideExample)
         #expect(layout(800, 500).sideBySideExample)
         #expect(!layout(1024, 720, .xxLarge).sideBySideExample)
+        let mini = layout(1_133, 510)
+        #expect(mini.exampleWidth * 380 / 360 + 185 <= mini.size.height)
+        #expect(mini.exampleWidth >= 290)
+        #expect(layout(820, 370).exampleWidth == 260)
+        #expect(layout(1_200, 800).exampleWidth == 380)
         for width in stride(from: 760, through: 1600, by: 8) {
             let viewport = layout(CGFloat(width), 640)
             let available = min(viewport.size.width, StudyLayout.contentWidth)

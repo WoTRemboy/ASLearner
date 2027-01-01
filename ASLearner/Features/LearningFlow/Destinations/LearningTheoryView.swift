@@ -96,7 +96,7 @@ struct LearningTheoryView: View {
     private var pageContent: some View {
         GeometryReader { bounds in
             let layout = StudyLayout(size: bounds.size, type: type)
-            ScrollView(showsIndicators: false) {
+            ScrollView {
                 VStack(spacing: 22) {
                     if let streakUpdate {
                         LearningStreakCelebrationPage(update: streakUpdate) {

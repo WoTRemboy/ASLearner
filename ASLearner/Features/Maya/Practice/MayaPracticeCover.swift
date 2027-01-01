@@ -7,7 +7,14 @@ struct MayaPracticeCover: View {
     @Environment(\.mayaPracticeHost) private var host
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
-    @State private var content: PracticeContent?
+    // Keep the loaded visit intact during the tab bar/sidebar handoff, when
+    // the presenting view's optional environment can be temporarily absent.
+    private struct VisitContent {
+        let memory: PracticeMemory
+        let course: PracticeContent
+    }
+
+    @State private var loaded: VisitContent?
     @State private var failure = false
     @State private var retry = UUID()
     private enum Focus { case checking, retry }
@@ -17,11 +24,11 @@ struct MayaPracticeCover: View {
         ZStack {
             LiquidGlassBackground()
             Group {
-                if let host, let content {
-                    MayaPracticeNavigation(content: content, memory: host.memory, visit: visit) {
+                if let loaded {
+                    MayaPracticeNavigation(content: loaded.course, memory: loaded.memory, visit: visit) {
                         dismiss()
                     }
-                    .environment(host.memory)
+                    .environment(loaded.memory)
                     .id(visit.id)
                 } else {
                     NavigationStack { checking }
@@ -36,11 +43,12 @@ struct MayaPracticeCover: View {
         .foregroundStyle(LiquidGlassTheme.foreground)
         .fontDesign(.rounded)
         .task(id: retry) {
+            guard loaded == nil else { return }
             do {
                 guard let host else { throw PracticeContent.Invalid.content }
                 let draft = try await host.load()
                 guard !Task.isCancelled, phase != .background else { return }
-                content = draft
+                loaded = VisitContent(memory: host.memory, course: draft)
             } catch {
                 if !Task.isCancelled { failure = true }
             }

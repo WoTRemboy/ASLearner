@@ -196,14 +196,12 @@ final class CameraFrameProvider: NSObject, ObservableObject {
                 // AVFoundation can discard late frames instead of queuing a Task per buffer.
                 self.videoOutput.setSampleBufferDelegate(receiver, queue: .main)
 
-                if !id.isCancelled && !self.session.isRunning {
-                    self.session.startRunning()
-                }
-
                 DispatchQueue.main.async {
                     guard self.request === id else { return }
+                    // The previous Stop has drained on the serial queue. Capture
+                    // can be interrupted inside startRunning in a tiled window.
                     self.observeInterruptions(request: id)
-                    self.checkReadiness(request: id)
+                    self.startAndCheckReadiness(request: id)
                 }
             } catch {
                 DispatchQueue.main.async { self.fail(error, request: id) }
@@ -211,10 +209,12 @@ final class CameraFrameProvider: NSObject, ObservableObject {
         }
     }
 
-    // Install interruption observers first, then read hardware state on the
-    // session queue. A Stop or retry can invalidate either hop.
-    private func checkReadiness(request id: CaptureRequest) {
+    private func startAndCheckReadiness(request id: CaptureRequest) {
         sessionQueue.async {
+            guard !id.isCancelled else { return }
+            if !self.session.isRunning {
+                self.session.startRunning()
+            }
             guard !id.isCancelled else { return }
             let ready = self.session.isRunning && !self.session.isInterrupted
             DispatchQueue.main.async {
