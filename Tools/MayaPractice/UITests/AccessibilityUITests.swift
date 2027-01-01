@@ -317,6 +317,7 @@ final class AccessibilityUITests: XCTestCase {
         tap("Профиль")
         try observe("LargeProfile")
         let lessons = element("Уроки")
+        for _ in 0..<5 where !lessons.exists { app.swipeUp(velocity: .slow) }
         visible(lessons)
         try observe("LargeStats")
         tap("Настройки")
@@ -378,13 +379,15 @@ final class AccessibilityUITests: XCTestCase {
 
     private func visible(_ target: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(target.exists || target.waitForExistence(timeout: 7), file: file, line: line)
-        for _ in 0..<10 {
+        for _ in 0..<18 {
             let rect = target.frame
             let screen = app.frame
             if target.isHittable && rect.midY < screen.maxY - 48 && rect.midY > screen.minY + 74 { return }
             if target.isHittable && (rect.height > screen.height * 0.6 || rect.minY >= screen.minY + 70 && rect.maxY <= screen.maxY - 20) { return }
-            if rect.midY < screen.midY { app.swipeDown(velocity: .slow) }
-            else { app.swipeUp(velocity: .slow) }
+            let far = rect.maxY < screen.minY || rect.minY > screen.maxY
+            let speed: XCUIGestureVelocity = far ? .default : .slow
+            if rect.midY < screen.midY { app.swipeDown(velocity: speed) }
+            else { app.swipeUp(velocity: speed) }
         }
         XCTAssertTrue(target.isHittable, target.label, file: file, line: line)
     }
@@ -403,8 +406,19 @@ final class AccessibilityUITests: XCTestCase {
         let label = expected ?? target.label
         XCTAssertFalse(label.isEmpty)
         try voice.enable()
+        if phase == "watched" {
+            print("AX START", try voice.currentSpeech().utterance, target.frame)
+        }
         target.tap()
         let spoken = try voice.currentSpeech().utterance
+        if !spoken.contains(label) {
+            print("AX UNEXPECTED", spoken, target.frame)
+            let image = XCTAttachment(screenshot: app.screenshot())
+            image.name = "UnexpectedFocus"
+            image.lifetime = .keepAlways
+            add(image)
+            print("AX ADJACENT", try voice.moveForward().utterance, try voice.moveBackward().utterance)
+        }
         try voice.disable()
         print("AX READ", phase, "=>", spoken)
         XCTAssertTrue(spoken.contains(label), "\(phase) · \(label) · \(spoken)")

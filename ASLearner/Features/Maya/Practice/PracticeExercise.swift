@@ -201,7 +201,9 @@ struct PracticeExercise: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .foregroundStyle(i == session.position ? Color.practiceAccent : .practiceHint)
+                .contentShape(.accessibility, Rectangle())
                 .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isStaticText)
                 .accessibilityLabel("Страница \(i + 1)")
                 .accessibilityValue(Text(status))
                 .accessibilityIdentifier("album.page.\(i)")
@@ -224,7 +226,7 @@ struct PracticeExercise: View {
                         Text(named ? label(step.clips[i]) : String(i + 1))
                     }
                 }
-                .buttonStyle(PracticeButtonStyle(primary: session.tab == i))
+                .modifier(ClipChoiceStyle(numberedGrid: step.kind == .reverse, selected: session.tab == i))
                 .accessibilityLabel(named ? label(step.clips[i]) : "Ролик \(i + 1)")
                 .accessibilityValue(checked ? "Просмотрен" : "Не просмотрен")
                 .accessibilityAddTraits(session.tab == i ? .isSelected : [])
@@ -356,5 +358,41 @@ struct PracticeExercise: View {
                     .padding(.vertical, 2)
             }
         }.practiceCard()
+    }
+}
+
+/// Keep the four anonymous choices in a stable row. The checkmark and number
+/// share one touch surface, even when the selected clip becomes watched.
+private struct ClipChoiceStyle: ViewModifier {
+    let numberedGrid: Bool
+    let selected: Bool
+
+    func body(content: Content) -> some View {
+        if numberedGrid {
+            content
+                .buttonStyle(NumberedClipStyle(selected: selected))
+                .contentShape(.accessibility, Rectangle())
+                .accessibilityActivationPoint(.center)
+        } else {
+            content.buttonStyle(PracticeButtonStyle(primary: selected))
+        }
+    }
+
+    private struct NumberedClipStyle: ButtonStyle {
+        let selected: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
+            configuration.label
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .foregroundStyle(selected ? Color.white : .practiceAccent)
+                .background(selected ? Color.practiceAccent : .white, in: shape)
+                .overlay { shape.strokeBorder(Color.practiceAccent, lineWidth: selected ? 3 : 1) }
+                .contentShape(Rectangle())
+                .opacity(configuration.isPressed ? 0.8 : 1)
+        }
     }
 }
