@@ -34,7 +34,7 @@ Each test launches the ordinary UI, navigates through the course or map, samples
 | Notice | Заметьте деталь | Reveal three details after playback, hear an option and hear feedback. |
 | Contrast | Найдите отличие | Two named clips. Check selected and watched states and require both before revealing the comparison. |
 | Order | В фокусе | Lesson one supplies an observation. Check all three cues at AX5, watch the example and reach the summary. |
-| OrderInteractive | По шагам | Open lesson five through the map. Pick, undo and reorder three parts. Verify ordinal labels, disabled and selected states and spoken mismatch. Check speed, replay and explicit advance. Check speed, replay and explicit advance. Check speed, replay and explicit advance. |
+| OrderInteractive | По шагам | Open lesson five through the map. Pick, undo and reorder three parts. Verify ordinal labels, disabled and selected states and spoken mismatch. Check speed, replay and explicit advance. |
 | Meaning | Значение жеста | Anonymous player. Exercise retry, exit cancellation, four options and feedback. |
 | Reverse | Найдите жест | Four numbered clips. Require all four, return to the first and choose it explicitly. |
 | Pairs | Соберите пары | Watch three clips, assign and unassign a match. Check assigned labels, selected state and verification gating. |
