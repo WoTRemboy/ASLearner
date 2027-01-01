@@ -118,6 +118,7 @@ struct PracticeExercise: View {
 
     private func prompt(_ text: String, font: Font = .headline) -> some View {
         Text(text).font(font)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($promptFocus)
             .task {
@@ -234,10 +235,11 @@ struct PracticeExercise: View {
         PracticeAnswers(count: step.options.count, lesson: session.lesson, words: words, unlocked: answersVisible) { i in
             let id = step.options[i]
             let assigned = step.kind == .pairs && session.matches[step.clips[session.tab]] == id
+            let ordered = step.kind == .order && session.sequence.contains(id)
             Button(option(id)) { send(.pick(id)) }
                 .buttonStyle(PracticeButtonStyle(primary: assigned))
-                .disabled(step.kind == .order && session.sequence.contains(id))
-                .accessibilityAddTraits(assigned ? .isSelected : [])
+                .disabled(ordered)
+                .accessibilityAddTraits(assigned || ordered ? .isSelected : [])
                 .accessibilityIdentifier("answer.\(i)")
                 .accessibilityFocused($answerFocus, equals: i)
                 .onScrollVisibilityChange(threshold: 0.1) { visible in

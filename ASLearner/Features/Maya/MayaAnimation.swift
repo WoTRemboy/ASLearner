@@ -147,28 +147,43 @@ struct MayaPlayer: View {
         let key = ClockKey(playing: playing && scenePhase == .active && !suspended,
                            slow: player.slow, revision: player.playback?.revision ?? 0)
         VStack(spacing: 6) {
-            Color(red: 1, green: 0.976, blue: 0.941)
-                .aspectRatio(360 / 380, contentMode: .fit)
-                .overlay {
-                    if player.failed {
-                        VStack(spacing: 12) {
-                            Label("Анимация недоступна", systemImage: "exclamationmark.circle")
-                            Button("Повторить") { player.retry += 1 }
-                                .buttonStyle(.bordered)
-                        }
-                    } else if let frame = player.playback?.frame {
-                        Image(decorative: frame.image, scale: 2)
-                            .resizable()
-                            .scaledToFit()
-                            .transaction { $0.animation = nil }
-                            .accessibilityHidden(true)
-                    } else {
-                        ProgressView("Загружаем пример…")
-                    }
+            if player.failed {
+                VStack(spacing: 12) {
+                    Label("Анимация недоступна", systemImage: "exclamationmark.circle")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Повторить") { player.retry += 1 }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
                 }
-                .clipShape(.rect(cornerRadius: 20))
+                .padding()
                 .frame(maxWidth: 380)
-            if !player.failed {
+                .background(.regularMaterial, in: .rect(cornerRadius: 20))
+            } else {
+                Color(red: 1, green: 0.976, blue: 0.941)
+                    .aspectRatio(360 / 380, contentMode: .fit)
+                    .overlay {
+                        if let frame = player.playback?.frame {
+                            Image(frame.image, scale: 2, label: Text("Показ жеста «\(sign.russianName)»"))
+                                .resizable()
+                                .scaledToFit()
+                                .transaction { $0.animation = nil }
+                        } else {
+                            ProgressView("Загружаем пример…")
+                        }
+                    }
+                    .clipShape(.rect(cornerRadius: 20))
+                    .frame(maxWidth: 380)
+            }
+            if let activate {
+                Button(action: activate) {
+                    Label("Выбрать жест", systemImage: "play.circle")
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 44)
+                }
+                .accessibilityLabel("Выбрать жест «\(sign.russianName)»")
+                .buttonStyle(.bordered)
+            } else if !player.failed {
                 HStack(spacing: pin == nil ? 14 : 6) {
                     Button {
                         player.step = nil
@@ -176,6 +191,7 @@ struct MayaPlayer: View {
                     } label: {
                         Image(systemName: "arrow.counterclockwise")
                             .frame(width: 48, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Показать сначала")
                     Button {
@@ -196,6 +212,7 @@ struct MayaPlayer: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
                             .frame(width: 48, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Скорость")
                     .accessibilityValue(player.slow ? "Замедленная" : "Обычная")
@@ -218,16 +235,6 @@ struct MayaPlayer: View {
                 .buttonStyle(.plain)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .disabled(player.playback == nil || player.step != nil)
-                .opacity(activate == nil ? 1 : 0)
-                .accessibilityHidden(activate != nil)
-                .allowsHitTesting(activate == nil)
-                .overlay {
-                    if let activate {
-                        Button("Выбрать жест", systemImage: "play.circle", action: activate)
-                            .buttonStyle(.bordered)
-                            .controlSize(.large)
-                    }
-                }
                 if replacing, let playback = player.playback {
                     HStack {
                         stepButton(-1, "Предыдущий кадр", "chevron.left")
@@ -299,7 +306,7 @@ struct MayaPlayer: View {
         Button {
             player.step = player.playback?.pauseForStep(offset)
         } label: {
-            Image(systemName: icon).frame(width: 44, height: 44)
+            Image(systemName: icon).frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel(Text(label))
     }

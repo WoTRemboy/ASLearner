@@ -10,7 +10,12 @@ struct LearningTaskProgressBar: View {
 
     var body: some View {
         LiquidGlassProgressView(value: progress, height: 18, tint: tint)
-            .frame(maxWidth: StudyLayout.contentWidth)
+            .frame(maxWidth: StudyLayout.contentWidth, minHeight: 44)
+            .contentShape(Rectangle())
+            .accessibilityRepresentation {
+                ProgressView("Прогресс задания", value: progress)
+            }
+            .padding(.horizontal, 20)
     }
 }
 
@@ -51,8 +56,15 @@ struct LearningTaskBottomControls: View {
         }
     }
 
+    // SwiftUI can replace a Text format style's locale with the system language.
+    private var spokenDuration: String {
+        Duration.seconds(elapsedSeconds).formatted(
+            .units(allowed: [.minutes, .seconds], width: .wide).locale(Locale(identifier: "ru_RU"))
+        )
+    }
+
     private func buttons(close: @escaping () -> Void, moveForward: @escaping () -> Void) -> some View {
-        let compact = referencePageID != nil && dynamicTypeSize.isAccessibilitySize
+        let compact = dynamicTypeSize.isAccessibilitySize
         return GlassEffectContainer {
             HStack(spacing: 12) {
                 Button(action: close) {
@@ -66,7 +78,10 @@ struct LearningTaskBottomControls: View {
                 .accessibilityLabel(Texts.LearningFlowPage.close)
 
                 Text(timeString)
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
+                    .accessibilityLabel("Время занятия")
+                    .accessibilityValue(Text(verbatim: spokenDuration))
+                    .accessibilityAddTraits(.updatesFrequently)
+                    .font(.system(compact ? .body : .largeTitle, design: .rounded, weight: .semibold))
                     .fontWeight(.semibold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
@@ -121,7 +136,7 @@ struct LearningTaskResultButton: View {
                 .frame(maxWidth: .infinity, minHeight: 54)
         }
         .buttonStyle(.glassProminent)
-        .tint(isEnabled ? LiquidGlassTheme.success : LiquidGlassTheme.mutedForeground.opacity(0.45))
+        .tint(isEnabled ? Color.mayaTeal : LiquidGlassTheme.mutedForeground.opacity(0.45))
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.56)
         .scaleEffect(isEnabled ? 1 : 0.97)
@@ -163,6 +178,7 @@ struct SkipGestureToolbarButton: View {
     let fallbackID: UUID
     let onConfirm: (CourseOutcome) -> Void
 
+    @Environment(\.dynamicTypeSize) private var type
     @State private var confirmation = PracticeSkipConfirmation()
 
     var body: some View {
@@ -183,12 +199,13 @@ struct SkipGestureToolbarButton: View {
             } onCancel: {
                 confirmation.cancel(recognition)
             }
-            .presentationCompactAdaptation(.popover)
+            .presentationCompactAdaptation(type.isAccessibilitySize ? .sheet : .popover)
         }
     }
 }
 
 struct SkippedPracticeResult: View {
+    @AccessibilityFocusState(for: .voiceOver) private var focused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
     let saved: Bool
 
@@ -210,16 +227,30 @@ struct SkippedPracticeResult: View {
         .foregroundStyle(LiquidGlassTheme.foreground)
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)
+        .accessibilityFocused($focused)
+        .onChange(of: saved, initial: true) { _, didSave in
+            if didSave { focused = true }
+        }
     }
 }
 
 private struct SkipGestureConfirmationPopover: View {
+    @Environment(\.dynamicTypeSize) private var type
     let onConfirm: () -> Void
     let onCancel: () -> Void
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            content.fixedSize(horizontal: false, vertical: true)
+            ScrollView { content }
+        }
+        .frame(idealWidth: type.isAccessibilitySize ? 420 : 300)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(Texts.LearningFlowPage.skipGestureTitle)
+                .accessibilityAddTraits(.isHeader)
                 .font(.headline)
                 .foregroundStyle(LiquidGlassTheme.foreground)
 
@@ -245,7 +276,7 @@ private struct SkipGestureConfirmationPopover: View {
             }
         }
         .padding(18)
-        .frame(width: 300)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -257,21 +288,30 @@ struct LearningTaskResultPage: View {
     let timeString: String
     let systemImage: String
     var tint: Color = LiquidGlassTheme.success
+    var focusOnReveal = true
     @Environment(\.dynamicTypeSize) private var type
 
     @Namespace private var namespace
+    @ScaledMetric(relativeTo: .largeTitle) private var scoreSize: CGFloat = 104
+    @AccessibilityFocusState(for: .voiceOver) private var resultFocused: Bool
 
     var body: some View {
         VStack(spacing: 40) {
             Spacer(minLength: 12)
 
             Text("\(percent)\(isShowingContent ? "%" : "")")
-                .font(.system(size: 132, weight: .heavy, design: .rounded))
-                .minimumScaleFactor(0.44)
+                .font(.system(size: scoreSize, weight: .heavy, design: .rounded))
+                .minimumScaleFactor(0.2)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
                 .foregroundStyle(Color.SupportColors.blue)
                 .contentTransition(.numericText(value: Double(percent)))
+                .accessibilityHidden(!isShowingContent)
+                .accessibilityFocused($resultFocused)
+                .onChange(of: isShowingContent, initial: true) { _, shown in
+                    if shown && focusOnReveal { resultFocused = true }
+                }
+                .accessibilityAddTraits(.isHeader)
 
             if isShowingContent {
                 let layout = type.isAccessibilitySize
@@ -305,11 +345,11 @@ struct LearningTaskResultPage: View {
     private func resultPill(title: String, value: String, systemImage: String, tint: Color, glassID: String) -> some View {
         VStack(spacing: 8) {
             Label(title, systemImage: systemImage)
-                .font(Font.caption(.semibold))
-                .foregroundStyle(tint)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(LiquidGlassTheme.foreground)
 
             Text(value)
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .foregroundStyle(LiquidGlassTheme.foreground)
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
@@ -319,6 +359,7 @@ struct LearningTaskResultPage: View {
         .padding()
         .glassEffect(.regular.interactive().tint(tint.opacity(0.18)), in: .rect(cornerRadius: 24))
         .glassEffectID(glassID, in: namespace)
+        .accessibilityElement(children: .combine)
     }
 }
 

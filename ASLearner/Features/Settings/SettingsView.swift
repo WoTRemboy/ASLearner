@@ -47,10 +47,13 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(title)
                     .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(LiquidGlassTheme.foreground)
 
                 ForEach(rows) { row in
                     SettingsRow(model: row)
+                        .accessibilityElement(children: .combine)
 
                     if row.id != rows.last?.id || showsLandmarkToggle {
                         Divider()
@@ -86,6 +89,7 @@ private struct SettingsRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: model.systemImage)
+                .accessibilityHidden(true)
                 .font(Font.title2(.semibold))
                 .foregroundStyle(LiquidGlassTheme.accent)
                 .frame(width: 38, height: 38)

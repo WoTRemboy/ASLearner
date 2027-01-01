@@ -16,7 +16,8 @@ enum LiquidGlassTheme {
     static let success = Color.SupportColors.green
     static let warning = Color.SupportColors.yellow
     static let foreground = Color.LabelColors.primary
-    static let mutedForeground = Color.LabelColors.secondary
+    // Secondary labels sit on both translucent cards and the grouped background.
+    static let mutedForeground = Color.primary.opacity(0.78)
     static let glassTint = Color.BackgroundColors.card.opacity(0.34)
 }
 

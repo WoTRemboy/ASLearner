@@ -8,7 +8,7 @@ struct OnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var viewModel = OnboardingViewModel()
     @StateObject private var page: Page = .first()
-    @Namespace private var namespace
+    @AccessibilityFocusState(for: .voiceOver) private var focusedStep: Int?
 
     var body: some View {
         GeometryReader { bounds in
@@ -34,6 +34,7 @@ struct OnboardingView: View {
                 viewModel.setupCurrentStep(newValue: newValue)
             }
             viewModel.triggerDrawOnSymbol(newValue)
+            focusedStep = newValue
         }
         .task {
             viewModel.refreshCameraAuthorization()
@@ -95,6 +96,8 @@ struct OnboardingView: View {
             Text(viewModel.steps[index].name)
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityValue(Texts.OnboardingPage.progress(index + 1, total: viewModel.steps.count))
+                .accessibilityFocused($focusedStep, equals: index)
             Text(viewModel.steps[index].description)
                 .padding(.horizontal, type.isAccessibilitySize ? 16 : 32)
         }
@@ -145,12 +148,11 @@ struct OnboardingView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(viewModel.progressLabel)
+        .accessibilityHidden(true)
     }
 
     private var actionButtons: some View {
-        OnboardingActionButtonsView(viewModel: viewModel, namespace: namespace) {
+        OnboardingActionButtonsView(viewModel: viewModel) {
             withAnimation {
                 if viewModel.isLastPage {
                     guard !appViewModel.hasCompletedOnboarding else { return }

@@ -37,8 +37,6 @@ struct LearningQuizStepView: View {
         .safeAreaInset(edge: .top) {
             if !viewModel.questions.isEmpty {
                 LearningTaskProgressBar(progress: viewModel.progress)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -200,7 +198,17 @@ struct LearningQuizStepView: View {
                             if outcome?.skipped == true {
                                 SkippedPracticeResult(saved: didApplyCompletion)
                             }
-                            LearningQuizResultPage(viewModel: viewModel, node: node)
+                            // A saved skip owns focus even when the score finishes animating later.
+                            LearningTaskResultPage(
+                                percent: viewModel.resultPercentCounter,
+                                isShowingContent: viewModel.isShowingResultContent,
+                                title: "Счёт",
+                                value: "\(viewModel.quizScore)",
+                                timeString: viewModel.timeString,
+                                systemImage: "bolt.fill",
+                                tint: LiquidGlassTheme.warning,
+                                focusOnReveal: outcome?.skipped != true
+                            )
                         }
                     }
                 }
@@ -311,6 +319,7 @@ private struct LearningQuizQuestionPage: View {
 
 private struct LearningQuizQuestionTitle: View {
     let question: QuizQuestion
+    @AccessibilityFocusState(for: .voiceOver) private var promptFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -322,6 +331,9 @@ private struct LearningQuizQuestionTitle: View {
 
             Text(question.prompt)
                 .font(.title2)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($promptFocused)
+                .task(id: question.id) { promptFocused = true }
                 .foregroundStyle(LiquidGlassTheme.foreground)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -352,7 +364,14 @@ private struct LearningQuizOptionView: View {
         let selected = viewModel.selectedAnswers[question.id]
         let chosen = selected == answer
         return Button {
+            guard selected == nil else { return }
             viewModel.select(answer, for: question)
+            guard viewModel.selectedAnswers[question.id] == answer else { return }
+            if answer.isCorrect {
+                AccessibilityNotification.Announcement("Верно").post()
+            } else if let correct = question.answers.first(where: \.isCorrect) {
+                AccessibilityNotification.Announcement("Неверно. Правильный ответ — \(correct.title)").post()
+            }
         } label: {
             VStack(spacing: 8) {
                 Text(answer.title)
@@ -390,76 +409,5 @@ private struct LearningQuizOptionView: View {
             .glassEffectID("learning-quiz-explanation", in: namespace)
             .padding(.horizontal)
             .transition(.blurReplace)
-    }
-}
-
-private struct LearningQuizResultPage: View {
-    @ObservedObject var viewModel: LearningQuizSessionViewModel
-    @Environment(\.dynamicTypeSize) private var type
-    let node: LearningNode
-    @Namespace private var namespace
-
-    var body: some View {
-        VStack(spacing: 40) {
-            Spacer(minLength: 12)
-
-            Text("\(viewModel.resultPercentCounter)\(viewModel.isShowingResultContent ? "%" : "")")
-                .font(.system(size: 132, weight: .heavy, design: .rounded))
-                .minimumScaleFactor(0.44)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .foregroundStyle(Color.SupportColors.blue)
-                .contentTransition(.numericText(value: Double(viewModel.resultPercentCounter)))
-
-            if viewModel.isShowingResultContent {
-                resultDetails
-                    .transition(.blurReplace)
-            }
-
-            Spacer(minLength: 12)
-        }
-        .frame(maxWidth: .infinity, minHeight: 540)
-    }
-
-    private var resultDetails: some View {
-        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
-        return GlassEffectContainer {
-            layout {
-                resultPill(
-                    title: "Счёт",
-                    value: "\(viewModel.quizScore)",
-                    systemImage: "bolt.fill",
-                    tint: LiquidGlassTheme.warning,
-                    glassID: "learning-quiz-result-score"
-                )
-
-                resultPill(
-                    title: "Время",
-                    value: viewModel.timeString,
-                    systemImage: "timer",
-                    tint: LiquidGlassTheme.accent,
-                    glassID: "learning-quiz-result-time"
-                )
-            }
-        }
-    }
-
-    private func resultPill(title: String, value: String, systemImage: String, tint: Color, glassID: String) -> some View {
-        VStack(spacing: 8) {
-            Label(title, systemImage: systemImage)
-                .font(Font.caption(.semibold))
-                .foregroundStyle(tint)
-
-            Text(value)
-                .font(.system(size: 34, weight: .bold, design: .rounded))
-                .foregroundStyle(LiquidGlassTheme.foreground)
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-                .contentTransition(.numericText())
-        }
-        .frame(maxWidth: .infinity)
-        .padding()
-        .glassEffect(.regular.interactive().tint(tint.opacity(0.18)), in: .rect(cornerRadius: 24))
-        .glassEffectID(glassID, in: namespace)
     }
 }

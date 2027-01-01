@@ -5,11 +5,10 @@ import XCTest
 
 final class AccessibilityTests: XCTestCase {
     private struct CameraChoices: View {
-        @Namespace private var namespace
         let model: OnboardingViewModel
 
         var body: some View {
-            OnboardingActionButtonsView(viewModel: model, namespace: namespace) {
+            OnboardingActionButtonsView(viewModel: model) {
                 XCTFail("Layout must not choose a camera permission")
             }
         }

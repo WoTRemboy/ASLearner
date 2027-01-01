@@ -13,6 +13,7 @@ struct MayaRoadmapMenu: View {
     let open: (MayaHostVisit.Destination) -> Void
     @Environment(\.colorScheme) private var colorScheme
 
+    @Environment(\.dynamicTypeSize) private var type
     private var ink: Color { colorScheme == .dark ? .white : .practiceAccent }
 
     var body: some View {
@@ -34,12 +35,12 @@ struct MayaRoadmapMenu: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "map.fill").imageScale(.small)
-                Text("Майя")
+                if !type.isAccessibilitySize || flow.detailNode != nil { Text("Майя") }
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(ink)
             .fixedSize()
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(minWidth: 44, minHeight: 44)
         }
         .tint(ink)
         .disabled(flow.activeNode != nil || flow.isShowingSections)
@@ -69,7 +70,7 @@ struct MayaProfileEntry: View {
                     }
                     Text(host.summary).font(.body.weight(.medium))
                     Text("Отдельный прогресс. Награды курса не меняются.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(LiquidGlassTheme.mutedForeground)
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)

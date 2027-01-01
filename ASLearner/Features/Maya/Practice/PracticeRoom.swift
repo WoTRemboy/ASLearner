@@ -245,13 +245,15 @@ struct PracticeRoom: View {
             case .task, .feedback, .receipt:
                 PracticeStepHeader(number: session.position + 1, total: session.steps.count)
                 if session.route == .task {
-                    PracticeHeading(title)
+                    // The prompt owns initial focus, including when the heading moves into the scroll view.
+                    PracticeHeading(title, focusOnAppear: false)
                 } else {
                     Label(title, systemImage: session.route == .receipt ? "checkmark.circle" :
                             session.outcome == true ? "checkmark.circle.fill" : "lightbulb.fill")
                         .font(.title2.bold())
                         .foregroundStyle(session.outcome == true ? Color.mayaTeal : .practiceAccent)
                         .accessibilityAddTraits(.isHeader)
+                        .accessibilityValue(session.route == .feedback && session.outcome == false ? "Ответ не совпал" : "")
                         .accessibilityFocused($focus, equals: .heading)
                 }
             case .inspect:

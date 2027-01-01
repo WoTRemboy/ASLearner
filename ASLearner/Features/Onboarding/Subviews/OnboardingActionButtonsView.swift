@@ -3,25 +3,24 @@ import SwiftUI
 struct OnboardingActionButtonsView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject var viewModel: OnboardingViewModel
-    let namespace: Namespace.ID
     let action: () -> Void
 
     private var stacked: Bool { dynamicTypeSize >= .xxLarge }
 
     var body: some View {
         let layout = stacked ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-        GlassEffectContainer {
-            layout {
-                if viewModel.showSkipButton {
-                    skipPermissionButton
-                }
-
-                actionButton
+        // A morphing glass group can leave the primary action covering the new deferral button.
+        layout {
+            if viewModel.showSkipButton {
+                skipPermissionButton
             }
-            .disabled(viewModel.isRequesting)
-            .padding(.horizontal)
-            .padding(.vertical, stacked ? 8 : 18)
+
+            actionButton
         }
+        .transaction { $0.animation = nil }
+        .disabled(viewModel.isRequesting)
+        .padding(.horizontal)
+        .padding(.vertical, stacked ? 8 : 18)
     }
 
     private var actionButton: some View {
@@ -33,13 +32,11 @@ struct OnboardingActionButtonsView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 32)
         }
-        .contentTransition(.numericText())
+        .id(viewModel.isLastPage)
         .buttonStyle(.glassProminent)
-        .glassEffectID(Texts.GlassEffectId.Onboarding.permission, in: namespace)
         .foregroundStyle(Color.LabelColors.white)
         .tint(Color.SupportColors.blue)
         .frame(maxWidth: .infinity)
-        .animation(.easeInOut, value: viewModel.cameraAuthorizationStatus)
     }
 
     private var skipPermissionButton: some View {
@@ -52,7 +49,7 @@ struct OnboardingActionButtonsView: View {
         }
         .buttonStyle(.glass)
         .accessibilityLabel(Texts.OnboardingPage.continueWithoutCamera)
-        .glassEffectID(Texts.GlassEffectId.Onboarding.skipPermission, in: namespace)
+        .accessibilityInputLabels([Texts.OnboardingPage.skipPermission, Texts.OnboardingPage.continueWithoutCamera])
         .foregroundStyle(Color.LabelColors.primary)
     }
 }

@@ -21,8 +21,6 @@ struct LearningCheckpointView: View {
         }
         .safeAreaInset(edge: .top) {
             LearningTaskProgressBar(progress: session.progress)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
         }
         .safeAreaInset(edge: .bottom) {
             if streakUpdate != nil {

@@ -45,20 +45,8 @@ struct LearningFlowView: View {
             .navigationTitle(Texts.LearningFlowPage.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let host = appViewModel.mayaHost, viewModel === appViewModel.learningFlow,
-                   viewModel.module?.id == IntroductoryCourse.module.id {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        MayaRoadmapMenu(host: host, flow: viewModel) { target in
-                            guard phase == .active, let presenter, presenter.visit == nil,
-                                  let item = appViewModel.roadmapVisit(target) else { return }
-                            returningFromMaya = true
-                            presenter.show(item) {
-                                mayaFocused = true
-                                returningFromMaya = false
-                            }
-                        }
-                        .accessibilityFocused($mayaFocused)
-                    }
+                if supportsPractice && !inlinePractice {
+                    ToolbarItem(placement: .topBarTrailing) { practiceMenu }
                 }
             }
             .onAppear {
@@ -77,6 +65,29 @@ struct LearningFlowView: View {
                     scrollToCurrentNode(using: proxy, delay: 220_000_000)
                 }
             }
+        }
+    }
+
+    private var supportsPractice: Bool {
+        appViewModel.mayaHost != nil && viewModel === appViewModel.learningFlow &&
+        viewModel.module?.id == IntroductoryCourse.module.id
+    }
+
+    // Large text can scroll the navigation bar off the folded display.
+    private var inlinePractice: Bool { type.isAccessibilitySize && viewModel.detailNode != nil }
+
+    @ViewBuilder private var practiceMenu: some View {
+        if let host = appViewModel.mayaHost {
+            MayaRoadmapMenu(host: host, flow: viewModel) { target in
+                guard phase == .active, let presenter, presenter.visit == nil,
+                      let item = appViewModel.roadmapVisit(target) else { return }
+                returningFromMaya = true
+                presenter.show(item) {
+                    mayaFocused = true
+                    returningFromMaya = false
+                }
+            }
+            .accessibilityFocused($mayaFocused)
         }
     }
 
@@ -104,7 +115,13 @@ struct LearningFlowView: View {
                     moduleHeader
                     progress
                     if let selected = viewModel.detailNode {
-                        detail().id("course.selection")
+                        VStack(spacing: 12) {
+                            if supportsPractice && inlinePractice {
+                                practiceMenu.buttonStyle(.glass)
+                            }
+                            detail()
+                        }
+                        .id("course.selection")
                         Button {
                             proxy.scrollTo(selected.id, anchor: .center)
                             courseFocus = .marker(selected.id)
