@@ -1,3 +1,4 @@
+#if !SIGNA_AX_CHECKS
 import XCTest
 
 /// Requires the corresponding ASLearner product on a disposable simulator.
@@ -901,10 +902,13 @@ final class MayaHostUITests: XCTestCase {
         button(prefix: "Старт").tap()
         text("Жест 1 из 5")
         text("Привет!")
-        let timer = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]+:[0-9]+'")).firstMatch
+        let timer = app.staticTexts["Время занятия"].firstMatch
         func elapsed() -> Int {
-            let parts = timer.label.split(separator: ":").compactMap { Int($0) }
-            return parts.count == 2 ? 60 * parts[0] + parts[1] : -1
+            guard let value = timer.value as? String else { return -1 }
+            let numbers = value.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+            guard let first = numbers.first else { return -1 }
+            if numbers.count == 2 { return first * 60 + numbers[1] }
+            return value.contains("мин") ? first * 60 : first
         }
         let before = elapsed()
         XCTAssertGreaterThanOrEqual(before, 0)
@@ -1405,3 +1409,4 @@ final class MayaHostUITests: XCTestCase {
     }
     #endif
 }
+#endif
