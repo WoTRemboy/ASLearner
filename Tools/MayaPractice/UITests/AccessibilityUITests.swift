@@ -353,6 +353,38 @@ final class AccessibilityUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Жест 2 из 5"].waitForExistence(timeout: 6))
     }
 
+    func testClipSwitchVoice() throws {
+        guard #available(iOS 27, *) else { throw XCTSkip("VoiceOver service requires iOS 27") }
+        let voice = try service()
+        try course(large: false)
+        tap("course.step.1")
+        tap("maya.menu")
+        reach("maya.lesson")
+        press("format.reverse")
+        selectClip(0)
+        let first = item("clip.0")
+        let second = item("clip.1")
+        visible(first)
+        try voice.enable()
+        first.tap()
+        let initial = try voice.currentSpeech().utterance
+        print("AX SWITCH initial", initial)
+        XCTAssertTrue(initial.contains("Ролик 1") && initial.contains("Просмотрен"), initial)
+        let following = try voice.moveForward().utterance
+        print("AX SWITCH forward", following)
+        XCTAssertTrue(following.contains("Ролик 2") && following.contains("Не просмотрен"), following)
+        second.doubleTap()
+        XCTAssertTrue(second.wait(for: \.isSelected, toEqual: true, timeout: 6))
+        let selected = try voice.currentSpeech().utterance
+        print("AX SWITCH selected", selected)
+        XCTAssertTrue(selected.contains("Ролик 2") && selected.contains("Не просмотрен"), selected)
+        let previous = try voice.moveBackward().utterance
+        print("AX SWITCH back", previous)
+        XCTAssertTrue(previous.contains("Ролик 1") && previous.contains("Просмотрен"), previous)
+        XCTAssertFalse(first.isSelected)
+        hiddenAnswers()
+    }
+
     // One public entry point per format so each result and its screenshots stand alone.
     // The runner is opt-in and only operates on our disposable simulators.
     private enum Format: String {
@@ -422,6 +454,17 @@ final class AccessibilityUITests: XCTestCase {
         try voice.disable()
         print("AX READ", phase, "=>", spoken)
         XCTAssertTrue(spoken.contains(label), "\(phase) · \(label) · \(spoken)")
+    }
+
+    private func visiblePlayer(_ player: XCUIElement, above next: XCUIElement) {
+        visible(player)
+        for _ in 0..<3 {
+            if !next.frame.intersects(player.frame) && app.frame.contains(player.frame) { break }
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(player.isHittable)
+        XCTAssertTrue(app.frame.contains(player.frame))
+        XCTAssertFalse(next.frame.intersects(player.frame))
     }
 
     private func selectClip(_ index: Int) {
@@ -521,6 +564,15 @@ final class AccessibilityUITests: XCTestCase {
             try observe(name + "-ordered")
             press("Проверить порядок")
         case .study, .order:
+            if format == .order && large {
+                let bullets = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "•"))
+                XCTAssertGreaterThan(bullets.count, 0)
+                for index in 0..<bullets.count {
+                    let bullet = bullets.element(boundBy: index)
+                    try speech(voice, bullet, phase: "detail-\(index)", containing: String(bullet.label.dropFirst(3)))
+                    try observe(name + "-detail-\(index)")
+                }
+            }
             XCTAssertFalse(item("practice.next").exists)
             press("Воспроизвести")
             let next = item("practice.next")
@@ -622,6 +674,24 @@ final class AccessibilityUITests: XCTestCase {
         if interactive { XCTAssertTrue(wrong) }
         try speech(voice, outcome, phase: "feedback", containing: wrong ? "Ответ не совпал" : outcome.label)
         try observe(name + "-feedback")
+        if interactive {
+            // The pinned action can overlap a partially scrolled movie. The player
+            // controls must be fully reachable without advancing to the summary.
+            let play = item("Воспроизвести")
+            let next = item("practice.next")
+            visiblePlayer(play, above: next)
+            try speech(voice, play, phase: "replay")
+            try observe(name + "-replay")
+            press("Скорость")
+            XCTAssertEqual(item("Скорость").value as? String, "0,5×, замедленная")
+            visiblePlayer(play, above: next)
+            press("Воспроизвести")
+            // Short signs can finish before waitForExistence makes its first poll.
+            let pause = item("Пауза")
+            XCTAssertTrue(pause.exists || pause.waitForExistence(timeout: 3))
+            XCTAssertTrue(play.waitForExistence(timeout: 10))
+            XCTAssertTrue(next.exists)
+        }
         if format == .album {
             let revealed = try XCTUnwrap(element("album.page.0").value as? String)
             XCTAssertFalse(revealed.isEmpty || ["Сейчас", "Дальше"].contains(revealed))

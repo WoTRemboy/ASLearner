@@ -203,11 +203,14 @@ private struct PracticeOptionStyle: ButtonStyle {
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity, minHeight: primary ? 56 : 48)
             .foregroundStyle(enabled ? Color.practiceAccent : .practiceHint)
-            .background(.white, in: shape)
+            .background {
+                shape.fill(.white)
+                    .shadow(color: Color.practiceAccent.opacity(enabled ? 0.15 : 0), radius: 0,
+                            y: configuration.isPressed ? 0 : 2)
+            }
             .overlay {
                 shape.strokeBorder(Color.practiceAccent.opacity(contrast == .increased ? 0.7 : 0.18))
             }
-            .shadow(color: Color.practiceAccent.opacity(enabled ? 0.15 : 0), radius: 0, y: configuration.isPressed ? 0 : 2)
             .contentShape(shape)
             .offset(y: !reduceMotion && configuration.isPressed ? 2 : 0)
             .opacity(enabled && configuration.isPressed ? 0.8 : 1)
