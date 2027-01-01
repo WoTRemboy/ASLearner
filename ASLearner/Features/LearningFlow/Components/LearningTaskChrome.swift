@@ -56,6 +56,13 @@ struct LearningTaskBottomControls: View {
         }
     }
 
+    // SwiftUI can replace a Text format style's locale with the system language.
+    private var spokenDuration: String {
+        Duration.seconds(elapsedSeconds).formatted(
+            .units(allowed: [.minutes, .seconds], width: .wide).locale(Locale(identifier: "ru_RU"))
+        )
+    }
+
     private func buttons(close: @escaping () -> Void, moveForward: @escaping () -> Void) -> some View {
         let compact = dynamicTypeSize.isAccessibilitySize
         return GlassEffectContainer {
@@ -72,7 +79,7 @@ struct LearningTaskBottomControls: View {
 
                 Text(timeString)
                     .accessibilityLabel("Время занятия")
-                    .accessibilityValue(Text(Duration.seconds(elapsedSeconds), format: .units(allowed: [.minutes, .seconds], width: .wide).locale(Locale(identifier: "ru_RU"))))
+                    .accessibilityValue(Text(verbatim: spokenDuration))
                     .accessibilityAddTraits(.updatesFrequently)
                     .font(.system(compact ? .body : .largeTitle, design: .rounded, weight: .semibold))
                     .fontWeight(.semibold)

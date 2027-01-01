@@ -117,6 +117,11 @@ final class AccessibilityUITests: XCTestCase {
         try observe("Start")
         action.tap()
         XCTAssertTrue(app.staticTexts["Привет!"].firstMatch.waitForExistence(timeout: 6))
+        let duration = try XCTUnwrap(app.staticTexts["Время занятия"].firstMatch.value as? String)
+        XCTAssertTrue(duration.contains("секунд") || duration.contains("минут"), duration)
+        let progress = app.progressIndicators["Прогресс задания"].firstMatch
+        XCTAssertTrue(progress.exists)
+        XCTAssertGreaterThanOrEqual(progress.frame.height, 44)
         try observe("Example")
         for _ in 0..<5 { tap("Продолжить") }
         XCTAssertTrue(item("Завершить урок").waitForExistence(timeout: 6))
