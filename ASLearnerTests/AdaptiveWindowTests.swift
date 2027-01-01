@@ -19,6 +19,69 @@ struct AdaptiveWindowTests {
                                   "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"])
     }
 
+    @Test func frameStepsWrapAndIgnoreOldDecodes() async throws {
+        let url = try #require(Bundle.main.url(forResource: "548-a", withExtension: "gif"))
+        let decoder = MayaAnimation()
+        let first = try await decoder.load(url: url, poster: false)
+        var playback = MayaPlayback(first: first)
+        let next = try await playback.next(using: decoder)
+        let lastIndex = playback.pauseForStep(-1)
+        #expect(!playback.playing)
+        #expect(lastIndex == first.count - 1)
+        let last = try await decoder.frame(at: lastIndex)
+        playback.present(next, for: 0)
+        #expect(playback.frame.index == 0)
+        let previousRevision = playback.revision
+        playback.showStill(last, for: previousRevision)
+        #expect(playback.frame.index == lastIndex)
+        let wrapped = playback.pauseForStep(1)
+        #expect(wrapped == 0)
+        playback.showStill(first, for: playback.revision)
+        playback.showStill(last, for: previousRevision)
+        #expect(playback.frame.index == 0)
+        playback.restart()
+        playback.showStill(last, for: playback.revision)
+        #expect(playback.playing && playback.frame.index == 0)
+    }
+
+    @Test func studyPairPreservesAnAccessibleSingleCanvas() {
+        let compact = CGSize(width: 375, height: 620)
+        let short = CGSize(width: 820, height: 360)
+        let open = CGSize(width: 680, height: 780)
+        for (size, type) in [(compact, DynamicTypeSize.large), (short, .large), (open, .xxLarge)] {
+            let layout = StudyPairLayout(size: size, type: type)
+            #expect(!layout.paired)
+            #expect(layout.first == CGRect(origin: .zero, size: size))
+        }
+        let pair = StudyPairLayout(size: open, type: .large)
+        #expect(pair.paired)
+        #expect(pair.first.width >= 284)
+        #expect(pair.first.maxX + 24 == pair.second.minX)
+        let flat = StudyPairLayout(size: open, type: .large,
+                                   division: CGRect(x: -80, y: 0, width: 16, height: 780))
+        #expect(flat.first == pair.first)
+    }
+
+    @Test func neitherCanvasCrossesTheActualDisplayDivision() {
+        let size = CGSize(width: 740, height: 810)
+        let vertical = CGRect(x: 323, y: 0, width: 16, height: 810)
+        let desk = CGRect(x: 0, y: 336, width: 740, height: 20)
+        for fold in [vertical, desk] {
+            for type in [DynamicTypeSize.large, .accessibility5] {
+                let layout = StudyPairLayout(size: size, type: type, division: fold)
+                #expect(layout.paired == (type == .large))
+                for canvas in [layout.first, layout.second] {
+                    #expect(CGRect(origin: .zero, size: size).contains(canvas))
+                    #expect(!canvas.intersects(fold))
+                    #expect(canvas.width >= 284 && canvas.height >= 260)
+                }
+            }
+        }
+        let edge = StudyPairLayout(size: size, type: .large, division: vertical.offsetBy(dx: -150, dy: 0))
+        #expect(!edge.paired)
+        #expect(edge.first.minX > 189)
+    }
+
     @Test func courseFitsAfterTheSystemSidebarAndWindowControls() {
         func layout(_ width: CGFloat, _ height: CGFloat, _ type: DynamicTypeSize = .large) -> StudyLayout {
             StudyLayout(size: CGSize(width: width, height: height), type: type)

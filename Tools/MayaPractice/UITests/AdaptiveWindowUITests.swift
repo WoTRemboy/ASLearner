@@ -1,5 +1,6 @@
 #if SIGNA_WINDOW_CHECKS && targetEnvironment(simulator)
 import XCTest
+import XCUIAutomation
 
 /// A dedicated iPad Pro simulator is required. See Docs/Testing/KAN-79-iPad.md.
 /// Exercise the actual window manager without a size override in the product.
@@ -188,4 +189,88 @@ final class AdaptiveWindowUITests: XCTestCase {
         XCTAssertFalse(button("Скорость").exists)
     }
 }
+
+#if compiler(>=6.4.1)
+@available(iOS 27.1, *)
+extension AdaptiveWindowUITests {
+    /// Real XCUI hinge transitions. Only run on a dedicated simulator after
+    /// onboarding. No launching with fake dimensions or hidden app routes.
+    func testDuoStudyTools() throws {
+        continueAfterFailure = false
+        let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]
+        try XCTSkipUnless(name == "KAN-122 M12 QA PAD79 iPhone Duo")
+        let hinge = try XCTUnwrap(XCUIDevice.shared.hinge)
+        let oldAngle = hinge.angle
+        defer {
+            app.terminate()
+            hinge.angle = oldAngle
+        }
+        hinge.angle = 0
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+        app.launch()
+        XCTAssertTrue(button("maya.menu").waitForExistence(timeout: 10))
+        let cover = window.frame.size
+        func fold(_ angle: CGFloat, _ name: String) {
+            hinge.angle = angle
+            RunLoop.current.run(until: .now.addingTimeInterval(2))
+            let size = window.frame.size
+            XCTAssertEqual(hinge.angle, angle, accuracy: 0.05)
+            XCTAssertEqual(min(size.width, size.height) > min(cover.width, cover.height) + 90, angle != 0)
+            capture(name)
+        }
+        tap("Словарь")
+        tap("Я")
+        tap("Пауза")
+        tap("Скорость")
+        tap("study.pin")
+        XCTAssertTrue(button("study.second").waitForExistence(timeout: 5))
+        capture("Movement")
+        let still = app.staticTexts["study.still"].firstMatch
+        let current = app.staticTexts["study.position"].firstMatch
+        let original = current.label
+        tap("study.second")
+        XCTAssertEqual(still.label, original)
+        fold(.pi, "FrozenOpen")
+        XCTAssertEqual(still.label, original)
+        XCTAssertEqual(button("Скорость").value as? String, "Замедленная")
+        tap("Следующий кадр")
+        let advanced = current.label
+        XCTAssertNotEqual(advanced, original)
+        tap("study.pin")
+        XCTAssertEqual(still.label, advanced)
+        fold(.pi / 2, "FrozenHalf")
+        XCTAssertEqual(still.label, advanced)
+        fold(0, "FrozenClosed")
+        tap("study.second")
+        XCTAssertEqual(still.label, advanced)
+        tap("study.close")
+        XCTAssertTrue(button("Воспроизвести").waitForExistence(timeout: 5))
+        XCTAssertEqual(button("Скорость").value as? String, "Замедленная")
+        for _ in 0..<4 where !button("study.compare").isHittable { app.swipeUp() }
+        capture("Dictionary")
+        tap("study.compare")
+        capture("Choose")
+        XCTAssertFalse(button("Я").exists)
+        tap("Ты")
+        XCTAssertTrue(button("study.first").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("study.first").isSelected)
+        fold(.pi, "PairOpen")
+        tap("study.second")
+        tap("Пауза")
+        tap("Скорость")
+        fold(.pi / 2, "PairHalf")
+        XCTAssertTrue(button("study.second").isSelected)
+        fold(0, "PairClosed")
+        XCTAssertTrue(button("study.second").isSelected)
+        XCTAssertEqual(button("Скорость").value as? String, "Замедленная")
+        tap("study.first")
+        XCTAssertEqual(button("Скорость").value as? String, "Обычная")
+        tap("study.close")
+        XCTAssertTrue(app.navigationBars["Я"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(button("Скорость").value as? String, "Замедленная")
+        capture("Original")
+    }
+}
+#endif
 #endif

@@ -76,6 +76,17 @@ struct MayaPlayback {
         playing = true
     }
 
+    mutating func pauseForStep(_ offset: Int) -> Int {
+        playing = false
+        revision += 1
+        return (frame.index + offset + frame.count) % frame.count
+    }
+
+    mutating func showStill(_ next: MayaAnimation.Frame, for revision: Int) {
+        guard !playing, self.revision == revision else { return }
+        frame = next
+    }
+
     func interval(slow: Bool) -> Duration {
         slow ? frame.delay * 2 : frame.delay
     }
@@ -92,17 +103,38 @@ struct MayaPlayback {
     }
 }
 
+/// A single decoded Maya sample. Never populated from the camera or written to disk.
+struct MayaSample {
+    let frame: MayaAnimation.Frame
+    let slow: Bool
+    let playing: Bool
+}
+
+/// Held above any transient sheet content when comparing samples. Only
+/// the player observes the frame clock. Its parent can resize independently.
+@MainActor @Observable
+final class MayaPlayerState {
+    let decoder = MayaAnimation()
+    var playback: MayaPlayback?
+    var slow = false
+    var failed = false
+    var retry = 0
+    var step: Int?
+}
+
 struct MayaPlayer: View {
     let sign: GestureModel
     var suspended = false
+    var initial: MayaSample?
+    var pin: ((MayaSample) -> Void)?
+    var replacing = false
+    var activate: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @State private var decoder = MayaAnimation()
-    @State private var playback: MayaPlayback?
-    @State private var slow = false
-    @State private var failed = false
-    @State private var retry = 0
+    @State private var local = MayaPlayerState()
+    var retained: MayaPlayerState?
+    private var player: MayaPlayerState { retained ?? local }
 
     private struct ClockKey: Equatable {
         let playing: Bool
@@ -111,20 +143,20 @@ struct MayaPlayer: View {
     }
 
     var body: some View {
-        let playing = playback?.playing == true
+        let playing = player.playback?.playing == true
         let key = ClockKey(playing: playing && scenePhase == .active && !suspended,
-                           slow: slow, revision: playback?.revision ?? 0)
+                           slow: player.slow, revision: player.playback?.revision ?? 0)
         VStack(spacing: 6) {
             Color(red: 1, green: 0.976, blue: 0.941)
                 .aspectRatio(360 / 380, contentMode: .fit)
                 .overlay {
-                    if failed {
+                    if player.failed {
                         VStack(spacing: 12) {
                             Label("Анимация недоступна", systemImage: "exclamationmark.circle")
-                            Button("Повторить") { retry += 1 }
+                            Button("Повторить") { player.retry += 1 }
                                 .buttonStyle(.bordered)
                         }
-                    } else if let frame = playback?.frame {
+                    } else if let frame = player.playback?.frame {
                         Image(decorative: frame.image, scale: 2)
                             .resizable()
                             .scaledToFit()
@@ -136,17 +168,19 @@ struct MayaPlayer: View {
                 }
                 .clipShape(.rect(cornerRadius: 20))
                 .frame(maxWidth: 380)
-            if !failed {
-                HStack(spacing: 14) {
+            if !player.failed {
+                HStack(spacing: pin == nil ? 14 : 6) {
                     Button {
-                        playback?.restart()
+                        player.step = nil
+                        player.playback?.restart()
                     } label: {
                         Image(systemName: "arrow.counterclockwise")
                             .frame(width: 48, height: 44)
                     }
                     .accessibilityLabel("Показать сначала")
                     Button {
-                        playback?.playing.toggle()
+                        player.step = nil
+                        player.playback?.playing.toggle()
                     } label: {
                         Image(systemName: playing ? "pause.fill" : "play.fill")
                             .frame(width: 62, height: 44)
@@ -155,35 +189,86 @@ struct MayaPlayer: View {
                     }
                     .accessibilityLabel(playing ? "Пауза" : "Воспроизвести")
                     Button {
-                        slow.toggle()
+                        player.slow.toggle()
                     } label: {
-                        Text(slow ? "0,5×" : "1×")
+                        Text(player.slow ? "0,5×" : "1×")
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
                             .frame(width: 48, height: 44)
                     }
                     .accessibilityLabel("Скорость")
-                    .accessibilityValue(slow ? "Замедленная" : "Обычная")
+                    .accessibilityValue(player.slow ? "Замедленная" : "Обычная")
+                    if let pin {
+                        let label = replacing ? "Заменить кадр" : "Зафиксировать кадр"
+                        Button {
+                            guard let playback = player.playback else { return }
+                            pin(MayaSample(frame: playback.frame, slow: player.slow, playing: playing))
+                        } label: {
+                            Image(systemName: replacing ? "arrow.triangle.2.circlepath" : "pin")
+                                .frame(width: 44, height: 44)
+                                .background(.tint.opacity(0.12), in: .circle)
+                        }
+                        .accessibilityLabel(Text(label))
+                        .accessibilityIdentifier("study.pin")
+                        .help(Text(label))
+                    }
                 }
                 .font(.headline)
                 .buttonStyle(.plain)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .disabled(playback == nil)
+                .disabled(player.playback == nil || player.step != nil)
+                .opacity(activate == nil ? 1 : 0)
+                .accessibilityHidden(activate != nil)
+                .allowsHitTesting(activate == nil)
+                .overlay {
+                    if let activate {
+                        Button("Выбрать жест", systemImage: "play.circle", action: activate)
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
+                    }
+                }
+                if replacing, let playback = player.playback {
+                    HStack {
+                        stepButton(-1, "Предыдущий кадр", "chevron.left")
+                        Text("\(playback.frame.index + 1) / \(playback.frame.count)")
+                            .font(.subheadline.monospacedDigit())
+                            .accessibilityLabel("Кадр \(playback.frame.index + 1) из \(playback.frame.count)")
+                            .accessibilityIdentifier("study.position")
+                        stepButton(1, "Следующий кадр", "chevron.right")
+                    }
+                    .disabled(player.step != nil)
+                }
             }
         }
         .frame(maxWidth: .infinity)
-        .task(id: retry) {
-            guard playback == nil || failed else { return }
-            failed = false
+        .task(id: player.retry) {
+            guard player.playback == nil || player.failed else { return }
+            player.failed = false
             do {
                 let url = sign.clip.flatMap { Bundle.main.url(forResource: $0, withExtension: "gif") }
-                let first = try await decoder.load(url: url, poster: false)
-                let poster = reduceMotion && retry == 0 ? try await decoder.frame(at: first.count / 3) : nil
+                let first = try await player.decoder.load(url: url, poster: false)
+                let poster = reduceMotion && player.retry == 0 ? try await player.decoder.frame(at: first.count / 3) : nil
                 try Task.checkCancellation()
-                playback = MayaPlayback(first: first, poster: poster)
+                var loaded = MayaPlayback(first: first, poster: initial?.frame ?? poster)
+                if let initial {
+                    player.slow = initial.slow
+                    loaded.playing = initial.playing && !reduceMotion
+                }
+                player.playback = loaded
             } catch {
-                if !Task.isCancelled { failed = true }
+                if !Task.isCancelled { player.failed = true }
+            }
+        }
+        .task(id: player.step) {
+            guard let targetIndex = player.step, let revision = player.playback?.revision else { return }
+            defer { if player.step == targetIndex { player.step = nil } }
+            do {
+                let target = try await player.decoder.frame(at: targetIndex)
+                try Task.checkCancellation()
+                player.playback?.showStill(target, for: revision)
+            } catch {
+                if !Task.isCancelled { player.failed = true }
             }
         }
         .task(id: key) {
@@ -191,22 +276,31 @@ struct MayaPlayer: View {
             let clock = ContinuousClock()
             var deadline = clock.now
             do {
-                while let current = playback, current.playing, current.revision == key.revision, !Task.isCancelled {
+                while let current = player.playback, current.playing, current.revision == key.revision, !Task.isCancelled {
                     deadline += current.interval(slow: key.slow)
-                    let next = try await current.next(using: decoder)
+                    let next = try await current.next(using: player.decoder)
                     try await clock.sleep(until: deadline)
                     try Task.checkCancellation()
-                    playback?.present(next, for: key.revision)
+                    player.playback?.present(next, for: key.revision)
                     // Preserve every pose rather than skipping ahead after a stall.
                     if deadline < clock.now - .milliseconds(32) { deadline = clock.now }
                 }
             } catch {
-                if !Task.isCancelled, playback?.revision == key.revision {
-                    playback = nil
-                    failed = true
+                if !Task.isCancelled, player.playback?.revision == key.revision {
+                    player.playback = nil
+                    player.failed = true
                 }
             }
         }
-        .onChange(of: reduceMotion) { if reduceMotion { playback?.playing = false } }
+        .onChange(of: reduceMotion) { if reduceMotion { player.playback?.playing = false } }
+    }
+
+    private func stepButton(_ offset: Int, _ label: String, _ icon: String) -> some View {
+        Button {
+            player.step = player.playback?.pauseForStep(offset)
+        } label: {
+            Image(systemName: icon).frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(Text(label))
     }
 }

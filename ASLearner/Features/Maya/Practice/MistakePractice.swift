@@ -222,6 +222,7 @@ struct MistakePractice: View {
                     .buttonStyle(PracticeButtonStyle(primary: drill.tab == i))
                     .accessibilityLabel(label)
                     .accessibilityAddTraits(drill.tab == i ? .isSelected : [])
+                    .accessibilityRemoveTraits(drill.tab == i ? [] : .isSelected)
                     .accessibilityValue(watched ? "Просмотрен" : "Не просмотрен")
                     .accessibilityIdentifier("mistake.clip.\(i)")
                 }

@@ -46,7 +46,7 @@ struct LearningTheoryView: View {
             if showingMaya { session.stopTimer() }
             else if !session.isResultPage { session.startTimer() }
         }
-        .onAppear { session.startTimer() }
+        .onAppear { if !showingMaya && !session.isResultPage { session.startTimer() } }
         .onDisappear { session.stopTimer() }
     }
 
@@ -130,7 +130,7 @@ struct LearningTheoryView: View {
                 .frame(maxWidth: layout.sideBySideExample && !session.isResultPage ? StudyLayout.contentWidth : 620)
                 .padding(.horizontal, 20)
                 .frame(maxWidth: .infinity)
-                .padding(.top, layout.sideBySideExample ? 28 : 8)
+                .padding(.top, layout.sideBySideExample && !layout.shortExample ? 28 : 8)
                 .padding(.bottom, 24)
             }
             .scrollBounceBehavior(.basedOnSize, axes: [.vertical])

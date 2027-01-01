@@ -201,7 +201,7 @@ struct PracticeExercise: View {
                     send(.tab(i))
                 } label: {
                     HStack(spacing: 4) {
-                        if checked { Image(systemName: "checkmark").font(.caption.bold()) }
+                        if checked { Image(systemName: "checkmark").font(.caption.bold()).accessibilityHidden(true) }
                         Text(named ? label(step.clips[i]) : String(i + 1))
                     }
                 }
@@ -209,6 +209,7 @@ struct PracticeExercise: View {
                 .accessibilityLabel(named ? label(step.clips[i]) : "Ролик \(i + 1)")
                 .accessibilityValue(checked ? "Просмотрен" : "Не просмотрен")
                 .accessibilityAddTraits(session.tab == i ? .isSelected : [])
+                .accessibilityRemoveTraits(session.tab == i ? [] : .isSelected)
                 .accessibilityIdentifier("clip.\(i)")
             }
         }

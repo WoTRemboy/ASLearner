@@ -22,13 +22,14 @@ final class MayaTabPresenter {
 
 struct AppTabView: View {
     @State private var presenter = MayaTabPresenter()
+    @Namespace private var courseNamespace
     @EnvironmentObject private var appViewModel: AppViewModel
 
     @Environment(\.scenePhase) private var phase
 
     // The container is stable for the life of the scene. NavigationSplitView
     // collapses itself in narrow iPad windows without replacing the search.
-    private let usesSplitBrowser = UIDevice.current.userInterfaceIdiom == .pad
+    private let usesSplitBrowser = StudyLayout.splitDictionary
 
     var body: some View {
         ZStack {
@@ -38,6 +39,7 @@ struct AppTabView: View {
         .fullScreenCover(item: $presenter.visit, onDismiss: presenter.didDismiss) { item in
             MayaPracticeCover(visit: item)
         }
+        .modifier(LearningCoursePresentations(viewModel: appViewModel.learningFlow, namespace: courseNamespace))
         .environment(\.mayaPracticeHost, appViewModel.mayaHost)
         .onChange(of: phase) {
             if phase == .background { appViewModel.mayaHost?.enteredBackground() }
@@ -48,7 +50,7 @@ struct AppTabView: View {
         TabView {
             Tab(Texts.Tabbar.path, systemImage: "house.fill") {
                 NavigationStack {
-                    LearningFlowView(viewModel: appViewModel.learningFlow)
+                    LearningFlowView(viewModel: appViewModel.learningFlow, courseNamespace: courseNamespace)
                 }
             }
 

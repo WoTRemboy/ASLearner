@@ -6,7 +6,9 @@ struct LearningFlowView: View {
     @EnvironmentObject private var appViewModel: AppViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var viewModel: LearningFlowViewModel
-    @Namespace private var namespace
+    var courseNamespace: Namespace.ID?
+    @Namespace private var previewNamespace
+    private var namespace: Namespace.ID { courseNamespace ?? previewNamespace }
     @State private var shouldShowCurrentLessonButton = false
 
     @Environment(MayaTabPresenter.self) private var presenter: MayaTabPresenter?
@@ -15,7 +17,7 @@ struct LearningFlowView: View {
     @AccessibilityFocusState private var courseFocus: CourseFocus?
     @Environment(\.scenePhase) private var phase
 
-    private let sectionsTransitionID = "learning-sections"
+    fileprivate static let sectionsTransitionID = "learning-sections"
 
     @Environment(\.dynamicTypeSize) private var type
 
@@ -70,25 +72,10 @@ struct LearningFlowView: View {
             .onChange(of: viewModel.currentAvailableNodeID) {
                 scrollToCurrentNode(using: proxy, delay: 260_000_000)
             }
-            .fullScreenCover(item: Binding(
-                get: { viewModel.activeNode },
-                set: { if $0 == nil { viewModel.dismissActiveNode() } }
-            ), onDismiss: {
-                if let id = viewModel.module?.id { viewModel.selectModule(id) }
-                scrollToCurrentNode(using: proxy, delay: 220_000_000)
-            }) { node in
-                LearningNodeFullScreenView(node: node, namespace: namespace) {
-                    appViewModel.applyLearningNodeAward(node)
+            .onChange(of: viewModel.activeNode?.id) {
+                if viewModel.activeNode == nil {
+                    scrollToCurrentNode(using: proxy, delay: 220_000_000)
                 }
-            }
-            .fullScreenCover(isPresented: $viewModel.isShowingSections) {
-                LearningSectionsView(
-                    sections: appViewModel.learningSections,
-                    onSelect: { appViewModel.selectModule($0) },
-                    transitionID: sectionsTransitionID,
-                    namespace: namespace
-                )
-                .interactiveDismissDisabled(true)
             }
         }
     }
@@ -233,7 +220,7 @@ struct LearningFlowView: View {
         if let module = viewModel.module {
             Group {
                 if appViewModel.learningSections.count > 1 {
-                    ModuleHeaderCard(module: module, transitionID: sectionsTransitionID, namespace: namespace) {
+                    ModuleHeaderCard(module: module, transitionID: Self.sectionsTransitionID, namespace: namespace) {
                         viewModel.showSections()
                     }
                 } else {
@@ -319,6 +306,38 @@ private struct CurrentLessonButton: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+}
+
+/// Place modal course destinations above the tab container. SwiftUI can rebuild
+/// a tab's presentation host while moving between the two displays.
+struct LearningCoursePresentations: ViewModifier {
+    @ObservedObject var viewModel: LearningFlowViewModel
+    @EnvironmentObject private var appViewModel: AppViewModel
+    let namespace: Namespace.ID
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityHidden(viewModel.activeNode != nil || viewModel.isShowingSections)
+            .fullScreenCover(item: Binding(
+                get: { viewModel.activeNode },
+                set: { if $0 == nil { viewModel.dismissActiveNode() } }
+            ), onDismiss: {
+                if let id = viewModel.module?.id { viewModel.selectModule(id) }
+            }) { node in
+                LearningNodeFullScreenView(node: node, namespace: namespace) {
+                    appViewModel.applyLearningNodeAward(node)
+                }
+            }
+            .fullScreenCover(isPresented: $viewModel.isShowingSections) {
+                LearningSectionsView(
+                    sections: appViewModel.learningSections,
+                    onSelect: { appViewModel.selectModule($0) },
+                    transitionID: LearningFlowView.sectionsTransitionID,
+                    namespace: namespace
+                )
+                .interactiveDismissDisabled(true)
+            }
     }
 }
 

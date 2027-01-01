@@ -51,10 +51,8 @@ struct OnboardingActionButtonsView: View {
                 .frame(maxWidth: stacked ? .infinity : 100, minHeight: 32)
         }
         .buttonStyle(.glass)
-        .tint(Color.SupportColors.blue)
         .accessibilityLabel(Texts.OnboardingPage.continueWithoutCamera)
         .glassEffectID(Texts.GlassEffectId.Onboarding.skipPermission, in: namespace)
-        .foregroundStyle(Color.LabelColors.white)
-        .tint(Color.SupportColors.blue)
+        .foregroundStyle(Color.LabelColors.primary)
     }
 }

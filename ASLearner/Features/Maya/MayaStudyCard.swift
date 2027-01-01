@@ -8,6 +8,8 @@ struct MayaStudyCard: View {
     var total: Int?
     var assessmentLabel: String?
     var layout: StudyLayout?
+    @EnvironmentObject private var app: AppViewModel
+    @State private var comparison: MayaComparisonSession?
     @State private var rehearsal = false
     @State private var credits = false
 
@@ -25,8 +27,14 @@ struct MayaStudyCard: View {
     }
 
     private var suspended: Bool {
-        if visit != nil { return true }
+        if visit != nil || comparison != nil { return true }
         return rehearsal || credits
+    }
+
+    private func present(_ tool: MayaComparison) {
+        guard phase == .active, !suspended else { return }
+        practiceVisibility?.wrappedValue = true
+        comparison = MayaComparisonSession(tool)
     }
 
     var body: some View {
@@ -66,13 +74,14 @@ struct MayaStudyCard: View {
                 ? AnyLayout(HStackLayout(alignment: .top, spacing: 28))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
             panes {
-                MayaPlayer(sign: sign, suspended: suspended)
+                MayaPlayer(sign: sign, suspended: suspended,
+                           pin: host?.index.key(for: sign) == nil ? nil : { present(.freeze($0)) })
                     .id(sign.id)
                     .frame(maxWidth: beside ? layout?.exampleWidth : (position == nil ? 320 : 260))
                     .frame(maxWidth: beside ? nil : .infinity)
                 instructions
             }
-            .padding(.top, beside ? 12 : 0)
+            .padding(.top, beside && layout?.shortExample == false ? 12 : 0)
         }
         .accessibilityHidden(suspended)
         .onAppear { markVisibleSign() }
@@ -83,6 +92,12 @@ struct MayaStudyCard: View {
             practiceFocused = true
         }) { item in
             MayaPracticeCover(visit: item)
+        }
+        .fullScreenCover(item: $comparison, onDismiss: {
+            practiceVisibility?.wrappedValue = false
+            markVisibleSign()
+        }) { tool in
+            MayaComparisonView(sign: sign, session: tool)
         }
         .fullScreenCover(isPresented: $rehearsal) {
             MayaRehearsal(sign: sign)
@@ -126,6 +141,25 @@ struct MayaStudyCard: View {
             LiquidGlassButton(title: "Повторить с камерой", systemImage: "camera.viewfinder",
                               tint: Color.SupportColors.blue) {
                 rehearsal = true
+            }
+
+            if position == nil, let host, let key = host.index.key(for: sign) {
+                let others = app.gestures.filter {
+                    $0.id != sign.id && host.index.key(for: $0)?.lesson == key.lesson
+                }
+                if !others.isEmpty {
+                    Button {
+                        present(.choose(others))
+                    } label: {
+                        Label("Сравнить с другим жестом", systemImage: "rectangle.split.2x1")
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("study.compare")
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

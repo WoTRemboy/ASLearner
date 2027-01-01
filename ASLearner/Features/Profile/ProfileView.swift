@@ -81,7 +81,7 @@ struct ProfileView: View {
     }
 
     @ViewBuilder private var dictionaryLink: some View {
-        if UIDevice.current.userInterfaceIdiom == .pad {
+        if StudyLayout.splitDictionary {
             Button { showsDictionary = true } label: { dictionaryCard }
                 .buttonStyle(.plain)
         } else {

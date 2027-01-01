@@ -151,7 +151,7 @@ struct DictionaryView: View {
     }
 }
 
-private struct MayaThumbnail: View {
+struct MayaThumbnail: View {
     let clip: String?
     @State private var poster: CGImage?
 
