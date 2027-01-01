@@ -82,19 +82,27 @@ struct ModuleProgressDock: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(LiquidGlassTheme.foreground)
-                .accessibilityElement(children: .combine)
 
                 ModuleProgressBar(value: progress)
-                    .accessibilityHidden(true)
 
                 if skippedCount > 0 {
                     Label(Texts.LearningFlowPage.skippedCount(skippedCount), systemImage: "arrow.clockwise")
-                        .font(Font.caption(.semibold))
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(LiquidGlassTheme.foreground)
                 }
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityLabel(Texts.LearningFlowPage.progress)
+        .accessibilityValue(summary)
         .padding(.horizontal, 20)
+    }
+
+    private var summary: String {
+        let percent = "\(Int(progress * 100))%"
+        guard skippedCount > 0 else { return percent }
+        return percent + ", " + Texts.LearningFlowPage.skippedCount(skippedCount)
     }
 }
 
