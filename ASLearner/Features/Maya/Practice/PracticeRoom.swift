@@ -252,6 +252,7 @@ struct PracticeRoom: View {
                         .font(.title2.bold())
                         .foregroundStyle(session.outcome == true ? Color.mayaTeal : .practiceAccent)
                         .accessibilityAddTraits(.isHeader)
+                        .accessibilityValue(session.route == .feedback && session.outcome == false ? "Ответ не совпал" : "")
                         .accessibilityFocused($focus, equals: .heading)
                 }
             case .inspect:

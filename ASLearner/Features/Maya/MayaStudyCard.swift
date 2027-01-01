@@ -17,6 +17,9 @@ struct MayaStudyCard: View {
     @Environment(\.mayaPracticeVisibility) private var practiceVisibility
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var type
+    @AccessibilityFocusState(for: .voiceOver) private var compareFocused: Bool
+    @State private var restoreComparisonFocus = false
     @AccessibilityFocusState private var practiceFocused: Bool
     @Environment(MayaTabPresenter.self) private var presenter: MayaTabPresenter?
     @State private var practicing = false
@@ -35,6 +38,7 @@ struct MayaStudyCard: View {
     private func present(_ tool: MayaComparison) {
         guard phase == .active, !suspended else { return }
         practiceVisibility?.wrappedValue = true
+        if case .choose = tool { restoreComparisonFocus = true }
         comparison = MayaComparisonSession(tool)
     }
 
@@ -42,12 +46,17 @@ struct MayaStudyCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 if let position, let total {
-                    Text(sign.russianName)
-                        .font(.system(.title, design: .rounded, weight: .bold))
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 8)
-                    Text("Жест \(position) из \(total)")
-                        .font(.subheadline.weight(.semibold))
+                    let layout = type >= .xxLarge
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                        : AnyLayout(HStackLayout(spacing: 8))
+                    layout {
+                        Text(sign.russianName)
+                            .font(.system(.title, design: .rounded, weight: .bold))
+                            .accessibilityAddTraits(.isHeader)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Жест \(position) из \(total)")
+                            .font(.subheadline.weight(.semibold))
+                    }
                 } else {
                     Text("\(sign.category) · \(sign.difficulty.rawValue) уровень")
                         .font(.subheadline.weight(.semibold))
@@ -89,6 +98,10 @@ struct MayaStudyCard: View {
         .onChange(of: phase) { markVisibleSign() }
         .fullScreenCover(item: $comparison, onDismiss: {
             practiceVisibility?.wrappedValue = false
+            if restoreComparisonFocus {
+                restoreComparisonFocus = false
+                compareFocused = true
+            }
             markVisibleSign()
         }) { tool in
             MayaComparisonView(sign: sign, session: tool)
@@ -160,6 +173,7 @@ struct MayaStudyCard: View {
                     }
                     .buttonStyle(.glass)
                     .accessibilityIdentifier("study.compare")
+                    .accessibilityFocused($compareFocused)
                 }
             }
         }

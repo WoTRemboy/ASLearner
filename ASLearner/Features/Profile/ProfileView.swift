@@ -48,26 +48,30 @@ struct ProfileView: View {
     private var profileHeader: some View {
         LiquidGlassCard {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            Text(Texts.ProfilePage.levelTitle(appViewModel.progress.level))
-                                .foregroundStyle(LiquidGlassTheme.foreground)
-                            Text(Texts.ProfilePage.inlineXP(appViewModel.progress.xp))
-                                .foregroundStyle(LiquidGlassTheme.mutedForeground)
-                        }
-                        .font(Font.title())
-                    }
-                    Spacer()
-                    Text(Texts.ProfilePage.progressPercent(appViewModel.progress.levelProgress))
-                        .font(Font.largeTitle3(.bold))
-                        .foregroundStyle(LiquidGlassTheme.accent)
+                let level = Texts.ProfilePage.levelTitle(appViewModel.progress.level)
+                let percent = Texts.ProfilePage.progressPercent(appViewModel.progress.levelProgress)
+                let layout = type >= .xxLarge
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    Text(level).font(.title2.bold())
+                    Text("\(appViewModel.progress.xp) XP")
+                        .font(.headline)
+                        .foregroundStyle(LiquidGlassTheme.mutedForeground)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(percent)
+                        .font(.title2.bold())
+                        .foregroundStyle(Color.SupportColors.blue)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(level + Texts.ProfilePage.inlineXP(appViewModel.progress.xp))
+                .accessibilityValue("Прогресс уровня \(percent)")
 
                 LiquidGlassProgressView(value: appViewModel.progress.levelProgress)
+                    .accessibilityHidden(true)
 
                 Text(Texts.ProfilePage.nextLevelXP(appViewModel.progress.nextLevelXP))
-                    .font(Font.caption())
+                    .font(.subheadline)
                     .foregroundStyle(LiquidGlassTheme.mutedForeground)
             }
         }
@@ -96,17 +100,17 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text(Texts.DictionaryPage.title)
-                        .font(Font.largeTitle3(.semibold))
+                        .font(.title3.weight(.semibold))
                         .foregroundStyle(LiquidGlassTheme.foreground)
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(Font.largeTitle3(.bold))
+                        .font(.headline).accessibilityHidden(true)
                         .foregroundStyle(LiquidGlassTheme.mutedForeground)
                 }
 
                 if case .prototype = appViewModel.container.dictionarySource {
                     Label("\(appViewModel.gestures.count) жестов с Майей", systemImage: "book.closed.fill")
-                        .foregroundStyle(LiquidGlassTheme.accent)
+                        .foregroundStyle(Color.SupportColors.blue)
                     Text("Повторяйте жесты из любого урока в удобном темпе.")
                         .foregroundStyle(LiquidGlassTheme.mutedForeground)
                         .fixedSize(horizontal: false, vertical: true)
@@ -127,11 +131,11 @@ struct ProfileView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
                         Text(Texts.ProfilePage.latestAchievements)
-                            .font(Font.largeTitle3(.semibold))
+                            .font(.title3.weight(.semibold))
                             .foregroundStyle(LiquidGlassTheme.foreground)
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(Font.largeTitle3(.bold))
+                            .font(.headline).accessibilityHidden(true)
                             .foregroundStyle(LiquidGlassTheme.mutedForeground)
                     }
 
@@ -152,6 +156,7 @@ struct ProfileView: View {
             }
             .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
+        .accessibilityLabel(Texts.ProfilePage.viewAchievements)
         .buttonStyle(.plain)
     }
 
@@ -162,6 +167,7 @@ struct ProfileView: View {
 }
 
 private struct ProfileStatTile: View {
+    @Environment(\.dynamicTypeSize) private var type
     let title: String
     let value: String
     let systemImage: String
@@ -169,7 +175,10 @@ private struct ProfileStatTile: View {
 
     var body: some View {
         LiquidGlassCard(cornerRadius: 22, padding: 14) {
-            HStack(alignment: .center, spacing: 10) {
+            let layout = type >= .xxLarge
+                ? AnyLayout(VStackLayout(spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 10))
+            layout {
                 VStack(alignment: .center, spacing: 6) {
                     Image(systemName: systemImage)
                         .font(Font.largeTitle3(.semibold))
@@ -178,21 +187,22 @@ private struct ProfileStatTile: View {
                         .background(tint.opacity(0.15), in: Circle())
 
                     Text(title)
-                        .font(Font.caption())
+                        .font(.caption)
                         .foregroundStyle(LiquidGlassTheme.mutedForeground)
-                        .multilineTextAlignment(.trailing)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.76)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 6)
+                if type < .xxLarge { Spacer(minLength: 4) }
 
                 Text(value)
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .font(.system(.title, design: .rounded, weight: .bold))
                     .foregroundStyle(LiquidGlassTheme.foreground)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, minHeight: 76, alignment: .center)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
     }
 }

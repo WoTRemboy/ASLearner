@@ -28,6 +28,7 @@ struct ModuleHeaderCard: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top, spacing: 14) {
                     Image(systemName: "graduationcap.fill")
+                        .accessibilityHidden(true)
                         .font(Font.title2(.bold))
                         .foregroundStyle(.white)
                         .frame(width: 48, height: 48)
@@ -81,8 +82,10 @@ struct ModuleProgressDock: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(LiquidGlassTheme.foreground)
+                .accessibilityElement(children: .combine)
 
                 ModuleProgressBar(value: progress)
+                    .accessibilityHidden(true)
 
                 if skippedCount > 0 {
                     Label(Texts.LearningFlowPage.skippedCount(skippedCount), systemImage: "arrow.clockwise")
@@ -165,7 +168,7 @@ struct LearningNodeCircle: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                marker.accessibilityHidden(true)
+                marker.opacity(node.status == .locked ? 0.72 : 1).accessibilityHidden(true)
                 Text("\(node.order) · \(node.title)")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(LiquidGlassTheme.foreground)
@@ -185,7 +188,6 @@ struct LearningNodeCircle: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .opacity(node.status == .locked ? 0.72 : 1)
         .onChange(of: isCurrent && !reduceMotion, initial: true) { _, shouldPulse in
             let animation = Animation.easeInOut(duration: 1.2).repeatForever(autoreverses: true)
             withAnimation(shouldPulse ? animation : nil) { pulse = shouldPulse }
@@ -314,6 +316,7 @@ struct LearningNodeCircle: View {
 }
 
 struct LearningNodeDetailCard: View {
+    @Environment(\.dynamicTypeSize) private var type
     let node: LearningNode
     let showsBadge: Bool
     let focus: AccessibilityFocusState<CourseFocus?>.Binding
@@ -349,18 +352,21 @@ struct LearningNodeDetailCard: View {
             LiquidGlassCard(cornerRadius: 26, padding: 18) {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 8) {
-                            if !showsBadge {
+                        let metadata = type.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                            : AnyLayout(HStackLayout(spacing: 8))
+                        metadata {
+                            if !showsBadge && !type.isAccessibilitySize {
                                 Image(systemName: symbolName)
                                     .foregroundStyle(detailTint)
                                     .accessibilityHidden(true)
                             }
                             Text(node.type.title)
-                                .font(Font.caption(.bold))
-                                .foregroundStyle(detailTint)
+                                .font(.caption.bold())
+                                .foregroundStyle(Color.SupportColors.blue)
 
                             Text("\(Texts.LearningFlowPage.unit) \(node.order)")
-                                .font(Font.caption(.semibold))
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(LiquidGlassTheme.mutedForeground)
                         }
 
@@ -373,7 +379,7 @@ struct LearningNodeDetailCard: View {
                         Text(node.title)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityFocused(focus, equals: .detail(node.id))
-                            .font(Font.title2(.bold))
+                            .font(.title2.bold())
                             .foregroundStyle(LiquidGlassTheme.foreground)
 
                         Text(node.status == .locked ? Texts.LearningFlowPage.lockedNode : node.subtitle)
@@ -384,7 +390,10 @@ struct LearningNodeDetailCard: View {
 
                     if node.status.canStart {
                         Button(action: onStart) {
-                            HStack(spacing: 6) {
+                            let actions = type.isAccessibilitySize
+                                ? AnyLayout(VStackLayout(spacing: 4))
+                                : AnyLayout(HStackLayout(spacing: 6))
+                            actions {
                                 Text(node.status == .available ? Texts.LearningFlowPage.start : Texts.LearningFlowPage.retry)
                                 if node.status != .completed && node.xpReward > 0 {
                                     Text("+\(node.xpReward) \(Texts.LearningFlowPage.xp)")
@@ -394,7 +403,7 @@ struct LearningNodeDetailCard: View {
                             .textCase(.uppercase)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 15)
-                            .foregroundStyle(detailTint)
+                            .foregroundStyle(Color.SupportColors.blue)
                             .background(detailTint.opacity(0.16), in: RoundedRectangle(cornerRadius: 18))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 18)

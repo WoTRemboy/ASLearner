@@ -157,11 +157,10 @@ struct MayaPlayer: View {
                                 .buttonStyle(.bordered)
                         }
                     } else if let frame = player.playback?.frame {
-                        Image(decorative: frame.image, scale: 2)
+                        Image(frame.image, scale: 2, label: Text("Показ жеста «\(sign.russianName)»"))
                             .resizable()
                             .scaledToFit()
                             .transaction { $0.animation = nil }
-                            .accessibilityHidden(true)
                     } else {
                         ProgressView("Загружаем пример…")
                     }
@@ -176,6 +175,7 @@ struct MayaPlayer: View {
                     } label: {
                         Image(systemName: "arrow.counterclockwise")
                             .frame(width: 48, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Показать сначала")
                     Button {
@@ -196,6 +196,7 @@ struct MayaPlayer: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
                             .frame(width: 48, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Скорость")
                     .accessibilityValue(player.slow ? "Замедленная" : "Обычная")
@@ -224,6 +225,7 @@ struct MayaPlayer: View {
                 .overlay {
                     if let activate {
                         Button("Выбрать жест", systemImage: "play.circle", action: activate)
+                            .accessibilityLabel("Выбрать жест «\(sign.russianName)»")
                             .buttonStyle(.bordered)
                             .controlSize(.large)
                     }
@@ -299,7 +301,7 @@ struct MayaPlayer: View {
         Button {
             player.step = player.playback?.pauseForStep(offset)
         } label: {
-            Image(systemName: icon).frame(width: 44, height: 44)
+            Image(systemName: icon).frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel(Text(label))
     }
